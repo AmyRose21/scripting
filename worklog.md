@@ -1,49 +1,6 @@
 # Worklog — Multi-Agent Shared Log
 
 ---
-Task ID: 64
-Agent: main (Super Z)
-Task: L4D2/SMX 1.12 — 3.77.121 "EL RASTREO AVANZADO DEL LSA": el owner trajo el l4d_tracerock.sp de Pan Xiaohai ("mira este sistema avanzado de rastreo jaja... es una cosa que se usa para la roca del tank pero queda como anillo al dedo para el LSA") — el plugin que convierte la roca del tank en misil teledirigido. PORT completo de su sistema de guiado al vuelo del LSA (la fase 5 del v6.46). Entrega sobre el árbol local (base 3.77.120 / sonic v6.46 del Task 63, sin pushear).
-
-Work Log:
-- ANÁLISIS DEL TRACEROCK: el guiado hace 4 cosas — [1] búsqueda con lead (apunta a posición + velocidad×duración del objetivo); [2] 13 rayos de evasión (frente/abajo/arriba/izq/der + 8 diagonales ±30°/±45°) que miden muros MASK_SOLID y empujan en contra con fuerza inversa a la distancia; [3] doctrina: con línea de vista la evasión se debilita (base 80, se compromete) y sin línea se agrava (base 1500, rodea); [4] giro limitado (π×1.5 rad/s — el rumbo se corrige acotado y normalizado, curvas sin snap).
-- PORT: Sonic_LsaSteer (la receta completa, una vez por tick de la fase 5) + Sonic_LsaRay (rayo con versor de salida; sin hit = base de lejos) + Sonic_LsaVisible (el modo comprometido/rodea) + Sonic_LsaRayFilter (transparente: self, players, comunes y witch — no se esquiva a quien se va a golpear) + la tabla global g_fSonicLsaRays[13][2]. La fase 5 reemplaza su vuelo recto (MakeVectorFromPoints×speed) por el rastreo; el failsafe del salto (0.8s) queda de red de seguridad; la llegada sigue por DISTANCIA (STRIKE_R).
-- FIX DEL PORT (bug del original): las 8 diagonales del tracerock dividían su repulsión por su PROPIA distancia ((base-d)/d — explota cerca del muro; sus 5 rayos principales dividían por base) — los 13 dividen por base en el port.
-- LEAD UPGRADE sobre el original: el tracerock solo anticipa 1 frame (velocity×FrameDuration, despreciable); el port expone sonicom_lsa_lead (default 0.20s) — persecución con lead real que corta la esquina al que huye. La witch sin m_vecVelocity cae a persecución pura (HasEntProp de guarda, sin riesgo runtime).
-- DELIMITACIÓN deliberada: el zigzag/vórtice del combo del tank NO cambia (su embestida recta pinball es su identidad); el rastreo corre en TODA la fase 5, incluido el vuelo al tank prioritario (rodear el muro para llegar al combo también conviene).
-- COMPILACIÓN: spcomp64 1.12.0.7253 linux, 0 errores / 1 warning pre-existente. Code 2.104.944 -> 2.110.496 (+5.552). smx 739.432 B.
-- FORENSE: nuevos 7/7 (3.77.121 x4, v6.47-OM x2, sonicom_lsa_lead x2, Sonic_LsaSteer/LsaRay/LsaVisible/LsaRayFilter) + regresiones v6.46 intactas 20/21 (solo v6.46-OM ausente — el macro ahora dice v6.47, normal). Llaves 736/736. La fase 5 llama a Sonic_LsaSteer y el vuelo recto (ScaleVector vel lsa_speed) quedó eliminado del fuente.
-- PAQUETE download/suite_377121_rastreo/: smx + sp + sonic.inc v6.47 + diffs incrementales v6.46->v6.47 (base = los empaquetados del Task 63) + totales vs HEAD + CAMBIOS_377121_RASTREO.txt (con la nota del bug del original y la perilla sonicom_lsa_lead) + worklog + zip.
-
-Stage Summary:
-- ENTREGADO: el vuelo del LSA ahora rastrea como la roca del tank de Pan Xiaohai — busca donde el objetivo VA a estar, esquiva muros en curva con 13 rayos, se compromete con línea de vista y rodea sin ella, todo con giro suave.
-- LA PERILLA DEL CARÁCTER: sonicom_lsa_lead (0 = persecución pura v6.46 / 0.20 = default con esquinas cortadas / 0.35 = caza de misil agresiva).
-- Rollback por capas: revert sonic.inc_v6.46.diff (solo el rastreo) / sonicom_lsa 0 (el LSA) / sonicom_homchain 0 (el especial) / smx 3.77.117.
-- El repo local acumula v6.44+v6.45+v6.46+v6.47 listas para el push del owner.
-
----
-Task ID: 63
-Agent: main (Super Z)
-Task: L4D2/SMX 1.12 — 3.77.120 "EL LSA (LIGHT SPEED ATTACK)": el reporte del owner en 3 partes ("la 2ª variante no parece salir" / "el ataque el zigzag aumentada de 4 a 10" / el sistema LSA: "si hay más de un objetivo en el aire, este irá de objetivo a objetivo... como el LSA o el light speed attack, solo que no tendrá finish de movimiento al final. Para todo enemigo que no sea un tank se usará el LSA, independientemente de si está en tierra o aire. Si el impactado es un TANK (y cumple su instancia de estar en el aire) será la prioridad y se irá al combo y después de finalizar continuará el LSA. Durante el LSA se detecta un tank en el aire? el objetivo pasa a ser prioritario y se le aplica la cinemática, y luego sigue el LSA siempre y cuando no haga el 3er golpe final — que sí lo hace si detecta que el tank puede morir"). Entrega sobre el árbol local (base 3.77.119 / sonic v6.45 del Task 62, nunca pusheado a GitHub).
-
-Work Log:
-- FIX "LA 2ª VARIANTE NO SALE": dos causas atendidas — [1] la más probable: el smx 3.77.118 (el del chat perdido) NO TENÍA variantes (el vórtice nació en la v6.45 del Task 62): si el server montaba ese, el spin slash era imposible — verificación vía sm_sjsver documentada en el CAMBIOS; [2] la tirada pasó de GetURandomFloat (stream del SourcePawn) a GetRandomFloat del MOTOR (el RNG del FX de siempre). Palanca de prueba: sonicom_homspin_chance 1.0/0.0.
-- FIX ZIGZAG 4->10: sonicom_homchain_hits default 10. El abanico es por FÓRMULA (±40° por golpe) — los 10 slashes envuelven el círculo sin tocar nada más.
-- FEATURE LSA (la reestructura del especial del homing): [RUTA LSA] todo especial/witch NO-tank abre la cadena objetivo-a-objetivo sin mirar tierra/aire: golpe 1 = el impacto (daño + OM_Stun + FX SIN finisher) y la cadena VUELA al siguiente objetivo en rango (FASE 5 nueva del FSM: vuelo forzado a sonicom_lsa_speed 2000, llega -> golpe -> siguiente; pool = especiales+witch sin tanks, el más cercano, cada uno UNA vez por uso en g_iSonicLsaHit[12], tope sonicom_lsa_targets 8, objetivo muerto en vuelo = re-ruteo, sin objetivos = salida clásica rebote + ventana C-C-C). [RUTA TANK AÉREO] el impacto solo abre combo si está EN EL AIRE (sonicom_homchain_air ahora gobierna SOLO esto): golpe 1 + finisher-check + la tirada 50/50 (Sonic_TankComboStart extraída del TryStart: la abren el impacto Y la llegada del LSA al tank prioritario); tanda completa/muerte sin ritual -> CONTINÚA el LSA; el 3er golpe final TERMINA todo. [PRIORIDAD] Sonic_LsaPickNext: tank-en-el-aire-sin-combo-este-uso SIEMPRE primero (un combo de tank por uso, g_iSonicLsaTankDone), después el especial/witch más cercano no golpeado.
-- BUG DE PROPIO PUÑO CAZADO POR LA FORENSE: la reedición del bloque de convars tumbó los 5 CreateConVar de sonicom_homspin_* (compilaban como handles nulos = crash "Invalid Handle" al abrir el especial); restaurados y verificados en el binario (los 5 presentes).
-- Salidas: víctima muerta/inválida -> NextLsa (la cadena SIGUE, solo el pegado del ritual dispara el Throw); incap/agarre/cancel -> CancelHoming limpia el pool LSA + tankDone (Clear extendido); ResetSlot igual.
-- CONVARS NUEVOS (5): sonicom_lsa (1) + sonicom_lsa_targets (8, contando el del impacto; el combo del tank NO consume slot) + sonicom_lsa_speed (2000) + sonicom_lsa_dmg (0 = hereda homchain_dmg -> bola) + sonicom_lsa_radius (500, también el del tank prioritario).
-- COMPILACIÓN: spcomp64 1.12.0.7253 linux, 0 errores / 1 warning pre-existente. Code 2.094.260 -> 2.104.944 (+10.684). smx 737.228 B sha256 5edeb4907555e1ef61943968a4bba7cd617f14922635afbab66ecf8385de05d1 (el del paquete).
-- FORENSE: marcadores nuevos 19/19 (3.77.120 x4, v6.46-OM x2, los 5 sonicom_lsa_*, los 5 sonicom_homspin_* restaurados, los textos de juego, las 6 funciones nuevas, GetRandomFloat) + regresiones OK (el zigzag, el vórtice, el FINISH, v6.43 bounce, HOMING RE-DIRIGIDO). Llaves 714/714 y 334/334. Defaults verificados desde el fuente (hits=10, lsa 1/8/2000/0/500).
-- PAQUETE download/suite_377120_lsa/: smx + sp + sonic.inc v6.46 + diffs (sonic.inc_v6.46.diff y manager_377120.diff, incrementales sobre la v6.45 del Task 62) + CAMBIOS_377120_LSA.txt (con la nota sm_sjsver de la causa del bug de la 2ª variante + plan de prueba de 7 puntos) + worklog + zip.
-
-Stage Summary:
-- ENTREGADO: el especial del homing ahora es el LSA — cadena objetivo a objetivo para todo no-tank (tierra o aire, sin finisher), el zigzag 10 slashes y el vórtice quedaron como el COMBO exclusivo del tank en el aire (tirada 50/50 con el RNG del motor), con el tank como prioridad interruptora durante el LSA (un combo por uso) y el 3er golpe final como el único final del movimiento.
-- VERIFICACIÓN CLAVE EN VIVO: sm_sjsver debe decir "3.77.120: EL LSA" — si dice otra cosa, el server monta un smx viejo (esa era la causa más probable del "la 2ª variante no sale").
-- Rollback por capas: sonicom_lsa 0 (solo el LSA) / sonicom_homchain 0 (todo el especial) / smx 3.77.117.
-- El repo local quedó listo para el commit del owner (v6.44+v6.45+v6.46 acumuladas: los 4 archivos + diffs + CAMBIOS x2 + worklog).
-
----
 Task ID: 62
 Agent: main (Super Z)
 Task: L4D2/SMX 1.12 — 3.77.119 "LAS DOS VARIANTES DEL ESPECIAL AÉREO": la aclaración del owner sobre el ataque múltiple aéreo de la v6.44 ("el spin slash y el coso de los multi ataques son 2 ataques diferentes que pueden ejecutarse de manera al azar con un 50% de posibilidad. Es decir, que ambos no comparten secuencia, son 2 variantes diferentes del mismo ataque"). Entrega sobre el árbol GitHub (AmyRose21/scripting), que quedó en 3.77.117 — la v6.44/3.77.118 (entregada en la sesión perdida, NUNCA pusheada) fue RECONSTRUIDA y viene incluida en este paquete.
