@@ -1,0 +1,154 @@
+===========================================================================
+ SUITE 3.77.118 — SONIC v6.44: "EL ATAQUE MÚLTIPLE AÉREO
+ (LA CADENA DEL HOMING)"
+ sonic.inc v6.43-OM -> v6.44-OM | Manager 3.77.117 -> 3.77.118
+===========================================================================
+
+EL PEDIDO (del owner, con 3 dibujos)
+-----------------------------------------------------
+"Quiero añadir un movimiento súper especial para los objetivos en el
+aire. [Va a] usar el homing... El ataque múltiple se refiere a que
+Sonic atacará al infectado múltiples veces, osea golpea, retrocede,
+se lanza otra vez y así en varias direcciones. Como ves en el dibujo,
+si llega a una cantidad de vida suficiente para ejecutarlo (10% de
+vida o que la vida sea suficientemente baja para matarlo) ejecutará
+el finish 3 del spindash (osea el que es el 3er toque para empujarlo,
+y el 2 es el spin slash de Sonic Frontiers). Al ejecutar el homing
+golpeará una vez, luego hará varios giros golpeando al oponente. Si
+notas, no da giros ALREDEDOR, sino giros GOLPEÁNDOLO. La 3era imagen
+es como es en el juego de Sonic Frontiers, pero sería lo más exacto
+que te podría dar."
+
+  - Dibujo 1: el especial con las líneas del ataque radiando en
+    abanico ("ataques múltiples de Sonic" / "especial infectado")
+  - Dibujo 2: el tank con "ataque inicial" (la línea) + "spin slash
+    de sonic frontiers"
+  - Dibujo 3: la captura de Frontiers — el jefe rojo suspendido
+    dentro del REMOLINO AZUL mientras Sonic lo cadena-golpea
+
+LA SECUENCIA (tal cual la pediste)
+-----------------------------------------------------
+El IMPACTO del homing (C) contra un especial/witch EN EL AIRE abre
+la cadena y REEMPLAZA el impacto normal:
+
+  golpe 1     = el impacto propio del homing (daño + OM_Stun).
+                El objetivo queda ESTATUA SUSPENDIDA en el aire
+                (un congelado no integra velocidad, v6.4 — el
+                "juggling" sale gratis: el vórtice del dibujo 3 es
+                literalmente el infectado clavado en el aire).
+  rebote      = Sonic sale despedido hacia ATRÁS ("golpea,
+                retrocede"): recto la primera vez, después en
+                ABANICO (recto, +40°, -80°, +120°... — el dibujo 1).
+  embestida   = auto-guiada a la estatua (el mismo sistema de vuelo
+                del homing, a sonicom_homchain_speed 1200 uu/s).
+  spin slash  = el golpe de la embestida (daño + re-stun + FX de
+                golpe + pulso de la bola) — y OTRA VEZ: rebote en
+                otra dirección, embestida, golpe... hasta
+                sonicom_homchain_hits spin slashes (default 4)
+                tras el impacto inicial. NO son giros alrededor:
+                cada tramo TERMINA EN GOLPE contra el objetivo.
+
+EL FINISH (tu regla textual)
+-----------------------------------------------------
+Después de CADA golpe (el inicial y cada spin slash) se mira la vida
+del objetivo. Si cayó a:
+  - ≤10% de su vida máxima (sonicom_homfinish_hp 0.10), O
+  - ya es tan baja que el golpe del final la mata (hp ≤ daño final)
+...se ejecuta el RITUAL COMPLETO del 3er toque del spindash:
+  1. daño del final + STUN final (4.5s — la ventana del ragdoll)
+  2. SONIC_SND_FINAL + drill sonando
+  3. PEGADO a la cara del objetivo sonicom_spin_locktime s (1.0s,
+     quieto, drill — igual que el final de la bola)
+  4. Sonic_OM_FinalThrow con TODO su teatro: ragdoll falso volando
+     en la dirección del último golpe + explosión + rebote de Sonic
+     -450/+500 con su ventana de re-afirmación v6.12 + bola fuera +
+     avatar visible + CD final del spindash.
+Si la vida nunca cae al umbral: la cadena cierra tras el último
+slash con el rebote clásico del homing (-500/+450) y abre la ventana
+de cadena (el C-C-C de siempre).
+
+DETALLES DE DISEÑO
+-----------------------------------------------------
+- La BOLA sigue viva TODA la secuencia: invulnerable, con sus
+  estelas — el zigzag de rebotes/embestidas DIBUJA el remolino azul
+  de la captura de Frontiers alrededor de la estatua.
+- El vuelo sigue en MOVETYPE_FLY (segmentos rectos): el pinball
+  rápido de Frontiers, no arcos lentos.
+- El rebote se RE-AFIRMA por tick durante su fase de 0.24s (doctrina
+  v6.12/v6.43): la geometría del abanico no puede depender de que
+  nada se le coma el impulso. Además el impacto del homing nace del
+  PreThink (no de un Touch), así que no hereda el bug del solape.
+- TANK: daño de la bola de tank (141.75/golpe). OJO: el homing
+  normal a propósito NUNCA ejecuta al tank (lo deja a 1 HP — "el
+  golpe de gracia lo pone otra habilidad"): ESTA es esa habilidad —
+  el finisher de la cadena SÍ puede rematarlo.
+- WITCH: daño x2 (OM_AbilityDamage, la tabla de la bola) + stun de
+  witch en cada golpe (estatua + estrellas, sin empuje — no se
+  desliza mientras la machacas).
+- Comunes: NI marcan ni abren cadena (igual que la tanda de la bola).
+- Salidas limpias: víctima muerta/inválida a mitad = cierre limpio
+  (en pleno pegado el ritual sale igual que en el roll: explosión +
+  rebote, sin ragdoll); incap/agarre/muerte/cancel = CancelHoming
+  limpia la cadena; ronda nueva = ResetSlot resetea estado + CD.
+
+CONVARS NUEVOS (9)
+-----------------------------------------------------
+  sonicom_homchain            1     palanca maestra [0 = off]
+  sonicom_homchain_air        1     solo objetivos EN EL AIRE (el
+                                    pedido); 0 = también de suelo
+                                    (ej: tanks parados)
+  sonicom_homchain_hits       4     spin slashes tras el impacto
+                                    inicial [0 = solo golpe+salida]
+  sonicom_homchain_dmg        0     daño por golpe [0 = hereda
+                                    sonicom_spin_damage]
+  sonicom_homchain_bounce     400   fuerza (uu/s) del rebote afuera
+  sonicom_homchain_lift       130   lift (uu/s) del rebote
+  sonicom_homchain_speed      1200  velocidad (uu/s) de la embestida
+  sonicom_homchain_cd         10    cooldown (s) del movimiento
+  sonicom_homfinish_hp        0.10  fracción de vida que dispara el
+                                    FINISH (0.10 = 10%)
+
+CERO cambios en: spindash de suelo / dropdash / peel out / homing
+normal (objetivo no-aéreo o CD activo: impacto de siempre) / ritual
+final original de la bola / comunes / ritual de la witch.
+
+COMPILACIÓN
+-----------------------------------------------------
+spcomp64 1.12.0.7253 linux (el mismo del worklog), -i árbol del
+owner: 0 errores, 1 warning (halflife.inc CreateDialog deprecado —
+PRE-EXISTENTE: la baseline 3.77.117 recompilada da exactamente el
+mismo warning). Code 2.072.456 -> 2.088.940 (+16.484 por la feature).
+smx 731.645 B sha256
+e661db2f048c815a39916f9bd8f1f337eb9b5590be6c91a9f52df731edc1e6e2
+Forense del binario (payload zlib @482): 15/15 marcadores de código
+v6.44 presentes (versiones 3.77.118 + v6.44-OM, los 9 convars, los
+2 textos de juego) + regresiones (sonicom_spin_bounce_power y
+HOMING RE-DIRIGIDO intactos).
+
+PLAN DE PRUEBA (5 puntos)
+-----------------------------------------------------
+1. sm_sjsver -> debe decir "Manager 3.77.118: ATAQUE MÚLTIPLE AÉREO"
+2. Que un teammate lance un especial al aire (martillo de Amy /
+   embestida de Metal / etc.) o espera un hunter en pleno pounce:
+   apunta y C. Debe salir "[**] ATAQUE MULTIPLE AEREO!" y verse la
+   estatua suspendida mientras Sonic rebota y embiste en abanico
+   (impacto + 4 slashes).
+3. Bájale la vida a un especial (déjalo por debajo del 10%) y
+   repite: la cadena debe cortar al FINISH — drill + pegado a la
+   cara 1s + ragdoll falso volando + explosión + rebote.
+4. Tank en el aire (lanzado por un coloso): los golpes entran a
+   141.75; con la vida baja, el FINISH lo remata (el homing normal
+   solo lo deja a 1 HP — este finisher ES el golpe de gracia).
+5. Regresión: spindash de suelo igual que siempre (rebotito de los
+   golpes 1-2 + ritual del 3o), homing contra objetivos de suelo =
+   impacto normal de siempre (mientras sonicom_homchain_air sea 1).
+
+INSTALACIÓN
+-----------------------------------------------------
+1. addons/sourcemod/plugins/Sonic_ability_manager.smx  (el nuevo)
+2. (opcional, para releer fuente) addons/sourcemod/scripting/
+   Sonic_ability_manager.sp + include/sonic.inc
+3. Cambio de mapa o sm plugins reload Sonic_ability_manager
+4. sm_sjsver para confirmar "3.77.118"
+Las convars nuevas se auto-guardan en cfg/sourcemod/Sonic_Suite.cfg
+al cambiar el mapa (la CONFIG UNICA de siempre).
