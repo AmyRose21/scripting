@@ -1,0 +1,189 @@
+===========================================================================
+ SUITE 3.77.120 — SONIC v6.46: "EL LSA (LIGHT SPEED ATTACK)"
+ sonic.inc v6.45-OM -> v6.46-OM | Manager 3.77.119 -> 3.77.120
+===========================================================================
+
+EL PEDIDO (del owner, 3 partes)
+--------------------------------
+1. "La 2ª variante no parece salir" — el SPIN SLASH (el vórtice) no
+   aparecía en el server.
+2. "El ataque el zigzag aumentada de 4 a 10" — más slashes en la
+   variante MULTI.
+3. El nuevo sistema: "Si hay más de un objetivo en el aire, este irá
+   de objetivo a objetivo... AH SÍ, como el LSA o el light speed
+   attack, solo que no tendrá finish de movimiento al final. Para
+   todo enemigo que no sea un tank se usará el LSA — podrá usarse
+   independientemente de si el enemigo está en tierra o aire. Si el
+   enemigo a quien impacta es un tank (y cumple su instancia de
+   estar en el aire), será la prioridad y se irá al combo antes
+   mencionado [A zigzag / B vórtice]. La prioridad es así:
+   (¿hay especiales? se usa el LSA)
+   (PRIORITARIO: ¿hay un tank en el aire? iniciar secuencia A o B,
+   y después de finalizar CONTINUAR el LSA; ¿no hay tank en el aire?
+   entonces hacer el LSA)
+   (durante el LSA ¿se detecta un tank en el aire? el objetivo pasa
+   a ser prioritario y se le aplica esta cinemática, y luego sigue
+   el LSA — siempre y cuando no haga el 3er golpe final, que sí lo
+   hace si detecta que el tank puede morir; si no llega a eso,
+   seguirá el LSA)"
+
+FIX 1: "LA 2ª VARIANTE NO PARECE SALER"
+---------------------------------------
+Dos causas posibles, las dos atendidas:
+- CAUSA MÁS PROBABLE — EL SMX VIEJO: la v6.44 (3.77.118, la del
+  chat perdido) NO TENÍA variantes: ahí el especial siempre era el
+  zigzag (el vórtice se creó en la v6.45/3.77.119 de la entrega
+  anterior). Si el server seguía montando el 3.77.118, era
+  IMPOSIBLE que saliera el spin slash. VERIFICA SIEMPRE con
+  sm_sjsver — este paquete debe decir "3.77.120: EL LSA...".
+- EL RNG: la tirada usaba GetURandomFloat (stream del SourcePawn);
+  ahora usa GetRandomFloat del MOTOR (el mismo RNG del FX de
+  siempre de este archivo, 100% probado). Para probar la variante
+  a demanda: sonicom_homspin_chance 1.0 (siempre vórtice) y
+  devolverlo a 0.5 para el 50/50.
+
+FIX 2: EL ZIGZAG 4 -> 10
+------------------------
+sonicom_homchain_hits default 10 (era 4). El abanico del zigzag es
+por FÓRMULA (±40° por golpe: +40, -80, +120, -160...), así que los
+10 slashes envuelven el círculo a lo largo — no tocó nada más.
+
+FEATURE 3: EL LSA — LIGHT SPEED ATTACK
+--------------------------------------
+EL ESPECIAL DEL HOMING REESTRUCTURADO. Ahora el impacto del C
+contra un especial/witch abre SIEMPRE una cadena, y la RUTA la
+define el objetivo:
+
+  [RUTA LSA — todo lo que NO es un tank, TIERRA o AIRE]:
+  El impacto es el golpe 1 (daño + OM_Stun + FX, la receta de
+  siempre pero SIN finisher) y la cadena VUELA al siguiente
+  objetivo en rango (a 2000 uu/s), golpea, y al siguiente... hasta
+  8 objetivos o quedarse sin pool. Cada objetivo cae UNA vez por
+  uso. Si un objetivo muere en mitad del vuelo: la cadena re-rutea
+  al siguiente. El pool: especiales + witch, SIN tanks, dentro de
+  sonicom_lsa_radius (500u) — el más cercano primero. SIN finisher
+  en ningún golpe ("no tendrá finish de movimiento al final"):
+  si un golpe mata, el objetivo muere y la cadena sigue.
+  Al agotarse: la salida clásica (rebote del homing + ventana
+  de cadena C-C-C).
+
+  [RUTA DEL TANK — SOLO si está EN EL AIRE]:
+  El impacto abre el COMBO de variantes (la moneda del v6.45:
+  A = zigzag 10 slashes / B = vórtice) con su golpe 1 + estatua
+  suspendida + la regla del FINISH (vida ≤10% o letal -> el ritual
+  completo del 3er toque con pegado + FinalThrow).
+  - Si el combo TERMINA con el 3er golpe final: TODO termina ahí
+    (el ritual es el final del movimiento — el LSA no continúa).
+  - Si el combo termina SIN finisher (tanda completa / tank
+    muerto por otra causa): la cadena CONTINÚA con el LSA
+    (busca el siguiente objetivo y sigue de largo).
+
+  [EL TANK EN EL AIRE ES PRIORITARIO SIEMPRE]:
+  Durante el vuelo del LSA, si hay un tank EN EL AIRE que todavía
+  no recibió su combo en este uso, ese tank es SIEMPRE el
+  siguiente objetivo: el golpe de llegada del vuelo vale de golpe 1
+  del combo y la cinemática corre entera. Un combo de tank por uso
+  (g_iSonicLsaTankDone) — si sobrevive, no se lo re-comboan aunque
+  vuelva a saltar; el LSA sigue con los demás. Y el tank solo
+  entra por esta puerta: NUNCA es objetivo LSA plano.
+  Sonicom_homchain_air (default 1) gobierna SOLO esta instancia
+  del tank (0 = el tank también en suelo entra al combo); el LSA
+  IGNORA el suelo por diseño.
+
+DETALLES DE DISEÑO
+------------------
+- La bola sigue VIVA toda la cadena (invulnerable + estelas: el
+  LSA dibuja la línea que cose los objetivos).
+- Daño por golpe LSA: sonicom_lsa_dmg (0 = hereda
+  sonicom_homchain_dmg -> sonicom_spin_damage; tank su cifra, witch
+  x2 — la tabla de siempre).
+- El CD (sonicom_homchain_cd 10) cubre TODO el especial: LSA +
+  combo de tank = una sola activación.
+- El texto en pantalla dice la ruta: "[**] LSA — LIGHT SPEED
+  ATTACK!" al abrir, "[*] LSA x2..." por objetivo, y el combo del
+  tank anuncia su variante ("SPIN SLASH AEREO!" / "ATAQUE MULTIPLE
+  AEREO!") igual que antes.
+- Las witches entran al pool del LSA (como toda la vida del
+  sistema); los comunes NO (nunca abrieron el especial).
+
+CONVARS NUEVOS (5)
+------------------
+  sonicom_lsa            1     palanca del LSA [0 = off: todo no-
+                               tank vuelve al impacto normal]
+  sonicom_lsa_targets    8     tope de objetivos del LSA (contando
+                               el del impacto; el combo del tank NO
+                               consume slot)
+  sonicom_lsa_speed      2000  velocidad (uu/s) del vuelo LSA
+  sonicom_lsa_dmg        0     daño por golpe LSA [0 = hereda
+                               sonicom_homchain_dmg -> la bola]
+  sonicom_lsa_radius     500   radio (u) de adquisición (también
+                               el del tank en el aire prioritario)
+
+CAMBIOS DE SIGNIFICADO: sonicom_homchain_hits ahora default 10 (era
+4); sonicom_homchain_air ahora gobierna SOLO la instancia del tank
+en el aire (antes gateaba todo el especial). CERO cambios en: la
+tirada 50/50 y los sonicom_homspin_* / la secuencia del zigzag y
+del vórtice / spindash de suelo / dropdash / peel / homing normal /
+ritual final original / comunes.
+
+COMPILACIÓN
+-----------
+spcomp64 1.12.0.7253 linux (el mismo de siempre), -i árbol del
+owner: 0 errores / 1 warning pre-existente (halflife.inc
+CreateDialog — idéntico compilando la baseline). Code 2.094.260 ->
+2.104.944 (+10.684 por el LSA). smx 737.228 B, sha256
+5edeb4907555e1ef61943968a4bba7cd617f14922635afbab66ecf8385de05d1
+(el del paquete — el smx embebe el timestamp de compilación).
+Forense del binario (payload zlib @482): marcadores nuevos 19/19
+(3.77.120 x4, v6.46-OM x2, los 5 convars sonicom_lsa_*, los 5
+convars sonicom_homspin_* restaurados y verificados, "LSA — LIGHT
+SPEED ATTACK!", "[*] LSA x", las 6 funciones nuevas
+Sonic_LsaStrike/LsaPickNext/HomChainNextLsa/TankComboStart/HomIsTank,
+GetRandomFloat del motor) + regresiones intactas (v6.45, el zigzag,
+el vórtice, el FINISH del tank, el rebote del spindash v6.43, el
+HOMING RE-DIRIGIDO). Llaves 714/714 y 334/334.
+
+INSTALACIÓN
+-----------
+Reemplaza 3 archivos:
+  1. plugins/Sonic_ability_manager.smx   (el de este paquete)
+  2. scripting/Sonic_ability_manager.sp  (3.77.120)
+  3. scripting/include/sonic.inc          (v6.46-OM)
+sm plugins reload Sonic_ability_manager
+Verifica: sm_sjsver -> "Manager 3.77.120: EL LSA — LIGHT SPEED
+ATTACK...". Si NO dice 3.77.120, el server está montando un smx
+viejo (esa es exactamente la causa 1 del reporte de la 2ª variante).
+
+PLAN DE PRUEBA (7 puntos)
+-------------------------
+1. sm_sjsver dice 3.77.120 con "EL LSA". (Si no, el server sigue
+   con un smx viejo — ahí estaba el bug de la 2ª variante.)
+2. LSA básico: lanza 2-3 especiales (smoker/jockey) y dale con el C
+   al que sea — sale "[**] LSA — LIGHT SPEED ATTACK!" y Sonic
+   vuela de objetivo en objetivo golpeándolos una vez cada uno.
+   FUNCIONA EN SUELO TAMBIÉN: un especial parado en el piso abre el
+   LSA igual.
+3. La 2ª variante: sonicom_homspin_chance 1.0 y prueba el combo —
+   ahora SIEMPRE sale el vórtice (Sonic orbitando girando). Con
+   0.0 siempre el zigzag (10 slashes, el abanico envolviendo el
+   círculo). Devolver a 0.5 y verificar que ambos salen al azar.
+4. El tank prioritario: lanza un TANK al aire (su instancia) y
+   dale con el C: abre su combo (A o B) directamente. Al terminar
+   SIN el 3er golpe, la cadena SIGUE con el LSA a los demás.
+5. La interrupción: abre el LSA contra especiales y mientras corre,
+   lanza el tank al aire dentro del radio (500u): el siguiente
+   objetivo es el tank, su golpe de llegada abre su combo, y al
+   acabar sigue el LSA. Un combo de tank por uso (no se repite si
+   sobrevive y vuelve a saltar).
+6. El finisher: baja la vida del tank al 10% (o menos) y el combo
+   dispara el ritual completo del 3er toque — ahí TERMINA todo (el
+   LSA no sigue tras el ritual, tu regla).
+7. Rollback: sonicom_lsa 0 = todo no-tank vuelve al impacto normal
+   de siempre; sonicom_homchain 0 = muere todo el especial.
+
+ROLLBACK
+--------
+- Solo el LSA: sonicom_lsa 0.
+- Todo el especial del homing: sonicom_homchain 0.
+- Todo el plugin: el smx 3.77.117 del repo (el de antes de las
+  entregas v6.44+).
