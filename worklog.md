@@ -61,3 +61,24 @@ Stage Summary:
 - Compilado con SU compilador (1.12.0.7253): 0/0 exacto de la baseline. Forense 26/26 + onda ausente + diff -r limpio (solo los 3 archivos).
 - Descarga: https://filebin.net/tails-v517-opciones-9xk2/suite_37752_ragdoll_impulso.zip (bin expira 2026-10-19) + espejo download/suite_37752_ragdoll_impulso/.
 - Cola: probar el plan de 6 puntos (sm_sjsver -> 3.77.52 + los 4 vuelos + Barrido); si las sondas no cuadraran, todo corre en capa 2 solo; palancas sonicom_ragblast (u/s) + SONIC_RAG_PHYSLIFT/SONIC_RAG_TUMBLE.
+
+---
+Task ID: 59
+Agent: main (Super Z)
+Task: 3.77.114 "EL DROPDASH YA NO TE CLAVA AL PISO" — reporte del owner: "la habilidad de dropdash de sonic cuando activa la habilidad en el aire es lanzado abruptamente hacia abajo en vez de solamente activar la habilidad unicamente". Fix quirurgico sobre el arbol del repo (github AmyRose21/scripting, commit 56ed613, manager 3.77.113 / sonic v6.39).
+
+Work Log:
+- FUENTE: clone del repo del owner (105 MB, 21 commits, arbol 3.77.113 = sonic v6.39 + Kolossos v2.7 + Rouge v11.0). Unica fuente de verdad: el Lua original noodles_om_pills_survivors_sonic.lua (2028 lineas) del propio arbol.
+- AUTOPSIA: sonic.inc l.4238-4256 (bloque DROPDASH aire de Sonic_OM_Spindash) metia en el MISMO frame de activacion una picoada FORZADA: dive[0/1] *= 0.35 (freno horizontal 65%) + dive[2] = -700.0 + TeleportEntity. El Lua original (l.1880-1893) NO toca la velocidad JAMAS al activar en el aire: solo setea DropDash_Diving_alt + OM_airmovement_disabled_float (arma la bola, deshabilita el aire) y la GRAVEDAD hace la caida — arco balistico natural con momentum intacto. El "drop" del dropdash = caer en bola, no un tiron de -700.
+- VERIFICACION DE QUE EL RESTO YA ESTABA PORTADO: el "aire deshabilitado" vive en el manager (OM_AirSteer l.4994 salta cualquier fase != SPIN_NONE — cubre DIVE); invulnerabilidad bola/picoada en Sonic_OnTakeDamage_Combat (l.7625); aterrizaje DIVE->ROLL + anillo en PhaseThink (l.4431); sin burst del salvavidas v5.4 (hook DMG_FALL l.7593); daño de toque ROLL-only (Sonic_OM_RollHit l.5043) — todo fase-based, NADA dependia de la velocidad forzada.
+- FIX (sonic.inc v6.39 -> v6.40): FUERA las 6 lineas de la picoada (float dive / GetEntPropVector / *=0.35 x2 / -700.0 / TeleportEntity). Se conserva Sonic_ResetFallVelocity (higiene caida fantasma) + sonido + cartel + fases. CERO codigo nuevo en ejecucion. Version/changelog en SONIC_OM_VERSION.
+- Manager 3.77.113 -> 3.77.114: SOLO PLUGIN_VERSION + banner sm_sjsver (convention: el bump confirma instalacion).
+- COMPILACION (spcomp64 1.12.0.7265 linux de sm.alliedmods.net, -i include del arbol): baseline = 0 errores / 1 warning; parcheado = 0 errores / 1 warning EL MISMO (halflife.inc(655) "CreateDialog deprecated" — include STOCK de git7265, preexistente, no del suite; con el 7253 de las Tasks 57/58 no existia). Code 2.066.436 -> 2.066.072 B (-364 = la picoada fuera), data +312 B (strings de version).
+- FORENSE payload zlib (receta Task 58): PRESENTES v6.40-OM x2, 3.77.114 x4, "FIX DROPDASH" x1, "DROPDASH ATERRIZADO" x1 (regresion aterrizaje OK), sonicom_ragblast x1 (regresion ragdolls OK); AUSENTE v6.39-OM (x0). diff -r vs HEAD: SOLO 2 archivos (sonic.inc + manager), 16+/10-.
+- ENTREGA: download/suite_377114_fix_dropdash/ = smx (722.750 B, sha256 3f1eae42...) + Sonic_ability_manager.sp + include/sonic.inc v6.40 + diffs/ (2) + CAMBIOS_377114_FixDropdash.txt (autopsia + instalacion 2 caminos + plan de prueba 5 puntos + palancas) + worklog.md (este entry).
+
+Stage Summary:
+- CAUSA RAIZ: el puerto v6.0 invento una picoada forzada (z -700 + freno 65%) en la activacion aerea del dropdash que el Lua original no tiene — alla solo se arma la bola y la gravedad hace el resto.
+- SOLUCION: 6 lineas fuera, cero lineas nuevas. El dropdash aereo ahora ARMA la habilidad (bola + anim dive + aire deshabilitado + invulnerabilidad) y cae con gravedad natural conservando el momentum; aterriza -> ROLL de siempre.
+- Todo lo demas (spindash suelo, combo peel, homing, dodge, anillos, ragdolls, paredes rompibles v6.39) INTACTO — verificado por forense de marcadores y diff -r.
+- Cola: (a) si el owner quiere descenso mas agresivo = gravedad extra progresiva en DIVE (nunca de golpe); (b) parity con el tope de 3s del Lua (bola se solidifica en el aire) = follow-up chico DIVE->ROLL a los 3s.

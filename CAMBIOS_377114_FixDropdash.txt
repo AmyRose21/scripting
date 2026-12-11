@@ -1,0 +1,133 @@
+=====================================================================
+ FIX DROPDASH AÉREO — Sonic Suite 3.77.114 / sonic.inc v6.40-OM
+ Reporte del owner: "la habilidad de dropdash de sonic cuando activa
+ la habilidad en el aire es lanzado abruptamente hacia abajo en vez
+ de solamente activar la habilidad unicamente"
+=====================================================================
+
+CAUSA RAIZ (autopsia contra el Lua original)
+--------------------------------------------
+En sonic.inc, bloque DROPDASH (aire) de Sonic_OM_Spindash, el puerto
+v6.0 habia metido una PICOADA FORZADA en el mismo frame de activacion:
+
+    float dive[3];
+    GetEntPropVector(client, Prop_Data, "m_vecVelocity", dive);
+    dive[0] *= 0.35;      // freno horizontal del 65% de golpe
+    dive[1] *= 0.35;
+    dive[2] = -700.0;     // lanzamiento vertical instantaneo
+    TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, dive);
+
+El GMod original NO hace nada de eso. En
+noodles_om_pills_survivors_sonic.lua l.1880-1893, activar el dropdash
+en el aire SOLO arma el estado:
+
+    ent:SetNW2Float("DropDash_Diving_alt", CurTime()+1)
+    ent:SetNW2Float("OM_airmovement_disabled_float", CurTime()+1)
+
+...y deja que la GRAVEDAD haga la caida: el jugador conserva todo su
+momentum horizontal y sigue un arco balistico natural hasta aterrizar.
+El "drop" del dropdash es caer en bola con el aire deshabilitado, no
+un tirón de -700 u/s.
+
+Por eso el bug: al tocar Z en el aire Sonic salia DISPARADO hacia
+abajo (y encima perdia el 65% de su velocidad horizontal), en vez de
+solo entrar en modo picoada.
+
+QUE SE QUITO / QUE SE CONSERVO
+------------------------------
+FUERA (6 lineas, sonic.inc):
+  - El TeleportEntity con z=-700 y el freno horizontal 0.35
+  - Nada mas. Cero codigo nuevo en ejecucion.
+
+INTACTO (verificado, cero cambios):
+  - Fase SONIC_SPIN_DIVE: anim "dive" (rate 0.5), sonido de carga,
+    cartel "[v] DROPDASH!", contador de hits reseteado.
+  - Sonic_ResetFallVelocity al activar (higiene del dano de caida
+    fantasma pre-activacion).
+  - Steering aereo DESACTIVADO durante el dive: ya vivia en el
+    manager (OM_AirSteer salta cualquier fase != SPIN_NONE, manager
+    l.4994) — mismo efecto que OM_airmovement_disabled_float.
+  - Invulnerabilidad en bola/picoada (Sonic_OnTakeDamage_Combat).
+  - Aterrizaje: DIVE -> ROLL con duracion completa + anillo de
+    impacto + "[O] DROPDASH ATERRIZADO!" (PhaseThink).
+  - Sin burst del salvavidas v5.4 al aterrizar el dive (el hook de
+    DMG_FALL ya saltaba la fase DIVE).
+  - Spindash de suelo (hop 270 + windup 0.65s), combo PEEL->SPIN,
+    homing attack, dodge, anillos, ragdolls v6.33-v6.39: NI TOCADOS.
+
+RESULTADO
+---------
+Z en el aire = la habilidad se ARMA y nada mas: Sonic entra en bola
+(picoada), conserva su momentum y cae con gravedad natural; al tocar
+suelo arranca el ROLL de siempre. Exactamente el feel del GMod.
+
+COMPILACION Y VERIFICACION
+--------------------------
+Compilador: spcomp64 1.12.0.7265 linux (SM 1.12 drop, sm.alliedmods.net)
+Include path: el arbol del repo (-i include, autcontenido)
+
+  Baseline (pre-fix) : 0 errores / 1 warning
+  Parcheado          : 0 errores / 1 warning (EL MISMO)
+
+El warning es del include stock halflife.inc(655) de SM 1.12 git7265
+("CreateDialog is deprecated") — preexistente, no viene del codigo del
+suite (con git7253, el compilador de las Tasks 57/58, ni existia).
+
+Forense del binario (payload zlib, receta Task 58):
+  PRESENTES : "v6.40-OM" x2 | "3.77.114" x4 | "FIX DROPDASH" x1 |
+              "DROPDASH ATERRIZADO" x1 (regresion: aterrizaje OK) |
+              "sonicom_ragblast" x1 (regresion: ragdolls OK)
+  AUSENTES  : "v6.39-OM" (x0 — la version vieja ya no vive en el smx)
+
+diff -r vs HEAD del repo: SOLO 2 archivos (include/sonic.inc,
+Sonic_ability_manager.sp) — 16 inserciones / 10 eliminaciones.
+
+smx: Sonic_ability_manager.smx 722.750 B
+     sha256 3f1eae42644e90bc19c9ccd4b39478d9c7363f25f20a87f7be8f8759f2fe9f94
+
+INSTALACION (2 caminos)
+-----------------------
+A) Rapido (solo el binario):
+   1. Copiar Sonic_ability_manager.smx a addons/sourcemod/plugins/
+   2. sm plugins reload Sonic_ability_manager
+      (o reinicio completo del server)
+   3. Verificar: sm_sjsver -> debe decir 3.77.114 + FIX DROPDASH
+
+B) Completo (fuentes al dia en el arbol de compilacion):
+   1. Copiar Sonic_ability_manager.sp a la raiz del scripting/
+   2. Copiar include/sonic.inc a scripting/include/ (v6.40-OM)
+   3. Recompilar con su spcomp64 1.12 de siempre
+   4. Reload + sm_sjsver
+
+NOTA sobre "cambiar de mapa": NO recarga el .smx nuevo — usar
+sm plugins reload Sonic_ability_manager o reinicio completo.
+
+PLAN DE PRUEBA (5 puntos)
+-------------------------
+[P1] Activacion aerea: saltar y tocar Z en pleno salto.
+     EXPECTATIVA: Sonic entra en bola (anim dive) y cae con gravedad
+     natural conservando su velocidad — SIN el tirón hacia abajo.
+[P2] Momentum: correr, saltar hacia adelante y activar Z.
+     EXPECTATIVA: el arco del salto continua casi igual (antes el
+     freno del 65% + z-700 lo clavaba al piso).
+[P3] Aterrizaje: completar la caida.
+     EXPECTATIVA: "[O] DROPDASH ATERRIZADO!" + anillo + ROLL completo
+     con daño de bola igual que siempre.
+[P4] Spindash de suelo: Z parado / caminando.
+     EXPECTATIVA: identico a antes (brinco 270 + windup + bola).
+     Regresion: NO debe cambiar nada aqui.
+[P5] Homing (C) y combo PEEL (X) -> Z: ambos siguen bloqueados/igual
+     que antes durante fases de bola (guards intactos).
+
+PALANCAS / COLA
+---------------
+- Si al owner le gustara MAS agresivo el descenso, se puede agregar
+  una gravedad extra progresiva durante el DIVE (ej. aplicar solo si
+  vel z > -300: nunca de golpe) — pedirlo y se hace.
+- El Lua original ademas tiene un tope de 3s de dive (jumpdurationeti)
+  tras el cual la bola se solidifica en el aire; el puerto deja el
+  DIVE hasta el aterrizaje (sin tope). Si se quiere ese parity, es
+  un follow-up chico (DIVE -> ROLL a los 3s aunque siga en el aire).
+- Con la caida natural el dive dura mas en caidas altas = mas frames
+  de invulnerabilidad (igual que en GMod, que tambien tenia iframes
+  durante el dive).
