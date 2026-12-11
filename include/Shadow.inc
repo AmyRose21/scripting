@@ -75,7 +75,7 @@
 // =======================
 // v6.0-OM: AVATAR ESPEJO SHADOW.MDL (7o avatar del suite)
 // =======================
-#define SHADOW_INC_VERSION   "v6.0-OM"   // v6.0-OM: SU AVATAR (manager 3.77.49); v5.2: kit GMod (snap/blast/hover/anillos)
+#define SHADOW_INC_VERSION   "v6.0.1-OM"   // v6.0-OM: SU AVATAR (manager 3.77.49); v5.2: kit GMod (snap/blast/hover/anillos)
 #define SHADOW_OM_MODEL      "models/Noodles/OM/shadow.mdl"
 #define SHADOW_AVATAR_NAME   "shadow_avatar_om"
 #define SHADOW_AVATAR_NAME_L "shadow_avatar_om_l"
@@ -151,6 +151,26 @@ float g_fInhibitorReady[MAXPLAYERS + 1];
 float g_fInhibitorEndTime[MAXPLAYERS + 1];
 float g_fLastDamageTime[MAXPLAYERS + 1];
 
+// Task 60 (optimizacion, SIN cambio visual): sprites cacheados. Antes cada
+// snap / blast / anillo y el PreThink del inhibidor llamaban a
+// PrecacheModel() en caliente (busqueda en la tabla de modelos por llamada, y
+// por frame mientras el inhibidor esta activo). Mismo indice (misma ruta),
+// resuelto una sola vez por mapa; con carga tardia lo resuelve el primer uso.
+int g_iShadowBeamSprite = 0;   // materials/sprites/laserbeam.vmt
+int g_iShadowGlowSprite = 0;   // materials/sprites/glow01.vmt
+
+stock int Shadow_BeamSprite()
+{
+    if (g_iShadowBeamSprite <= 0) g_iShadowBeamSprite = PrecacheModel("materials/sprites/laserbeam.vmt", true);
+    return g_iShadowBeamSprite;
+}
+
+stock int Shadow_GlowSprite()
+{
+    if (g_iShadowGlowSprite <= 0) g_iShadowGlowSprite = PrecacheModel("materials/sprites/glow01.vmt", true);
+    return g_iShadowGlowSprite;
+}
+
 // --- Estados de Rage ---
 bool  g_bInhibitorActive[MAXPLAYERS + 1];
 
@@ -184,8 +204,8 @@ public void Shadow_OnMapStart()
     PrecacheSound(SHADOW_SOUND_PARRY, true);
     PrecacheSound(SHADOW_SOUND_SNAP_HIT, true);   // v6.0: golpe del snap
     
-    PrecacheModel("materials/sprites/laserbeam.vmt", true);
-    PrecacheModel("materials/sprites/glow01.vmt", true);
+    g_iShadowBeamSprite = PrecacheModel("materials/sprites/laserbeam.vmt", true);   // Task 60: mismo precache, indice guardado
+    g_iShadowGlowSprite = PrecacheModel("materials/sprites/glow01.vmt", true);
 
     // v6.0-OM: AVATAR — shadow.mdl del VPK (detección FileExists estilo
     // star_stun: ve los VPK montados; sin el archivo TODO cae al
@@ -292,7 +312,7 @@ public void Shadow_PreThink(int client)
         pos[0] += GetRandomFloat(-15.0, 15.0);
         pos[1] += GetRandomFloat(-15.0, 15.0);
         pos[2] += GetRandomFloat(5.0, 45.0);
-        TE_SetupGlowSprite(pos, PrecacheModel("materials/sprites/glow01.vmt"), 0.2, 0.5, 255);
+        TE_SetupGlowSprite(pos, Shadow_GlowSprite(), 0.2, 0.5, 255);
         TE_SendToAll();
     }
 
@@ -544,8 +564,8 @@ void Shadow_PerformChaosSnap(int client)
     Shadow_AvatarOneShot(client, SHADOW_ST_SNAP, SHADOW_LOCK_SNAP);
 
     // --- MEJORAS VISUALES (SNAP) ---
-    int beam = PrecacheModel("materials/sprites/laserbeam.vmt");
-    int glow = PrecacheModel("materials/sprites/glow01.vmt");
+    int beam = Shadow_BeamSprite();
+    int glow = Shadow_GlowSprite();
     
     int colorBeam[4] = {150, 0, 255, 200};
     int colorRing[4] = {150, 0, 255, 200};
@@ -607,8 +627,8 @@ void Shadow_SnapStrike(int client, int victim, const float fwd[3])
     // FX del impacto
     EmitSoundToAll(SHADOW_SOUND_SNAP_HIT, victim);
 
-    int beam = PrecacheModel("materials/sprites/laserbeam.vmt");
-    int glow = PrecacheModel("materials/sprites/glow01.vmt");
+    int beam = Shadow_BeamSprite();
+    int glow = Shadow_GlowSprite();
     TE_SetupBeamRingPoint(vPos, 10.0, 150.0, beam, glow, 0, 15, 0.3, 12.0, 0.0, {255, 220, 80, 220}, 0, 0);
     TE_SendToAll();
     TE_SetupSparks(vPos, NULL_VECTOR, 20, 8);
@@ -656,8 +676,8 @@ void TriggerChaosControl(int client)
         PrintToChatAll("\x04[Shadow]\x01 ¡CHAOS CONTROL! El tiempo global se ha ralentizado.");
 
         float pos[3]; GetClientAbsOrigin(client, pos);
-        int beam = PrecacheModel("materials/sprites/laserbeam.vmt");
-        int glow = PrecacheModel("materials/sprites/glow01.vmt");
+        int beam = Shadow_BeamSprite();
+        int glow = Shadow_GlowSprite();
         int colorCtrl[4] = {0, 255, 255, 100};
         
         TE_SetupBeamRingPoint(pos, 10.0, 1000.0, beam, glow, 0, 0, 0.5, 10.0, 0.0, colorCtrl, 0, 0);
@@ -716,8 +736,8 @@ void TriggerChaosBlast(int client)
     float damage = 500.0;
 
     // --- MEJORAS VISUALES (BLAST) ---
-    int beam = PrecacheModel("materials/sprites/laserbeam.vmt");
-    int glow = PrecacheModel("materials/sprites/glow01.vmt");
+    int beam = Shadow_BeamSprite();
+    int glow = Shadow_GlowSprite();
     
     int colorRed[4] = {255, 0, 0, 255};
     int colorOrange[4] = {255, 100, 0, 255};
@@ -817,8 +837,8 @@ public Action T_ShadowBlastRing2(Handle timer, int clientRef)
     if (client > 0 && IsValidEntity(client))
     {
         float pos[3]; GetClientAbsOrigin(client, pos);
-        int beam = PrecacheModel("materials/sprites/laserbeam.vmt");
-        int glow = PrecacheModel("materials/sprites/glow01.vmt");
+        int beam = Shadow_BeamSprite();
+        int glow = Shadow_GlowSprite();
         
         int colorO2[4] = {255, 150, 0, 255};
         int colorR2[4] = {150, 0, 0, 255};
@@ -838,8 +858,8 @@ public Action T_ShadowBlastRing3(Handle timer, int clientRef)
     if (client > 0 && IsValidEntity(client))
     {
         float pos[3]; GetClientAbsOrigin(client, pos);
-        int beam = PrecacheModel("materials/sprites/laserbeam.vmt");
-        int glow = PrecacheModel("materials/sprites/glow01.vmt");
+        int beam = Shadow_BeamSprite();
+        int glow = Shadow_GlowSprite();
         
         int colorO3[4] = {255, 200, 0, 255};
         int colorR3[4] = {100, 0, 0, 255};

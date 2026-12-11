@@ -1,0 +1,208 @@
+====================================================================================================
+INVENTORY: work/smx_dict/active/_smx_inventory.json - 84 plugins
+- acs.smx  [0x102] size=28388
+    side: FakeClientCommand, RegConsoleCmd
+    S->C: EmitSound, PrintHintText, PrintToChat
+- admin-flatfile.smx  [0x102] size=11436
+    (no net-relevant natives)
+- admin-sql-prefetch.smx  [0x102] size=6879
+    (no net-relevant natives)
+- admin-sql-threaded.smx  [0x102] size=10386
+    (no net-relevant natives)
+- adminhelp.smx  [0x102] size=4560
+    side: RegConsoleCmd
+    S->C: PrintToConsole
+- adminmenu.smx  [0x102] size=13950
+    side: FakeClientCommand, RegAdminCmd
+- amy_fall_fix.smx  [0x200] size=30077
+    (no net-relevant natives)
+- Anti caida.smx  [0x102] size=9001
+    (no net-relevant natives)
+- Anti_Pose_ A.smx  [0x102] size=6025
+    (no net-relevant natives)
+- antiflood.smx  [0x102] size=3844
+    (no net-relevant natives)
+- atts_list.smx  [0x102] size=10642
+    side: RegConsoleCmd
+    S->C: PrintToChat
+- basebans.smx  [0x102] size=11688
+    side: RegAdminCmd, RegConsoleCmd
+    S->C: PrintToChat
+- basechat.smx  [0x102] size=8919
+    side: RegAdminCmd
+    S->C: CreateDialog, PrintCenterText, PrintHintText, PrintToChat, ShowHudText
+- basecomm.smx  [0x102] size=12925
+    side: RegAdminCmd
+    S->C: PrintToChat
+- basecommands.smx  [0x102] size=17692
+    side: RegAdminCmd, RegConsoleCmd
+    S->C: PrintToChat, PrintToConsole
+- basetriggers.smx  [0x102] size=9745
+    side: RegConsoleCmd
+    S->C: PrintToChat, ShowVGUIPanel
+- basevotes.smx  [0x102] size=15647
+    side: RegAdminCmd
+    S->C: PrintToChat
+- benchmark.smx  [0x102] size=5544
+    (no net-relevant natives)
+- bot_takeover.smx  [0x102] size=10229
+    S->C: BfWrite.WriteString, PrintCenterText, PrintHintText, StartMessage
+- bug4059.smx  [0x102] size=3290
+    (no net-relevant natives)
+- callfunctest.smx  [0x102] size=5046
+    (no net-relevant natives)
+- capstest.smx  [0x102] size=3191
+    (no net-relevant natives)
+- clientprefs.smx  [0x102] size=4482
+    side: RegConsoleCmd
+    S->C: PrintToConsole
+- clientprefstest.smx  [0x102] size=3842
+    S->C: PrintToChat
+- console_cmd_listensv.smx  [0x102] size=6972
+    side: AddCommandListener, FakeClientCommand, RegAdminCmd, RemoveCommandListener
+    S->C: PrintToConsole
+- cstrike-test.smx  [0x102] size=4388
+    side: RegConsoleCmd
+- Defib_Fix.smx  [0x102] size=6328
+    (no net-relevant natives)
+- entity_guard.smx  [0x102] size=49148
+    C->S: ClientCommand (ClientCommand call sites: 1, QueryClientConVar call sites: 0)
+    side: AddCommandListener, FakeClientCommand, RegAdminCmd, RemoveCommandListener
+    S->C: PrintToChat, PrintToConsole
+- entitylumptest.smx  [0x102] size=5245
+    (no net-relevant natives)
+- entpropelements.smx  [0x102] size=5573
+    side: RegConsoleCmd
+- fakenative1.smx  [0x102] size=4022
+    (no net-relevant natives)
+- filenetwork_downloads.smx  [0x102] size=16401
+    side: RegAdminCmd
+- filetest.smx  [0x102] size=3851
+    (no net-relevant natives)
+- finalefix.smx  [0x102] size=3221
+    (no net-relevant natives)
+- findmap.smx  [0x102] size=3069
+    (no net-relevant natives)
+- fix_engine.smx  [0x102] size=10732
+    S->C: PrintToChat
+- floats.smx  [0x102] size=4260
+    (no net-relevant natives)
+- FollowTarget_Detour.smx  [0x102] size=5219
+    (no net-relevant natives)
+- forwards.smx  [0x102] size=2500
+    (no net-relevant natives)
+- funcommands.smx  [0x102] size=32761
+    side: RegAdminCmd
+    S->C: BfWriteByte, EmitAmbientSound, PrintCenterText, PrintHintText, PrintToChat, TE_Send
+- funvotes.smx  [0x102] size=13577
+    side: RegAdminCmd
+    S->C: PrintToChat
+- fwdtest1.smx  [0x102] size=5188
+    (no net-relevant natives)
+- gamerules-props.smx  [0x102] size=5324
+    side: RegConsoleCmd
+    S->C: PrintToChat
+- keyvalues.smx  [0x102] size=3811
+    (no net-relevant natives)
+- l4d2_adrenaline_snd_remove.smx  [0x102] size=2842
+    (no net-relevant natives)
+- l4d2_changelevel.smx  [0x102] size=4547
+    side: RegAdminCmd
+- l4d2_cs_ladders.smx  [0x102] size=3925
+    (no net-relevant natives)
+- l4d2_cyberzoio_server_optimizer.smx  [0x102] size=13705
+    side: RegAdminCmd
+- l4d2_defib_corrector.smx  [0x102] size=6937
+    (no net-relevant natives)
+- l4d2_lagcomp_manager.smx  [0x102] size=7300
+    (no net-relevant natives)
+- l4d2_mission_manager.smx  [0x102] size=16165
+    side: RegConsoleCmd
+- l4d2_mm_adminmenu.smx  [0x102] size=7782
+    side: FakeClientCommand
+    S->C: PrintToChat
+- l4d2_reload_fix.smx  [0x102] size=14478
+    side: AddCommandListener, RemoveCommandListener
+- l4d2_shadow_removal.smx  [0x102] size=2941
+    (no net-relevant natives)
+- l4d_afk_commands.smx  [0x102] size=42334
+    side: AddCommandListener, RegAdminCmd, RegConsoleCmd
+    S->C: BfWrite.WriteString, PrintHintText, PrintToChat, StartMessage
+- l4d_climb.smx  [0x102] size=22041
+    C->S: ClientCommand (ClientCommand call sites: 2, QueryClientConVar call sites: 0)
+    side: RegConsoleCmd
+    S->C: PrintCenterText, PrintHintText, PrintToChat, TE_Send
+- l4d_grenades.smx  [0x102] size=70082
+    C->S: InternalShowMenu (ClientCommand call sites: 0, QueryClientConVar call sites: 0)
+    side: RegAdminCmd, RegConsoleCmd
+    S->C: EmitSound, PrintToChat, PrintToConsole, TE_Send
+- l4d_ledge_release.smx  [0x102] size=8830
+    C->S: ClientCommand (ClientCommand call sites: 5, QueryClientConVar call sites: 0)
+    side: FakeClientCommand
+    S->C: PrintToChat
+- l4d_path_to_goal.smx  [0x102] size=44802
+    side: RegAdminCmd, RegConsoleCmd
+    S->C: TE_Send
+- l4d_rock_lagcomp.smx  [0x102] size=12088
+    S->C: PrintToChat
+- l4d_skip_intro.smx  [0x102] size=8348
+    (no net-relevant natives)
+- left4dhooks.smx  [0x102] size=177755
+    side: RegAdminCmd
+    S->C: BfWriteByte, EmitSound, StartMessage
+- mapdisplayname.smx  [0x102] size=2961
+    (no net-relevant natives)
+- MusicDirector.smx  [0x102] size=32270
+    C->S: ClientCommand (ClientCommand call sites: 4, QueryClientConVar call sites: 0)
+    side: RegAdminCmd, RegConsoleCmd
+    S->C: EmitSound, PrintToChat
+- nextmap.smx  [0x102] size=6036
+    side: RegAdminCmd, RegConsoleCmd
+    S->C: PrintToChat, PrintToConsole
+- nofallscream.smx  [0x102] size=8993
+    side: RegConsoleCmd
+- outputtest.smx  [0x102] size=4212
+    (no net-relevant natives)
+- Parry.smx  [0x102] size=19896
+    S->C: EmitSound, PrintHintText
+- playercommands.smx  [0x102] size=9916
+    side: RegAdminCmd
+    S->C: PrintToChat
+- Preparche system.smx  [0x102] size=4944
+    (no net-relevant natives)
+- ptstest.smx  [0x102] size=3054
+    (no net-relevant natives)
+- ratemonitor.smx  [0x102] size=14974
+    side: RegConsoleCmd
+    S->C: BfWriteByte, BfWriteString, PrintToChat, StartMessage
+- reservedslots.smx  [0x102] size=6165
+    (no net-relevant natives)
+- rockthevote.smx  [0x102] size=6311
+    side: RegConsoleCmd
+    S->C: PrintToChat
+- sm_dev_cmds.smx  [0x102] size=63428
+    C->S: ClientCommand (ClientCommand call sites: 3, QueryClientConVar call sites: 0)
+    side: FakeClientCommand, RegAdminCmd
+    S->C: EmitSound, PrintToChat, TE_Send
+- smd_spritetrail_fix.smx  [0x102] size=3992
+    (no net-relevant natives)
+- Sonic_ability_manager.smx  [0x102] size=742237
+    C->S: ClientCommand (ClientCommand call sites: 9, QueryClientConVar call sites: 0)
+    side: FakeClientCommand, RegAdminCmd, RegConsoleCmd
+    S->C: BfWrite.WriteString, BfWriteByte, BfWriteString, EmitSound, PrintCenterText, PrintHintText, PrintToChat, PrintToConsole, StartMessage, TE_Send
+- sorttest.smx  [0x102] size=6367
+    (no net-relevant natives)
+- sounds.smx  [0x102] size=4262
+    C->S: ClientCommand (ClientCommand call sites: 1, QueryClientConVar call sites: 0)
+    side: RegAdminCmd
+- sql-admin-manager.smx  [0x102] size=13346
+    side: RegAdminCmd
+- tf2-test.smx  [0x102] size=6762
+    side: RegConsoleCmd
+    S->C: PrintToChat
+- TickrateFixes.smx  [0x102] size=7473
+    (no net-relevant natives)
+- timeout_fix.smx  [0x102] size=3228
+    C->S: SendConVarValue (ClientCommand call sites: 0, QueryClientConVar call sites: 0)
+- tries.smx  [0x102] size=5096
+    (no net-relevant natives)

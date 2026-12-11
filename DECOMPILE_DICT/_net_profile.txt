@@ -1,0 +1,100 @@
+NETWORK NATIVE PROFILE PER PLUGIN (static call-site counts from the bytecode)
+RELIABLE = the message goes into CNetChan::m_StreamReliable (the buffer of the error
+'send reliable stream overflow'); the rest travels in the unreliable snapshot.
+
+Sonic_ability_manager.smx  (version 0x102, 311 natives, 2773 network-native call sites, 660 RELIABLE)
+     248 x PrintCenterText                    USERMESSAGE svc_UserMessage [RELIABLE]
+           in: HabilidadSonicSuperJump x6, Amy_OM_CmdThrow x5, Rouge_PreThink x5, Command_TailsFly x4, Command_TailsLaser x4, Sonic_OM_Spindash x4
+     183 x PrintToChat                        USERMESSAGE svc_UserMessage [RELIABLE]
+           in: OnPlayerSelectCharacter x19, ShowSpeedHelp x13, Amy_CmdFisica x10, Amy_CmdPropInfo x8, Amy_CommandAbilityMode x7, ShowSpeedInfo x6
+     162 x PrintToConsole                     USERMESSAGE svc_UserMessage [RELIABLE]
+           in: Amy_CommandDivaDebug x49, Amy_CommandDbg x41, Doll_CommandDebug x33, Kolossos_CmdDebug x21, DollSys_CommandStatus x11, AvatarHide_CmdStatus x6
+      47 x PrintHintText                      USERMESSAGE svc_UserMessage [RELIABLE]
+           in: Doll_PreThink x5, Doll_OnTakeDamage x3, SBar_Paint x2, Timer_HUDUpdate x2, Timer_HUDFast x2, Tails_ProcessLaserHit x2
+       9 x ClientCommand                      STUFFTEXT svc_StuffText (console command to client) [RELIABLE]
+           in: OnPlayerSelectCharacter x9
+       3 x BfWriteFloat                       USERMESSAGE svc_UserMessage [RELIABLE]
+           in: OM_Stun_DoShake x3
+       2 x EmitSound                          SOUND svc_Sounds (reliable only with a reliable filter) [RELIABLE]
+           in: EmitSoundToClient x1, EmitSoundToAll x1
+       2 x BfWrite.WriteByte                  USERMESSAGE svc_UserMessage [RELIABLE]
+           in: C_SayText2 x2
+       1 x StartMessage                       USERMESSAGE svc_UserMessage [RELIABLE]
+           in: StartMessageOne x1
+       1 x BfWriteByte                        USERMESSAGE svc_UserMessage [RELIABLE]
+           in: OM_Stun_DoShake x1
+       1 x BfWrite.WriteString                USERMESSAGE svc_UserMessage [RELIABLE]
+           in: C_SayText2 x1
+       1 x BfWriteString                      USERMESSAGE svc_UserMessage [RELIABLE]
+           in: OM_SendKeyHint x1
+     391 x AcceptEntityInput                  ENTITY PROP change (unreliable delta)
+           in: Amy_LaunchMapProp x6, Blaze_FxFlameSeg x6, Knux_PushMapProp x5, T_SilverRockThink x5, Tails_CreateAvatar x4, Sonic_SpawnPeelPuff x4
+     353 x TeleportEntity                     ENTITY PROP change (unreliable delta)
+           in: Blaze_GameplayThink x9, WitchFlight_Tick x7, Sonic_OM_PreThink x7, Rouge_PreThink x7, T_BlazeJavelinThink x6, Sonic_HomChainThink x5
+     217 x DispatchKeyValue                   ENTITY PROP change (unreliable delta)
+           in: Knux_SpawnFireOrb x8, Kolossos_CreateAvatarProp x7, Sonic_MakeBallGlow x6, Kolossos_SpawnIndSprite x6, OM_Stun_CreateStars x5, Sonic_SpawnHitFx x5
+     166 x PrecacheSound                      STRING TABLE insert (model/sound/generic/downloadables)
+           in: Metal_OnMapStart x25, Knuckles_OnMapStart x23, Kolossos_OnMapStart x18, Tails_OnMapStart x15, Sonic_OnMapStart x15, Rouge_OnMapStart x14
+     162 x SetEntPropFloat                    ENTITY PROP change (unreliable delta)
+           in: Metal_ChargeThink x7, Tails_ApplyHealBoost x5, Kolossos_LayerWrite x5, Metal_PreThink x4, Rouge_PreThink x4, Speed_RestorePlayerStats x3
+     155 x SetVariantString                   ENTITY PROP change (unreliable delta)
+           in: Sonic_AvatarUpdate x4, Sonic_SpawnPeelPuff x3, Sonic_SpawnPeelBall x3, Command_RandomPower x3, Tails_CreateAvatar x2, Tails_CreateAvatarL x2
+     146 x SetEntProp                         ENTITY PROP change (unreliable delta)
+           in: T_TailsPassiveLogic x10, Metal_ChargeThink x5, Tails_ClearAnimalSense x4, Kolossos_CreateAvatarProp x4, T_CreamDoRevive x3, T_CreamPostRevive x3
+      91 x CreateEntityByName                 ENTITY create/delete (baseline in next delta)
+           in: Blaze_FxFlameSeg x2, T_BlazeJavelinFire x2, Kolossos_CreateAvatarProp x2, OM_Stun_CreateStars x1, Tails_CreateAvatar x1, Tails_CreateAvatarL x1
+      91 x DispatchSpawn                      ENTITY create/delete (baseline in next delta)
+           in: Blaze_FxFlameSeg x2, T_BlazeJavelinFire x2, Kolossos_CreateAvatarProp x2, OM_Stun_CreateStars x1, Tails_CreateAvatar x1, Tails_CreateAvatarL x1
+      89 x PrecacheModel                      STRING TABLE insert (model/sound/generic/downloadables)
+           in: Sonic_OnMapStart x13, Metal_OnMapStart x7, Eggman_OnMapStart x6, Rouge_OnMapStart x6, Tails_OnMapStart x5, Amy_OM_OnMapStart x5
+      51 x SetEntPropEnt                      ENTITY PROP change (unreliable delta)
+           in: DollSys_CleanseGrapples x10, Sonic_GrabDodgePreThink x8, Shadow_PerformChaosSnap x5, T_CreamPostRevive x5, T_KnuxHardStopAttacker x4, T_RougeHardStop x4
+      47 x SetEntPropVector                   ENTITY PROP change (unreliable delta)
+           in: Tails_AvatarFollow x4, Sonic_AvatarFollow x3, Metal_AvatarFollow x2, Knux_AvatarFollow x2, Amy_OM_AvatarFollow x2, Shadow_AvatarFollow x2
+      42 x TE_WriteNum                        TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+           in: TE_SetupBeamRingPoint x11, TE_SetupBeamPoints x10, TE_SetupBeamFollow x9, TE_SetupExplosion x6, TE_SetupSparks x2, TE_SetupGlowSprite x2
+      22 x SetEntityFlags                     ENTITY PROP change (unreliable delta)
+           in: WitchFlight_Tick x3, Blaze_DbTick x2, T_OM_StunFX x1, OM_Stun_Freeze x1, OM_Stun_Unfreeze x1, WitchFlight_Launch x1
+      20 x DispatchKeyValueFloat              ENTITY PROP change (unreliable delta)
+           in: Amy_VFX_ScreenShake x4, Amy_CreateSlowMotion x4, TriggerChaosControl x4, Sonic_MakeSpriteTrail x3, Shadow_CreateTempLight x2, Sonic_SpawnHitFx x1
+      16 x TE_WriteFloat                      TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+           in: TE_SetupBeamRingPoint x6, TE_SetupBeamPoints x4, TE_SetupBeamFollow x3, TE_SetupGlowSprite x2, TE_SetupExplosion x1
+      10 x SetEntData                         ENTITY PROP change (unreliable delta)
+           in: Amy_VisionSpawnClone x5, SetEntityRenderColor x4, SetEntityHealth x1
+      10 x TE_WriteVector                     TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+           in: TE_SetupSparks x2, TE_SetupEnergySplash x2, TE_SetupExplosion x2, TE_SetupBeamPoints x2, TE_SetupGlowSprite x1, TE_SetupBeamRingPoint x1
+       7 x TE_Start                           TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+           in: TE_SetupSparks x1, TE_SetupEnergySplash x1, TE_SetupGlowSprite x1, TE_SetupExplosion x1, TE_SetupBeamRingPoint x1, TE_SetupBeamPoints x1
+       6 x TE_Send                            TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+           in: Doll_DrawPuppetThread x2, TE_SendToAll x1, TE_SendToClient x1, Speed_CreateColorTrail x1, Sonic_TESend x1
+       6 x RemoveEntity                       ENTITY create/delete (baseline in next delta)
+           in: Eggman_RemoveMineBlock x2, T_Eggman_KillFire x1, T_RougeBaitDetonate x1, T_RougeAcidCleanup x1, T_RougeDetonateBomb x1
+       4 x DispatchKeyValueVector             ENTITY PROP change (unreliable delta)
+           in: Amy_VFX_ScreenShake x1, Amy_CreateSlowMotion x1, Amy_SpawnEffect x1, T_RougeDetonateBomb x1
+       3 x SetEntDataFloat                    ENTITY PROP change (unreliable delta)
+           in: OnGameFrame x2, SetEntityHealth x1
+       2 x CreateEvent                        GAME EVENT (local, networked only by FireEvent)
+           in: Sonic_FireGrabEndEvents x2
+       2 x SetEntityModel                     STRING TABLE + ENTITY PROP change (unreliable delta)
+           in: Amy_CreateMeteorRocks x1, T_CreamPostRevive x1
+       2 x SetEdictFlags                      ENTITY PROP change (unreliable delta)
+           in: CreateSallyBubbleBarrier x1, CreateSallyFireBarrier x1
+       1 x ChangeEdictState                   ENTITY PROP change (unreliable delta)
+           in: SetEntityHealth x1
+       1 x SetEntDataVector                   ENTITY PROP change (unreliable delta)
+           in: TryApplySonicBoostOnJump x1
+
+l4d_path_to_goal.smx  (version 0x102, 117 natives, 21 network-native call sites, 0 RELIABLE)
+      10 x TE_WriteNum                        TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+           in: TE_SetupBeamPoints x10
+       4 x TE_WriteFloat                      TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+           in: TE_SetupBeamPoints x4
+       3 x PrecacheModel                      STRING TABLE insert (model/sound/generic/downloadables)
+           in: OnMapStart x3
+       2 x TE_WriteVector                     TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+           in: TE_SetupBeamPoints x2
+       1 x TE_Send                            TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+           in: TE_SendToClient x1
+       1 x TE_Start                           TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+           in: TE_SetupBeamPoints x1
+

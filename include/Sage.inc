@@ -96,7 +96,7 @@
     #include <sdktools>
 #endif
 
-#define SAGE_INC_VERSION   "v2.1"
+#define SAGE_INC_VERSION   "v2.1.1"   // v2.1.1: Task 60 sprite del escudo cacheado (sin cambio visual)
 
 // v2 (R28): 4 sets registrados. La tecla C (Sage_SwapSet) los cicla
 // solos: AMY (fuerte) -> CREAM (soporte) -> SALLY (escudos) -> ROUGE
@@ -414,7 +414,7 @@ Action Sage_CastTeamShield(int client, bool fire)
     // propio. El doble-emit apilaba 2 instancias y una sobrevivia al
     // StopSound ("el sonido del escudo seguía sonando").
     float pos[3]; GetClientAbsOrigin(client, pos);
-    int ring = PrecacheModel(SALLY_PARTICLE_RING);
+    int ring = Sally_BeamSprite();   // Task 60: indice cacheado (misma ruta)
     int ringColor[4];
     if (fire) { ringColor[0] = 255; ringColor[1] = 100; ringColor[2] = 30;  ringColor[3] = 255; }
     else      { ringColor[0] = 0;   ringColor[1] = 255; ringColor[2] = 255; ringColor[3] = 255; }

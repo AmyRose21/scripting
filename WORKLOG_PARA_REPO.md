@@ -428,3 +428,43 @@ Stage Summary:
 - Compilado con SU compilador (1.12.0.7253): 0/0 exacto de la baseline. Forense 26/26 + onda ausente + diff -r limpio (solo los 3 archivos).
 - Descarga: https://filebin.net/tails-v517-opciones-9xk2/suite_37752_ragdoll_impulso.zip (bin expira 2026-10-19) + espejo download/suite_37752_ragdoll_impulso/.
 - Cola: probar el plan de 6 puntos (sm_sjsver -> 3.77.52 + los 4 vuelos + Barrido); si las sondas no cuadraran, todo corre en capa 2 solo; palancas sonicom_ragblast (u/s) + SONIC_RAG_PHYSLIFT/SONIC_RAG_TUMBLE.
+
+---
+
+Task ID: 59
+Agent: main (diagnóstico del overflow)
+Task: `127.0.0.1:27015:send reliable stream overflow` del listen server — diagnóstico (manager v3.77.124, commit 75e8a61).
+
+**Work Log (2026-12-11):**
+- `git pull` del repo: `90fa6a8..75e8a61` (v3.77.124). El binario subido por el owner es exactamente la v3.77.124.
+- Leído el código de referencia del motor (rama 2017, cache en `work/engine_src/`): `net_chan.cpp`, `baseclient.cpp`, `sv_client.cpp`, `sv_main.cpp`, `x_baseserver.cpp`, `cl_main.cpp`, `host.cpp`, `host_cmd.cpp`, `cmd.cpp`.
+- Descubrimiento 1: el mensaje lo imprime `CNetChan::SendDatagram`. El lado servidor revisa el desbordamiento antes de cada envío y expulsa al cliente ("overflowed reliable buffer"); por tanto el mensaje viene del canal DEL PROPIO HOST, flujo cliente → servidor.
+- Descubrimiento 2: las entidades temporales (beams de PathSense) son datos NO fiables del snapshot. La teoría de las versiones 3.77.122-3.77.124 queda descartada como causa.
+- Descubrimiento 3: análisis estático de los 84 plugins activos: ningún plugin usa `QueryClientConVar`/`SetClientInfo`; el manager solo embute los 9 `bind` de habilidades. Cada tecla de habilidad pulsada es un `NET_StringCmd` fiable del host.
+- Hipótesis de trabajo: retención del vaciado del buffer del cliente (pulsos de pausa real del Tails PauseFix, que se lanzan en cada montaje de avatar y necesitan `sv_pausable 1`) + entrada de comandos reenviados. NO confirmada: en este entorno no hay servidor L4D2.
+- Prueba A/B indicada al owner: `sv_pausable 0` (el Tails PauseFix no lanza pulsos si `sv_pausable != 1`).
+
+**Stage Summary:** Diagnóstico corregido y documentado; SIN cambios de código en esta etapa (no se entrega un fix sin poder probarlo). Pendiente para la siguiente etapa: compilación instrumentada del manager (contador por cliente de comandos reenviados por segundo con log de ráfagas, controlado por cvar), ajuste de los pulsos para que no puedan quedarse retenidos, compilación a 0 errores y verificación con el analizador.
+
+---
+
+Task ID: 60
+Agent: ZCode (z.ai agent mode) — modelo zgo/glm-5.4
+Task: "send reliable stream overflow" del host en el listen server (127.0.0.1:27015): cierre del mecanismo en el motor, vigía de red `om_netwatch` en el manager v3.77.125, optimización de los .inc de los personajes (sprites cacheados) y arreglo de compilación del plugin de rutas.
+Repo: https://github.com/AmyRose21/scripting — HEAD `75e8a61` (pull 2026-12-11: "Already up to date"). Entorno: listen server 127.0.0.1:27015, el owner es el host.
+
+**Work Log (2026-12-11):**
+
+1. Pull del repo y comparación con el campo: el `Sonic_ability_manager.smx` activo es v3.77.124; el `l4d_path_to_goal.smx` activo es v1.64-OM (44,802 bytes).
+2. Mecanismo en el motor (fuente de referencia hl2_src-leak-2017, NO el binario de L4D2): el texto `X:send reliable stream overflow` lo imprime `CNetChan::SendDatagram` cuando se desborda el canal fiable SALIENTE del propio canal; mientras está desbordado el canal no envía nada. Un canal servidor->cliente desbordado expulsa al jugador con otro texto, así que el mensaje del owner (`127.0.0.1:27015` = dirección del servidor vista desde el cliente) pertenece al canal del cliente host: datos cliente->servidor.
+3. Conclusión sobre las versiones 3.77.122-3.77.124: escalonaron/limitaron haces de entidades temporales de PathSense. `CBaseTempEntity::Create` exige que el filtro NO sea fiable (`Assert( !filter.IsReliable() )`), así que las entidades temporales nunca viajan por el canal fiable y esos cambios no podían quitar el mensaje. Esto explica que el owner siguiera viéndolo.
+4. Análisis estático del suite y de los 84 plugins activos (diccionarios SMX): el único tráfico cliente->servidor que genera el suite son los comandos cortos de las teclas enlazadas (`sm_sjs_ability*`, `sm_amymodo`) y las 9 líneas `bind`/`unbind`. Ningún plugin usa `QueryClientConVar`, `SetClientInfo` ni `SetUserCvar`. El productor exacto de los ~96 KB cliente->servidor NO está identificado en el código; hace falta el dato del servidor real.
+5. Manager 3.77.124 -> **3.77.125** (0 errores): sección `OM_NETWATCH` (líneas 4292-4513) con el convar `om_netwatch` (0 apagado / 1 ventana de 30 s + alarmas / 2 una línea por segundo siempre). Registra ajustes del motor al cargar el mapa, la línea de tiempo (primer frame, round_start, player_spawn), comandos por segundo y por frame que llegan del cliente (`OnClientCommand`), cambios de ajustes (`OnClientSettingsChanged`), bytes/paquetes S>C y C>S, choque, pérdida, latencia, y dos alarmas: ráfaga de comandos y "el servidor no recibe paquetes de este cliente". Añade solo 5 nativas de lectura (`GetClientAvgChoke/Data/Latency/Loss/Packets`, índices 279-283), sin perder ninguna.
+6. Optimización de los .inc de personajes (SIN cambio visual ni de gameplay): los `PrecacheModel()` que se ejecutaban en caliente pasan a índices cacheados por mapa, con reserva perezosa si el plugin se carga tarde. `Sally.inc` v6.1.1 (6 llamadas), `Shadow.inc` v6.0.1-OM (13), `Sage.inc` v2.1.1 (1), `Knuckles.inc` (stock `Knux_BeamSprite`, 1). Ningún parámetro de FX, ruta de modelo, sonido o valor de juego fue modificado.
+7. Arreglo del plugin de rutas: `l4d_path_to_goal.sp` no compilaba en el repo (4 x error 017: faltaban `g_hCvarBatch` y `g_bPTGSpawnedMap`) y nunca leía `l4d_path_to_goal_batch`. Se restauraron ambas variables y la lógica de lote en `DrawBeam`. Vuelve a compilar (0 errores).
+8. Compilación: 0 errores en ambos. Código del manager 2,120,996 bytes (archivo comprimido de unos 745,9 KB; el número exacto de bytes varía unos pocos con la fecha de compilación) y código del plugin de rutas 106,500 bytes (unos 44,8 KB). Único aviso en ambas: `halflife.inc(655) warning 234: CreateDialog is marked as deprecated`, que viene de un stock del propio SourceMod (`DisplayAskConnectBox`), no del suite.
+9. Memoria actualizada en inglés: `LEARNING.md`, `CACHE_suite_code.md`, `CACHE_function_index.txt` (1,788 funciones con su línea), `DECOMPILE_DICT.txt`. ZIP solo con archivos modificados/creados.
+
+**Stage Summary:**
+
+Estado honesto: la causa exacta del overflow del canal fiable cliente->servidor SIGUE SIN CONFIRMAR; lo verificado es (a) por qué los arreglos anteriores no podían funcionar, (b) que el suite no escribe en ese canal en volumen, y (c) que el manager v3.77.125 compila con 0 errores y mide el canal. Siguiente paso del owner: instalar v3.77.125, poner `om_netwatch 2`, cambiar de capítulo y enviar las líneas `[NetWatch]` de la consola o de `addons/sourcemod/logs/`; pruebas A/B de una línea: `sv_pausable 0`, `sv_allowupload 0` y `sv_pure 0` si el volcado de ajustes muestra que existe.

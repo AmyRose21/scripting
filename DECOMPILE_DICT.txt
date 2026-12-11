@@ -1,0 +1,82 @@
+DECOMPILE DICTIONARY — Sonic_ability_manager v3.77.125 (Task 60) and the 84 active plugins
+Generated 2026-12-11 by scripts/smx_analyzer.py.
+Format: [index] native name  (index = position in the SMX native table of the delivered binary)
+        @DAT+0x<offset> = offset of a string inside the SMX DATA section (byte offset from DATA start)
+
+== 1. Plugin identity (delivered binaries) ==
+Sonic_ability_manager.smx   about 745.9 KB (compressed file; the exact byte count moves by a few
+                            bytes with the compile time)   version "3.77.125"   code 2,120,996 bytes
+                            natives 311   net=2773 rel=660 pub=1797 fn=1797 str=9499   code version 13
+l4d_path_to_goal.smx        about 44.8 KB (compressed)   code 106,500 bytes   natives 117   str=423
+                            (the uploaded v1.64-OM file was 44,802 bytes)
+Baseline manager v3.77.124  742,054 bytes   code 2,113,084 bytes   natives 306   pub 1782   str 9478
+Native table diff 3.77.124 -> 3.77.125: +5, none lost:
+  [279] GetClientAvgData        [280] GetClientAvgPackets   [281] GetClientAvgLoss
+  [282] GetClientAvgChoke       [283] GetClientAvgLatency      (read-only statistics, no network write)
+
+== 2. Natives of interest in the manager (delivered binary) ==
+[165] FakeClientCommand        server-side execution, NO network traffic (pause pulse)
+[295] ClientCommand            stufftext to the client; 9 call sites (lines 6726-6745, the binds only)
+    bind z sm_sjs_ability1 / bind x sm_sjs_ability2
+    Amy: bind c sm_amymodo / bind v sm_sjs_ability3 / bind b sm_sjs_ability4
+    others: bind c sm_sjs_ability3 / unbind v
+    Rouge, Kolossos: bind b sm_sjs_ability4 ; else unbind b
+[141] PrintCenterText  [26] PrintToChat  [226] PrintToConsole  [89] PrintHintText  (server -> client, reliable)
+[164] LogMessage              used by NetWatch with the prefix [NetWatch]
+NOT PRESENT in the manager: QueryClientConVar, QueryClientConVar2, SetClientInfo, SetUserCvar,
+    SendConVarValue, ShowMenu/DisplayMenu/VoteMenu
+
+== 3. Key strings (manager, source lines) ==
+3458  "#define PLUGIN_VERSION 3.77.125" + note: cause NOT confirmed, NetWatch, sprite caches, path fix
+4545  convar om_netwatch  "0 = off, 1 = load timeline + engine settings + one line per second during the
+      first 30 s of the map and on BURSTS of client commands/settings and silent clients, 2 = always"
+4355  NW_DumpEngineSettings: sv_pure, sv_pure_kick_clients, sv_pure_trace, sv_consistency,
+      sv_allowupload, sv_allowdownload, net_maxfilesize, net_maxroutable, net_chokeloopback,
+      net_usesocketsforloopback, host_limitlocal, rate, sv_minrate, sv_maxrate, sv_maxupdaterate,
+      cl_cmdrate, cl_updaterate, sv_timeout, sv_lan
+cvars of the abilities named in the owner's report: sonicom_homspin_chance/_hits/_turn/_radius/_dmg
+      (3.77.119), sonicom_lsa/_lsa_targets/_lsa_speed/_lsa_dmg/_lsa_radius (3.77.120), sonicom_lsa_lead
+      (3.77.121), pathsense_map_grace, l4d_path_to_goal_batch, om_mapbatch (3.77.123), om_netwatch (3.77.125)
+
+== 4. Call-site counts, manager + 24 suite includes (source, scripts/netcall_count.py) ==
+PrintCenterText 248, CreateTimer 182, PrintToChat 181, PrecacheSound 166, PrintToConsole 162,
+TE_SendToAll 144, TeleportEntity 353, PrecacheModel 89, AddFileToDownloadsTable 50, PrintHintText 47,
+EmitSoundToClient 33, TE_Send 4, TE_SendToClient 5, ClientCommand 9, FakeClientCommand 4,
+StartMessageOne 2, QueryClientConVar 0, SetClientInfo 0, SetUserCvar 0
+
+== 5. Plugins with client<->server natives (84 active, from the binaries) ==
+C->S (client sends reliable data or the server stuffs the client console):
+  entity_guard            ClientCommand x1
+  l4d_climb               ClientCommand x2   (gameinstructor_enable 0/1)
+  l4d_grenades            InternalShowMenu
+  l4d_ledge_release       ClientCommand x5
+  MusicDirector           ClientCommand x4   (music_dynamic_stop_playing / music_dynamic_play)
+  sm_dev_cmds             ClientCommand x3
+  Sonic_ability_manager   ClientCommand x9   (binds only)
+  sounds                  ClientCommand x1
+  timeout_fix             SendConVarValue    (function OnCvarChanged)
+Absent in all 84: QueryClientConVar, QueryClientConVar2, SetClientInfo, SetUserCvar
+
+== 6. Engine symbols read (reference source, BotoX/hl2_src-leak-2017, NOT the L4D2 binary) ==
+CNetChan::SendDatagram              net_chan.cpp:1578   "send reliable stream overflow" at 1615; an
+                                                        overflowed channel returns 0: sends nothing (1614-1618)
+CNetChan::SendNetMsg / SendData     net_chan.cpp:2531 / 2603   reliable = IsReliable() || bForceReliable
+CNetMessage default m_bReliable=true src__common__netmessages.h:75; unreliable: NET_Tick 148/157,
+                                    CLC_Move 219, CLC_VoiceData 235, SVC_Print 369-371, SVC_VoiceData 576
+CBaseTempEntity::Create             src__game__server__basetempentity.cpp:118-124
+                                    Assert( !filter.IsReliable() && !filter.IsInitMessage() )
+CBaseClient::ShouldSendMessages     baseclient.cpp:1337   kick "overflowed reliable buffer" (1346)
+CBaseServer::CheckTimeouts          x_baseserver.cpp:1278  "Client %d overflowed reliable channel."
+cl.CheckFileCRCsWithServer() call   host.cpp:2704          every client frame (body not in the tree)
+CLC_FileCRCCheck::WriteToBuffer     x_netmessages.cpp:305-346   42.5 bytes + filename
+CGameClient::ProcessFileCRCCheck    sv_client.cpp:256-260   ignored unless sv.IsInPureServerMode()
+CFileTracker2 stubs                src__filesystem__filetracker.cpp:229-237
+NET_SendPacket loopback rule       x_net_ws.cpp:2354; loopback sender type NA_LOOPBACK x_net_ws.cpp:1383
+CBaseClientState::FullConnect       baseclientstate.cpp:682-687  client channel = server address
+CL_Move                             cl_main.cpp:2119; SendDatagram(NULL) 2227; loopback rate 2151-2153
+CL_CheckClientState (backdoor)      cl_main.cpp:399-406   only when Host_IsSinglePlayerGame()
+NET_MAX_PAYLOAD / _V23              net.h:55-57 (288000 / 96000); NETMSG_TYPE_BITS net.h:73 (6)
+
+Full dictionaries of the delivered binaries: DECOMPILE_DICT/Sonic_ability_manager.dict.txt,
+DECOMPILE_DICT/l4d_path_to_goal.dict.txt, DECOMPILE_DICT/_smx_inventory.json, _net_profile.txt.
+Function index of the sources: CACHE_function_index.txt.

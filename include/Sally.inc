@@ -97,7 +97,7 @@
 #define _Sally_included
 
 // v6.1 (R28.1): versión que reporta el sm_sjsver del manager
-#define SALLY_INC_VERSION "v6.1"
+#define SALLY_INC_VERSION "v6.1.1"   // v6.1.1: Task 60 sprites cacheados (sin cambio visual)
 
 #if !defined _sourcemod_included
     #include <sourcemod>
@@ -223,6 +223,28 @@ int g_iSallyBubbleProp[MAXPLAYERS + 1] = { -1, ... };
 int g_iSallyFireBarrierProp[MAXPLAYERS + 1] = { -1, ... };
 int g_iSallyFireParticle[MAXPLAYERS + 1] = { -1, ... };
 
+// Task 60 (optimizacion, SIN cambio visual): indices de sprite cacheados.
+// Antes cada habilidad y el timer de la burbuja llamaban a PrecacheModel() en
+// caliente (busqueda en la tabla de modelos en CADA llamada, y por cliente en
+// T_SallyThink). Ahora el indice se resuelve una sola vez por mapa; si el
+// OnMapStart todavia no corrio (carga tardia del plugin) el primer uso lo
+// resuelve aqui, con la MISMA ruta, una sola vez. Mismo idiom que
+// g_iKnuxBeamSprite.
+int g_iSallyBeamSprite = 0;   // SALLY_PARTICLE_RING = materials/sprites/laserbeam.vmt
+int g_iSallyGlowSprite = 0;   // materials/sprites/glow01.vmt
+
+stock int Sally_BeamSprite()
+{
+    if (g_iSallyBeamSprite <= 0) g_iSallyBeamSprite = PrecacheModel(SALLY_PARTICLE_RING, true);
+    return g_iSallyBeamSprite;
+}
+
+stock int Sally_GlowSprite()
+{
+    if (g_iSallyGlowSprite <= 0) g_iSallyGlowSprite = PrecacheModel("materials/sprites/glow01.vmt", true);
+    return g_iSallyGlowSprite;
+}
+
 // ConVars
 ConVar g_cvSallyEnable, g_cvSallyRadius, g_cvSallyDPS, g_cvSallyTick, g_cvSallyPushForce, g_cvSallyIgniteTime, g_cvSallyCooldown, g_cvSallyOnlyHuman;
 stock ConVar g_cvSallyDuration;               // legacy v5: se crea (cfg) pero nunca se lee
@@ -338,8 +360,8 @@ public void Sally_OnMapStart()
 {
     g_bSallyMapActive = false;
 
-    PrecacheModel(SALLY_PARTICLE_RING, true);
-    PrecacheModel("materials/sprites/glow01.vmt", true);
+    g_iSallyBeamSprite = PrecacheModel(SALLY_PARTICLE_RING, true);      // Task 60: mismo precache, indice guardado
+    g_iSallyGlowSprite = PrecacheModel("materials/sprites/glow01.vmt", true);
     PrecacheModel("models/props_unique/airport/atlas_break_ball.mdl", true);
 
     PrecacheSound(SALLY_SND_FIRE_START, true);
@@ -558,7 +580,7 @@ void Sally_BubblePlop(float pos[3])
     TE_SetupEnergySplash(pos, NULL_VECTOR, true);
     TE_SendToAll();
 
-    int sprite = PrecacheModel(SALLY_PARTICLE_RING);
+    int sprite = Sally_BeamSprite();
     TE_SetupBeamRingPoint(pos, 10.0, 250.0, sprite, 0, 0, 0, 0.5, 10.0, 0.0, {0, 255, 255, 200}, 0, 0);
     TE_SendToAll();
 }
@@ -672,7 +694,7 @@ void Sally_PerformFireBoost(int client)
     GetClientAbsOrigin(client, pos);
     pos[2] += 20.0;
 
-    int sprite = PrecacheModel(SALLY_PARTICLE_RING);
+    int sprite = Sally_BeamSprite();
     TE_SetupBeamRingPoint(pos, 10.0, 200.0, sprite, 0, 0, 0, 0.3, 5.0, 1.0, {255, 100, 30, 200}, 0, 0);
     TE_SendToAll();
 
@@ -714,7 +736,7 @@ void Sally_PerformBounce(int client)
 
     float damage = g_cvSallyBounceDamage.FloatValue + (combo * 10.0);
 
-    int sprite = PrecacheModel(SALLY_PARTICLE_RING);
+    int sprite = Sally_BeamSprite();
     TE_SetupBeamRingPoint(pos, 10.0, 300.0, sprite, 0, 0, 0, 0.5, 10.0, 0.0, {0, 255, 255, 200}, 0, 0);
     TE_SendToAll();
 
@@ -838,7 +860,7 @@ public Action T_SallyThink(Handle timer)
                 bPos[1] += GetRandomFloat(-40.0, 40.0);
                 bPos[2] += GetRandomFloat(10.0, 80.0);
 
-                int sprite = PrecacheModel("materials/sprites/glow01.vmt");
+                int sprite = Sally_GlowSprite();
                 TE_SetupGlowSprite(bPos, sprite, 0.5, 0.3, 80);
                 TE_SendToAll();
             }
@@ -960,7 +982,7 @@ void Sally_FireShieldExplosion(int client)
     float igniteTime = g_cvSallyFireExplosionIgnite.FloatValue;
 
     // Efectos visuales
-    int sprite = PrecacheModel(SALLY_PARTICLE_RING);
+    int sprite = Sally_BeamSprite();
     TE_SetupBeamRingPoint(pos, 10.0, radius, sprite, 0, 0, 0, 0.5, 15.0, 2.0, {255, 100, 30, 255}, 0, 0);
     TE_SendToAll();
 
@@ -1027,7 +1049,7 @@ void Sally_ApplyShieldPulse(int owner)
     float ignite = g_cvSallyIgniteTime.FloatValue;
     float damage = g_cvSallyDPS.FloatValue * g_cvSallyTick.FloatValue;
 
-    int sprite = PrecacheModel(SALLY_PARTICLE_RING);
+    int sprite = Sally_BeamSprite();
     TE_SetupBeamRingPoint(origin, 10.0, radius, sprite, 0, 0, 0, 0.2, 4.0, 2.0, {255, 100, 30, 100}, 0, 0);
     TE_SendToAll();
 

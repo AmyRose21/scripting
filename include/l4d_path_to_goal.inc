@@ -108,6 +108,10 @@ Handle timer_nav;
 //char mapName[PLATFORM_MAX_PATH];
 char g_sCustomKeys[MAXPLAYERS+1][PLATFORM_MAX_PATH]; // customization keys -> modify DrawBeam
 float g_BeamDelay[MAXPLAYERS+1];
+// v1.63-OM / v1.64-OM: las dos variables que el .sp usa y el repo habia
+// perdido (el plugin independiente NO compilaba: 4 x error 017).
+ConVar g_hCvarBatch;                  // l4d_path_to_goal_batch: delay entre haces de una misma peticion
+bool g_bPTGSpawnedMap[MAXPLAYERS+1];  // puerta por spawn: ningun haz sale hasta el player_spawn de este mapa
 
 DynamicDetour g_hRecomputeFlowDetour;
 Handle g_hRecomputeFlow;
@@ -946,7 +950,13 @@ int DrawBeam(int client, float pos_start[3], float pos_end[3], float duration = 
     #endif
     TE_SetupBeamPoints(pos_start,pos_end,laser,0,0,0,duration,start_width,end_width,fade_length,amp,color,0);
     TE_SendToClient(client,g_BeamDelay[client]);
-    if (g_sCustomKeys[client][4]=='d') g_BeamDelay[client] += 0.05;
+    // v1.63-OM (Task 60 lo RESTAURA: el repo habia perdido esta lectura y el
+    // cvar quedaba asignado pero jamas consultado): l4d_path_to_goal_batch > 0
+    // reparte los haces de una MISMA peticion en el tiempo; 0 = original
+    // (todo en el mismo frame, solo la custom key 'd' escalona).
+    float batch = g_hCvarBatch.FloatValue;
+    if (batch > 0.0) g_BeamDelay[client] += batch;
+    else if (g_sCustomKeys[client][4]=='d') g_BeamDelay[client] += 0.05;
     return 1;
 }
 

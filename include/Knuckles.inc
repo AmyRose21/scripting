@@ -503,6 +503,15 @@ int   g_iKnuxHitMark[2048];
 // el throttle del escaneo de proyectiles se fue con el parry delegado
 int   g_iKnuxBeamSprite = -1;
 
+// Task 60 (optimizacion, SIN cambio visual): el ground slam buscaba
+// laserbeam.vmt en la tabla de modelos en cada uso; usa el mismo cache
+// perezoso que ya tienen el sweep, la esfera y la explosion aerea.
+stock int Knux_BeamSprite()
+{
+    if (g_iKnuxBeamSprite <= 0) g_iKnuxBeamSprite = PrecacheModel("materials/sprites/laserbeam.vmt");
+    return g_iKnuxBeamSprite;
+}
+
 // v63 (R30): H3 METEOR STRIKE — maquina de estados por jugador
 int    g_iKnuxSkyState[MAXPLAYERS + 1];      // 0 none / 1 ascent / 2 aim / 3 dive
 float  g_fKnuxSkyCooldown[MAXPLAYERS + 1];
@@ -1546,7 +1555,7 @@ void Knux_PerformGroundSlam(int client)
     if (power > 3) power = 3;
     float damage = g_cvKnuxSlamDmg.FloatValue * ((power == 3) ? 1.30 : (power == 2) ? 1.15 : 1.0);
     
-    TE_SetupBeamRingPoint(pos, 10.0, radius, PrecacheModel("materials/sprites/laserbeam.vmt"), 0, 0, 0, 0.5, 20.0, 0.0, {255, 50, 0, 255}, 0, 0);
+    TE_SetupBeamRingPoint(pos, 10.0, radius, Knux_BeamSprite(), 0, 0, 0, 0.5, 20.0, 0.0, {255, 50, 0, 255}, 0, 0);
     TE_SendToAll();
 
     for (int i = 1; i <= MaxClients; i++) {

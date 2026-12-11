@@ -1,0 +1,1074 @@
+SMX DECOMPILATION DICTIONARY - l4d_path_to_goal.smx
+file size on disk: 44767 bytes    image size after decompression: 202151 bytes
+compression: gzip (type 1)
+
+RAW HEADER (first 64 bytes on disk):
+  00000000  46 46 50 53 02 01 01 DF AE 00 00 A7 15 03 00 16   FFPS............
+  00000010  20 01 00 00 22 02 00 00 00 00 00 00 22 02 00 00    ..."......."...
+  00000020  18 A0 01 00 06 00 00 00 3A A2 01 00 D0 A5 00 00   ........:.......
+  00000030  0C 00 00 00 0A 48 02 00 80 03 00 00 15 00 00 00   .....H..........
+
+HEADER FIELDS: magic=0x53504646 version=0x0102 compression=1 disksize=44767 imagesize=202151 sections=22 stringtab=288 dataoffs=546
+
+SECTIONS (offset / size inside the decompressed image):
+  .code              offset=0x0000222  size=   106520
+  .data              offset=0x001A23A  size=    42448
+  .publics           offset=0x002480A  size=      896
+  .pubvars           offset=0x0024B8A  size=      744
+  .natives           offset=0x0024E72  size=      468
+  .names             offset=0x0025046  size=    10428
+  rtti.data          offset=0x0027902  size=     1356
+  rtti.methods       offset=0x0027E4E  size=     1804
+  rtti.natives       offset=0x002855A  size=      948
+  rtti.enums         offset=0x002890E  size=      476
+  rtti.typedefs      offset=0x0028AEA  size=       36
+  rtti.typesets      offset=0x0028B0E  size=       60
+  rtti.classdefs     offset=0x0028B4A  size=      124
+  rtti.fields        offset=0x0028BC6  size=      172
+  rtti.enumstructs   offset=0x0028C72  size=       60
+  rtti.enumstruct_fields offset=0x0028CAE  size=      132
+  .dbg.files         offset=0x0028D32  size=       96
+  .dbg.lines         offset=0x0028D92  size=    21288
+  .dbg.info          offset=0x002E0BA  size=       16
+  .dbg.methods       offset=0x002E0CA  size=      804
+  .dbg.globals       offset=0x002E3EE  size=     2091
+  .dbg.locals        offset=0x002EC19  size=    10638
+
+CODE HEADER: section_offset=546, codesize=106500, cellsize=4, codeversion=13, flags=1, main=0, code_offset=20, features=14, amxversion=0
+DEBUG: 12 source files, 2661 line records, 112 named functions (112 proc opcodes), 99 global variables, 506 local variables
+
+NATIVES (117) - engine/SourceMod functions this plugin can call. The [index] is the id used by the sysreq.c / sysreq.n opcodes in the .asm listing:
+  [  0] MarkNativeAsOptional
+  [  1] VerifyCoreVersion
+  [  2] __FLOAT_MUL__
+  [  3] __FLOAT_DIV__
+  [  4] __FLOAT_ADD__
+  [  5] __FLOAT_SUB__
+  [  6] __FLOAT_GT__
+  [  7] __FLOAT_GE__
+  [  8] __FLOAT_LT__
+  [  9] __FLOAT_LE__
+  [ 10] __FLOAT_NE__
+  [ 11] IsCharUpper
+  [ 12] GetEntPropString
+  [ 13] TE_Send   <<TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)>>
+  [ 14] TE_Start   <<TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)>>
+  [ 15] TE_WriteVector   <<TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)>>
+  [ 16] TE_WriteNum   <<TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)>>
+  [ 17] TE_WriteFloat   <<TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)>>
+  [ 18] FindEntityByClassname
+  [ 19] GetEntProp
+  [ 20] L4D2Direct_GetTerrorNavArea
+  [ 21] L4D2Direct_GetTerrorNavAreaFlow
+  [ 22] L4D_NavArea_GetZ
+  [ 23] L4D_GetNavAreaCenter
+  [ 24] L4D_GetNavAreaSize
+  [ 25] FloatAbs
+  [ 26] GetVectorDistance
+  [ 27] GetVectorLength
+  [ 28] GetGameTime
+  [ 29] ConVar.BoolValue.get
+  [ 30] CreateTimer
+  [ 31] IsFakeClient
+  [ 32] ConVar.IntValue.get
+  [ 33] GetClientTeam
+  [ 34] IsPlayerAlive
+  [ 35] strcmp
+  [ 36] ArrayList.Length.get
+  [ 37] GetEntPropEnt
+  [ 38] IsValidEntity
+  [ 39] GetEntPropVector
+  [ 40] L4D_GetNearestNavArea
+  [ 41] ArrayList.FindValue
+  [ 42] ArrayList.GetArray
+  [ 43] ArrayList.ArrayList
+  [ 44] ArrayList.Clear
+  [ 45] ArrayList.Push
+  [ 46] ArrayList.Get
+  [ 47] GetEngineTime
+  [ 48] ConVar.FloatValue.get
+  [ 49] ArrayList.PushArray
+  [ 50] L4D_NavArea_IsBlocked
+  [ 51] L4D_GetNavArea_SpawnAttributes
+  [ 52] ArrayList.SetArray
+  [ 53] ArrayList.Erase
+  [ 54] L4D_IsSurvivalMode
+  [ 55] L4D2_IsScavengeMode
+  [ 56] Handle.~Handle
+  [ 57] L4D2Direct_GetMapMaxFlowDistance
+  [ 58] L4D_GetAllNavAreas
+  [ 59] ArrayList.SortCustom
+  [ 60] RequestFrame
+  [ 61] ArrayList.Resize
+  [ 62] ArrayList.ShiftUp
+  [ 63] L4D_NavArea_GetCorner
+  [ 64] L4D_GetNavAreaPos
+  [ 65] L4D_NavArea_GetAdjacentAreas
+  [ 66] TR_TraceHullFilter
+  [ 67] TR_TraceRayFilter
+  [ 68] TR_DidHit
+  [ 69] TR_AllSolid
+  [ 70] TR_StartSolid
+  [ 71] GetVectorDotProduct
+  [ 72] L4D_NavArea_IsConnected
+  [ 73] L4D_NavArea_GetLadder
+  [ 74] GetEntPropFloat
+  [ 75] L4D_NavArea_GetElevator
+  [ 76] IsClientInGame
+  [ 77] IsClientSourceTV
+  [ 78] IsClientReplay
+  [ 79] LoadGameConfigFile
+  [ 80] LogMessage
+  [ 81] StartPrepSDKCall
+  [ 82] PrepSDKCall_SetFromConf
+  [ 83] EndPrepSDKCall
+  [ 84] DHookCreateDetour
+  [ 85] DHookSetFromConf
+  [ 86] DynamicDetour.Enable
+  [ 87] AutoExecConfig
+  [ 88] LoadTranslations
+  [ 89] RegConsoleCmd
+  [ 90] RegAdminCmd
+  [ 91] CreateConVar
+  [ 92] ConVar.AddChangeHook
+  [ 93] FindConVar
+  [ 94] HookEvent
+  [ 95] L4D_HasMapStarted
+  [ 96] GetEngineVersion
+  [ 97] strcopy
+  [ 98] CreateNative
+  [ 99] GetFeatureStatus
+  [100] Event.GetInt
+  [101] L4D_GetNavAreaByID
+  [102] GetCmdArg
+  [103] GetClientEyePosition
+  [104] ReplyToCommand
+  [105] GetClientEyeAngles
+  [106] GetVectorAngles
+  [107] Format
+  [108] StringToFloat
+  [109] strncmp
+  [110] L4D2_SendInRescueVehicle
+  [111] L4D_GetPointer
+  [112] SDKCall
+  [113] GetRandomInt
+  [114] PrecacheModel   <<STRING TABLE insert (model/sound/generic/downloadables)>>
+  [115] GetClientOfUserId
+  [116] GetNativeCell
+
+NETWORK NATIVES: 6 of 117 produce network traffic:
+  [ 13] TE_Send   -> TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+  [ 14] TE_Start   -> TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+  [ 15] TE_WriteVector   -> TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+  [ 16] TE_WriteNum   -> TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+  [ 17] TE_WriteFloat   -> TEMP ENTITY svc_TempEntities (unreliable, in snapshot, max 64 per packet)
+  [114] PrecacheModel   -> STRING TABLE insert (model/sound/generic/downloadables)
+
+PUBLICS (112) - forwards implemented / exported callbacks (code address, name). Names like .123.MyFunc are stock functions the compiler exported as callbacks (123 = source line of the call that takes the function id):
+  0x0018DDC  .101852.process_cmd_arg
+  0x0019274  .103028.CmdRecalculate
+  0x0019358  .103256.CmdPrint
+  0x001955C  .103772.CmdRescue
+  0x0019580  .103808.CmdGround
+  0x00196A0  .104096.CmdRecomputeFlow
+  0x00028D0  .10448.navmesh_xy_too_far
+  0x0019A9C  .105116.MapStarted
+  0x0019DFC  .105980.Native_RequestGuide
+  0x0002D50  .11600.SortTwoVectorsClosest
+  0x0002F20  .12064.is_prep_cooldown
+  0x0003008  .12296.GetCvars
+  0x00030DC  .12508.Timer_CheckRequests
+  0x00035AC  .13740.Guide_All_Clients
+  0x0003818  .14360.Timer_Guide_All_Clients
+  0x0003854  .14420.use_gauntlet_logic
+  0x00038D0  .14544.RequestGuide
+  0x00059C8  .22984.try_guide_cellsplit
+  0x0006610  .26128.get_flow_iStart
+  0x0006918  .26904.detour_join
+  0x0000DA0  .3488.operator*(float,float)
+  0x0000DD4  .3540.operator/(float,float)
+  0x0008B30  .35632.DrawBeam
+  0x0000E08  .3592.operator+(float,float)
+  0x0000E3C  .3644.operator-(float,float)
+  0x0000E70  .3696.operator>(float,float)
+  0x0000EA4  .3748.operator>=(float,float)
+  0x0009308  .37640.Check_Guidable
+  0x00093E0  .37856.Guide_Prep
+  0x0000ED8  .3800.operator<(float,float)
+  0x00094C4  .38084.Guide_Cleanup
+  0x0009534  .38196.frame_budget_exceeded
+  0x0009664  .38500.OnFramePrep
+  0x0000F0C  .3852.operator<=(float,float)
+  0x0000F40  .3904.operator!=(float,float)
+  0x0000F74  .3956.AddVectors
+  0x00010A8  .4264.SubtractVectors
+  0x00011DC  .4572.ScaleVector
+  0x00012CC  .4812.MakeVectorFromPoints
+  0x0001400  .5120.CharToLower
+  0x000CB5C  .52060.try_ladder
+  0x0001458  .5208.GetEntityClassname
+  0x00014C0  .5312.TE_SendToClient
+  0x000D368  .54120.should_stitch_finale
+  0x000D480  .54400.cells_almost_identical
+  0x0001564  .5476.TE_SetupBeamPoints
+  0x000D60C  .54796.stitch_finale
+  0x000DE0C  .56844.explore_stitch
+  0x000183C  .6204.L4D_GetResourceEntity
+  0x0001870  .6256.L4D_IsFinaleActive
+  0x000F810  .63504.guide_add_cell
+  0x000191C  .6428.L4D_GetFlowFromPoint
+  0x00019B0  .6576.project_navmesh_xy
+  0x00106B4  .67252.cell_rescue
+  0x0001A8C  .6796.navmesh_OOB
+  0x0001C44  .7236.navmesh_clip
+  0x0001DB0  .7600.get_center_size_mins_maxs
+  0x0012A38  .76344.LOS_rescue_cheap
+  0x0013048  .77896.beams_cooldown
+  0x0001E8C  .7820.pos_OOB
+  0x00131AC  .78252.beams_cooldown_update
+  0x00134E4  .79076.beams_cooldown_reset
+  0x00136F4  .79604.SortFlow
+  0x0013848  .79944.cell_traversable
+  0x00138F8  .80120.twopos_traversable
+  0x0013BC0  .80832.TraceFilterStatic
+  0x0013D64  .81252.TraceFilterNoClients
+  0x0013DD0  .81360.pos_underwater
+  0x0013F80  .81792.TraceFilterWater
+  0x0013FA0  .81824.get_midpoint
+  0x0014050  .82000.project_forward
+  0x001431C  .82716.vecdiff_too_steep
+  0x0002070  .8304.AbsoluteVector
+  0x00144EC  .83180.nav_too_steep
+  0x0014888  .84104.triple_valid_ground
+  0x0014928  .84264.midpoint_valid_ground
+  0x0014A60  .84576.valid_ground
+  0x0014B70  .84848.GetNavConnections
+  0x0002140  .8512.clip_xy
+  0x0015264  .86628.cell_connected
+  0x00153FC  .87036.navArea_connected
+  0x00155AC  .87468.adjacent_connected
+  0x001566C  .87660.ladder_from_to
+  0x0015B98  .88984.navArea_ladder_navAreas
+  0x0016130  .90416.NavArea_GetLadders
+  0x001619C  .90524.elevator_from_to
+  0x0002364  .9060.navmesh_adjacent_too_far
+  0x00162EC  .90860.navArea_elevator_navArea
+  0x0016604  .91652.NavArea_GetElevator
+  0x0016774  .92020.NavChanged
+  0x0016974  .92532.flow_better
+  0x0016A10  .92688.IsValidClient
+  0x0016B14  .92948.LoadSDK
+  0x0017D74  .97652.evtFinaleVehicle
+  0x0017EC8  .97992.evtFinaleStart
+  0x0017F40  .98112.evtGauntletStart
+  0x001802C  .98348.ConVarChanged_Cvars
+  0x0018054  .98388.evtPostNav
+  0x00180C8  .98504.evtNavBlocked
+  0x00181D8  .98776.evtNavGenerate
+  0x0018208  .98824.ConVarGameMode
+  0x0018240  .98880.CmdRequestGuide
+  0x0017B20  AskPluginLoad2
+  0x0016E30  Hook_RecomputeFlowPost
+  0x0017C94  OnAllPluginsLoaded
+  0x0019BF8  OnClientPutInServer
+  0x0019AE8  OnMapEnd
+  0x0019764  OnMapStart
+  0x0019BB0  OnPluginEnd
+  0x0016E64  OnPluginStart
+  0x0000008  __ext_core_SetNTVOptional
+  0x0019D14  evtPlayerSpawn
+
+PUBVARS (93):
+  0x0008F78  AdjNN
+  0x0008F74  ConAdj
+  0x0000A1C  L4D1ZombieClassname
+  0x0000AF4  L4D2ZombieClassname
+  0x00008E4  MaxClients
+  0x0000040  NULL_STRING
+  0x0000034  NULL_VECTOR
+  0x000901C  RescueVehicleCells
+  0x0000054  __ext_core
+  0x0001998  __ext_dhooks
+  0x0000A0C  __ext_sdkhooks
+  0x00009E0  __ext_sdktools
+  0x00019D4  __pl_l4d_path_to_goal
+  0x0001824  __pl_l4dh
+  0x0000024  __version
+  0x0009014  allAreas
+  0x0009018  all_cells
+  0x0008624  blocked_available
+  0x000915C  cells_explore
+  0x0008648  color_backward
+  0x0008638  color_forward
+  0x0008620  elevator_available
+  0x0001B18  enable
+  0x0008F80  explored
+  0x000903C  explored_finale
+  0x0001B20  finale
+  0x000861C  finale_backwards
+  0x0001B28  finale_gauntlet
+  0x0001B24  finale_rescue
+  0x0008618  finale_stitched
+  0x00082D8  g_BeamDelay
+  0x0008988  g_CellRequests
+  0x0001AD4  g_GuideCells
+  0x0008658  g_PlayerTime
+  0x0008E68  g_RequestFirstPos
+  0x0009034  g_aNavCheckpoint
+  0x0009038  g_aNavRescueVehicle
+  0x0009030  g_aNavStart
+  0x0008614  g_bFlowRecomputeHooked
+  0x000902C  g_bFoundCheckpoint
+  0x000862C  g_bFoundRescueVehicle
+  0x0009028  g_bFoundStart
+  0x0001B1C  g_bL4D2
+  0x0009024  g_bMissingCheckpoint
+  0x0009020  g_bMissingStart
+  0x0008474  g_bPTGSpawnedMap
+  0x000900C  g_fFlowCheckpoint
+  0x0008634  g_fFlowRescueVehicle
+  0x0009008  g_fFlowStart
+  0x0008630  g_fMaxFlow
+  0x0008E74  g_fRequestFlow
+  0x0001AD0  g_hCvarAlive
+  0x0008470  g_hCvarBatch
+  0x0001AF0  g_hCvarBudget
+  0x0001B00  g_hCvarCooldown
+  0x0001AF4  g_hCvarDetourBudget
+  0x0001ADC  g_hCvarEnable
+  0x0008628  g_hCvarFinale
+  0x0001AF8  g_hCvarFinaleAuto
+  0x0001AE8  g_hCvarInfected
+  0x0001AD8  g_hCvarMPGameMode
+  0x0001AE0  g_hCvarMax
+  0x0001AEC  g_hCvarSpec
+  0x0001AE4  g_hCvarSurvivors
+  0x0001AFC  g_hCvarZM
+  0x0008610  g_hRecomputeFlow
+  0x000860C  g_hRecomputeFlowDetour
+  0x0001800  g_hWeaponNameTrie
+  0x0008E7C  g_iBackward
+  0x0008E60  g_iClosestDist
+  0x0008E5C  g_iClosestFlow
+  0x0008E78  g_iForward
+  0x0001B2C  g_iLaser
+  0x0001B30  g_iLaserCustom
+  0x0001B34  g_iLaserWhite
+  0x0009004  g_iLoop
+  0x0009000  g_iPrepStage
+  0x0008E64  g_iStart
+  0x0001B40  g_sCustomKeys
+  0x0009010  g_tFrameStart
+  0x0001B04  gamemode_guidable
+  0x0001B0C  guide_prep
+  0x0001B08  guide_ready
+  0x0008F34  i_candidates
+  0x0008F38  i_explored
+  0x000944C  ladders1
+  0x0009450  ladders2
+  0x0001B10  map_started
+  0x00097C4  myinfo
+  0x0001B14  nav_started
+  0x0008F7C  queue
+  0x0001B38  t_nav
+  0x0001B3C  timer_nav
+
+TAGS (0): 
+
+SOURCE FILES (12) - the .sp / .inc files recorded by the debug info (address = first code cell that belongs to the file):
+  0x0000002  include/core.inc
+  0x0000368  include/float.inc
+  0x00003DD  include/vector.inc
+  0x0000500  include/string.inc
+  0x0000516  include/entity.inc
+  0x0000530  include/sdktools_tempents.inc
+  0x0000559  include/sdktools_tempents_stocks.inc
+  0x000060F  include/left4dhooks_stocks.inc
+  0x0000647  include/left4dhooks_silver.inc
+  0x000066C  include/gvazdas_navmesh_utils.inc
+  0x0000BC8  include/l4d_path_to_goal.inc
+  0x0005B99  l4d_path_to_goal.sp
+
+FUNCTIONS (112) - every function with code range and the source line it starts at:
+  0x0000002  __ext_core_SetNTVOptional                                        [0x0000002..0x0000368]  include/core.inc:0
+  0x0000368  operator*(float,float)                                           [0x0000368..0x0000375]  include/float.inc:314
+  0x0000375  operator/(float,float)                                           [0x0000375..0x0000382]  include/float.inc:293
+  0x0000382  operator+(float,float)                                           [0x0000382..0x000038F]  include/float.inc:294
+  0x000038F  operator-(float,float)                                           [0x000038F..0x000039C]  include/float.inc:295
+  0x000039C  operator>(float,float)                                           [0x000039C..0x00003A9]  include/float.inc:296
+  0x00003A9  operator>=(float,float)                                          [0x00003A9..0x00003B6]  include/float.inc:299
+  0x00003B6  operator<(float,float)                                           [0x00003B6..0x00003C3]  include/float.inc:300
+  0x00003C3  operator<=(float,float)                                          [0x00003C3..0x00003D0]  include/float.inc:301
+  0x00003D0  operator!=(float,float)                                          [0x00003D0..0x00003DD]  include/float.inc:302
+  0x00003DD  AddVectors                                                       [0x00003DD..0x000042A]  include/vector.inc:303
+  0x000042A  SubtractVectors                                                  [0x000042A..0x0000477]  include/vector.inc:124
+  0x0000477  ScaleVector                                                      [0x0000477..0x00004B3]  include/vector.inc:139
+  0x00004B3  MakeVectorFromPoints                                             [0x00004B3..0x0000500]  include/vector.inc:152
+  0x0000500  CharToLower                                                      [0x0000500..0x0000516]  include/string.inc:178
+  0x0000516  GetEntityClassname                                               [0x0000516..0x0000530]  include/entity.inc:458
+  0x0000530  TE_SendToClient                                                  [0x0000530..0x0000559]  include/sdktools_tempents.inc:767
+  0x0000559  TE_SetupBeamPoints                                               [0x0000559..0x000060F]  include/sdktools_tempents_stocks.inc:232
+  0x000060F  L4D_GetResourceEntity                                            [0x000060F..0x000061C]  include/left4dhooks_stocks.inc:335
+  0x000061C  L4D_IsFinaleActive                                               [0x000061C..0x0000647]  include/left4dhooks_stocks.inc:545
+  0x0000647  L4D_GetFlowFromPoint                                             [0x0000647..0x000066C]  include/left4dhooks_silver.inc:668
+  0x000066C  project_navmesh_xy                                               [0x000066C..0x00006A3]  include/gvazdas_navmesh_utils.inc:183
+  0x00006A3  navmesh_OOB                                                      [0x00006A3..0x0000711]  include/gvazdas_navmesh_utils.inc:36
+  0x0000711  navmesh_clip                                                     [0x0000711..0x000076C]  include/gvazdas_navmesh_utils.inc:72
+  0x000076C  get_center_size_mins_maxs                                        [0x000076C..0x00007A3]  include/gvazdas_navmesh_utils.inc:85
+  0x00007A3  pos_OOB                                                          [0x00007A3..0x000081C]  include/gvazdas_navmesh_utils.inc:94
+  0x000081C  AbsoluteVector                                                   [0x000081C..0x0000850]  include/gvazdas_navmesh_utils.inc:101
+  0x0000850  clip_xy                                                          [0x0000850..0x00008D9]  include/gvazdas_navmesh_utils.inc:110
+  0x00008D9  navmesh_adjacent_too_far                                         [0x00008D9..0x0000A34]  include/gvazdas_navmesh_utils.inc:118
+  0x0000A34  navmesh_xy_too_far                                               [0x0000A34..0x0000B54]  include/gvazdas_navmesh_utils.inc:146
+  0x0000B54  SortTwoVectorsClosest                                            [0x0000B54..0x0000BC8]  include/gvazdas_navmesh_utils.inc:171
+  0x0000BC8  is_prep_cooldown                                                 [0x0000BC8..0x0000C02]  include/l4d_path_to_goal.inc:282
+  0x0000C02  GetCvars                                                         [0x0000C02..0x0000C37]  include/l4d_path_to_goal.inc:144
+  0x0000C37  Timer_CheckRequests                                              [0x0000C37..0x0000D6B]  include/l4d_path_to_goal.inc:155
+  0x0000D6B  Guide_All_Clients                                                [0x0000D6B..0x0000E06]  include/l4d_path_to_goal.inc:212
+  0x0000E06  Timer_Guide_All_Clients                                          [0x0000E06..0x0000E15]  include/l4d_path_to_goal.inc:225
+  0x0000E15  use_gauntlet_logic                                               [0x0000E15..0x0000E34]  include/l4d_path_to_goal.inc:230
+  0x0000E34  RequestGuide                                                     [0x0000E34..0x0001672]  include/l4d_path_to_goal.inc:237
+  0x0001672  try_guide_cellsplit                                              [0x0001672..0x0001984]  include/l4d_path_to_goal.inc:522
+  0x0001984  get_flow_iStart                                                  [0x0001984..0x0001A46]  include/l4d_path_to_goal.inc:595
+  0x0001A46  detour_join                                                      [0x0001A46..0x00022CC]  include/l4d_path_to_goal.inc:624
+  0x00022CC  DrawBeam                                                         [0x00022CC..0x00024C2]  include/l4d_path_to_goal.inc:881
+  0x00024C2  Check_Guidable                                                   [0x00024C2..0x00024F8]  include/l4d_path_to_goal.inc:959
+  0x00024F8  Guide_Prep                                                       [0x00024F8..0x0002531]  include/l4d_path_to_goal.inc:968
+  0x0002531  Guide_Cleanup                                                    [0x0002531..0x000254D]  include/l4d_path_to_goal.inc:1005
+  0x000254D  frame_budget_exceeded                                            [0x000254D..0x0002599]  include/l4d_path_to_goal.inc:1018
+  0x0002599  OnFramePrep                                                      [0x0002599..0x00032D7]  include/l4d_path_to_goal.inc:1025
+  0x00032D7  try_ladder                                                       [0x00032D7..0x00034DA]  include/l4d_path_to_goal.inc:1568
+  0x00034DA  should_stitch_finale                                             [0x00034DA..0x0003520]  include/l4d_path_to_goal.inc:1631
+  0x0003520  cells_almost_identical                                           [0x0003520..0x0003583]  include/l4d_path_to_goal.inc:1643
+  0x0003583  stitch_finale                                                    [0x0003583..0x0003783]  include/l4d_path_to_goal.inc:1651
+  0x0003783  explore_stitch                                                   [0x0003783..0x0003E04]  include/l4d_path_to_goal.inc:1752
+  0x0003E04  guide_add_cell                                                   [0x0003E04..0x00041AD]  include/l4d_path_to_goal.inc:1955
+  0x00041AD  cell_rescue                                                      [0x00041AD..0x0004A8E]  include/l4d_path_to_goal.inc:2054
+  0x0004A8E  LOS_rescue_cheap                                                 [0x0004A8E..0x0004C12]  include/l4d_path_to_goal.inc:2252
+  0x0004C12  beams_cooldown                                                   [0x0004C12..0x0004C6B]  include/l4d_path_to_goal.inc:2286
+  0x0004C6B  beams_cooldown_update                                            [0x0004C6B..0x0004D39]  include/l4d_path_to_goal.inc:2294
+  0x0004D39  beams_cooldown_reset                                             [0x0004D39..0x0004DBD]  include/l4d_path_to_goal.inc:2316
+  0x0004DBD  SortFlow                                                         [0x0004DBD..0x0004E12]  include/l4d_path_to_goal.inc:2332
+  0x0004E12  cell_traversable                                                 [0x0004E12..0x0004E3E]  include/l4d_path_to_goal.inc:2340
+  0x0004E3E  twopos_traversable                                               [0x0004E3E..0x0004EF0]  include/l4d_path_to_goal.inc:2348
+  0x0004EF0  TraceFilterStatic                                                [0x0004EF0..0x0004F59]  include/l4d_path_to_goal.inc:2381
+  0x0004F59  TraceFilterNoClients                                             [0x0004F59..0x0004F74]  include/l4d_path_to_goal.inc:2406
+  0x0004F74  pos_underwater                                                   [0x0004F74..0x0004FE0]  include/l4d_path_to_goal.inc:2412
+  0x0004FE0  TraceFilterWater                                                 [0x0004FE0..0x0004FE8]  include/l4d_path_to_goal.inc:2422
+  0x0004FE8  get_midpoint                                                     [0x0004FE8..0x0005014]  include/l4d_path_to_goal.inc:2427
+  0x0005014  project_forward                                                  [0x0005014..0x00050C7]  include/l4d_path_to_goal.inc:2437
+  0x00050C7  vecdiff_too_steep                                                [0x00050C7..0x000513B]  include/l4d_path_to_goal.inc:2453
+  0x000513B  nav_too_steep                                                    [0x000513B..0x0005222]  include/l4d_path_to_goal.inc:2469
+  0x0005222  triple_valid_ground                                              [0x0005222..0x000524A]  include/l4d_path_to_goal.inc:2498
+  0x000524A  midpoint_valid_ground                                            [0x000524A..0x0005298]  include/l4d_path_to_goal.inc:2506
+  0x0005298  valid_ground                                                     [0x0005298..0x00052DC]  include/l4d_path_to_goal.inc:2517
+  0x00052DC  GetNavConnections                                                [0x00052DC..0x0005499]  include/l4d_path_to_goal.inc:2527
+  0x0005499  cell_connected                                                   [0x0005499..0x00054FF]  include/l4d_path_to_goal.inc:2625
+  0x00054FF  navArea_connected                                                [0x00054FF..0x000556B]  include/l4d_path_to_goal.inc:2642
+  0x000556B  adjacent_connected                                               [0x000556B..0x000559B]  include/l4d_path_to_goal.inc:2659
+  0x000559B  ladder_from_to                                                   [0x000559B..0x00056E6]  include/l4d_path_to_goal.inc:2669
+  0x00056E6  navArea_ladder_navAreas                                          [0x00056E6..0x000584C]  include/l4d_path_to_goal.inc:2707
+  0x000584C  NavArea_GetLadders                                               [0x000584C..0x0005867]  include/l4d_path_to_goal.inc:2745
+  0x0005867  elevator_from_to                                                 [0x0005867..0x00058BB]  include/l4d_path_to_goal.inc:2752
+  0x00058BB  navArea_elevator_navArea                                         [0x00058BB..0x0005981]  include/l4d_path_to_goal.inc:2762
+  0x0005981  NavArea_GetElevator                                              [0x0005981..0x00059DD]  include/l4d_path_to_goal.inc:2780
+  0x00059DD  NavChanged                                                       [0x00059DD..0x0005A5D]  include/l4d_path_to_goal.inc:2793
+  0x0005A5D  flow_better                                                      [0x0005A5D..0x0005A84]  include/l4d_path_to_goal.inc:2817
+  0x0005A84  IsValidClient                                                    [0x0005A84..0x0005AC5]  include/l4d_path_to_goal.inc:2823
+  0x0005AC5  LoadSDK                                                          [0x0005AC5..0x0005B8C]  include/l4d_path_to_goal.inc:2834
+  0x0005B8C  Hook_RecomputeFlowPost                                           [0x0005B8C..0x0005B99]  include/l4d_path_to_goal.inc:2878
+  0x0005B99  OnPluginStart                                                    [0x0005B99..0x0005EC8]  l4d_path_to_goal.sp:2886
+  0x0005EC8  AskPluginLoad2                                                   [0x0005EC8..0x0005F25]  l4d_path_to_goal.sp:136
+  0x0005F25  OnAllPluginsLoaded                                               [0x0005F25..0x0005F5D]  l4d_path_to_goal.sp:156
+  0x0005F5D  evtFinaleVehicle                                                 [0x0005F5D..0x0005FB2]  l4d_path_to_goal.sp:165
+  0x0005FB2  evtFinaleStart                                                   [0x0005FB2..0x0005FD0]  l4d_path_to_goal.sp:179
+  0x0005FD0  evtGauntletStart                                                 [0x0005FD0..0x000600B]  l4d_path_to_goal.sp:188
+  0x000600B  ConVarChanged_Cvars                                              [0x000600B..0x0006015]  l4d_path_to_goal.sp:200
+  0x0006015  evtPostNav                                                       [0x0006015..0x0006032]  l4d_path_to_goal.sp:205
+  0x0006032  evtNavBlocked                                                    [0x0006032..0x0006076]  l4d_path_to_goal.sp:217
+  0x0006076  evtNavGenerate                                                   [0x0006076..0x0006082]  l4d_path_to_goal.sp:229
+  0x0006082  ConVarGameMode                                                   [0x0006082..0x0006090]  l4d_path_to_goal.sp:237
+  0x0006090  CmdRequestGuide                                                  [0x0006090..0x0006377]  l4d_path_to_goal.sp:242
+  0x0006377  process_cmd_arg                                                  [0x0006377..0x000649D]  l4d_path_to_goal.sp:342
+  0x000649D  CmdRecalculate                                                   [0x000649D..0x00064D6]  l4d_path_to_goal.sp:410
+  0x00064D6  CmdPrint                                                         [0x00064D6..0x0006557]  l4d_path_to_goal.sp:421
+  0x0006557  CmdRescue                                                        [0x0006557..0x0006560]  l4d_path_to_goal.sp:434
+  0x0006560  CmdGround                                                        [0x0006560..0x00065A8]  l4d_path_to_goal.sp:493
+  0x00065A8  CmdRecomputeFlow                                                 [0x00065A8..0x00065D9]  l4d_path_to_goal.sp:502
+  0x00065D9  OnMapStart                                                       [0x00065D9..0x00066A7]  l4d_path_to_goal.sp:511
+  0x00066A7  MapStarted                                                       [0x00066A7..0x00066BA]  l4d_path_to_goal.sp:537
+  0x00066BA  OnMapEnd                                                         [0x00066BA..0x00066EC]  l4d_path_to_goal.sp:544
+  0x00066EC  OnPluginEnd                                                      [0x00066EC..0x00066FE]  l4d_path_to_goal.sp:557
+  0x00066FE  OnClientPutInServer                                              [0x00066FE..0x0006745]  l4d_path_to_goal.sp:564
+  0x0006745  evtPlayerSpawn                                                   [0x0006745..0x000677F]  l4d_path_to_goal.sp:572
+  0x000677F  Native_RequestGuide                                              [0x000677F..0x0006801]  l4d_path_to_goal.sp:581
+
+GLOBAL VARIABLES (99) - address is a DAT offset (code address for constants):
+  DAT+0x0011B4  L4D2WeaponWorldModel
+  DAT+0x000CD4  L4D2WeaponName
+  DAT+0x000C38  L4DResourceName
+  DAT+0x001804  g_iEngine
+  DAT+0x00930C  MASK_PTG
+  DAT+0x0097C4  myinfo
+  DAT+0x009450  ladders2
+  DAT+0x00944C  ladders1
+  DAT+0x00915C  cells_explore
+  DAT+0x00903C  explored_finale
+  DAT+0x009038  g_aNavRescueVehicle
+  DAT+0x009034  g_aNavCheckpoint
+  DAT+0x009030  g_aNavStart
+  DAT+0x00902C  g_bFoundCheckpoint
+  DAT+0x009028  g_bFoundStart
+  DAT+0x009024  g_bMissingCheckpoint
+  DAT+0x009020  g_bMissingStart
+  DAT+0x00901C  RescueVehicleCells
+  DAT+0x009018  all_cells
+  DAT+0x009014  allAreas
+  DAT+0x009010  g_tFrameStart
+  DAT+0x00900C  g_fFlowCheckpoint
+  DAT+0x009008  g_fFlowStart
+  DAT+0x009004  g_iLoop
+  DAT+0x009000  g_iPrepStage
+  DAT+0x008F80  explored
+  DAT+0x008F7C  queue
+  DAT+0x008F78  AdjNN
+  DAT+0x008F74  ConAdj
+  DAT+0x008F38  i_explored
+  DAT+0x008F34  i_candidates
+  DAT+0x008E7C  g_iBackward
+  DAT+0x008E78  g_iForward
+  DAT+0x008E74  g_fRequestFlow
+  DAT+0x008E68  g_RequestFirstPos
+  DAT+0x008E64  g_iStart
+  DAT+0x008E60  g_iClosestDist
+  DAT+0x008E5C  g_iClosestFlow
+  DAT+0x008988  g_CellRequests
+  DAT+0x008658  g_PlayerTime
+  DAT+0x008648  color_backward
+  DAT+0x008638  color_forward
+  DAT+0x008634  g_fFlowRescueVehicle
+  DAT+0x008630  g_fMaxFlow
+  DAT+0x00862C  g_bFoundRescueVehicle
+  DAT+0x008628  g_hCvarFinale
+  DAT+0x008624  blocked_available
+  DAT+0x008620  elevator_available
+  DAT+0x00861C  finale_backwards
+  DAT+0x008618  finale_stitched
+  DAT+0x008614  g_bFlowRecomputeHooked
+  DAT+0x008610  g_hRecomputeFlow
+  DAT+0x00860C  g_hRecomputeFlowDetour
+  DAT+0x008474  g_bPTGSpawnedMap
+  DAT+0x008470  g_hCvarBatch
+  DAT+0x0082D8  g_BeamDelay
+  DAT+0x001B40  g_sCustomKeys
+  DAT+0x001B3C  timer_nav
+  DAT+0x001B38  t_nav
+  DAT+0x001B34  g_iLaserWhite
+  DAT+0x001B30  g_iLaserCustom
+  DAT+0x001B2C  g_iLaser
+  DAT+0x001B28  finale_gauntlet
+  DAT+0x001B24  finale_rescue
+  DAT+0x001B20  finale
+  DAT+0x001B1C  g_bL4D2
+  DAT+0x001B18  enable
+  DAT+0x001B14  nav_started
+  DAT+0x001B10  map_started
+  DAT+0x001B0C  guide_prep
+  DAT+0x001B08  guide_ready
+  DAT+0x001B04  gamemode_guidable
+  DAT+0x001B00  g_hCvarCooldown
+  DAT+0x001AFC  g_hCvarZM
+  DAT+0x001AF8  g_hCvarFinaleAuto
+  DAT+0x001AF4  g_hCvarDetourBudget
+  DAT+0x001AF0  g_hCvarBudget
+  DAT+0x001AEC  g_hCvarSpec
+  DAT+0x001AE8  g_hCvarInfected
+  DAT+0x001AE4  g_hCvarSurvivors
+  DAT+0x001AE0  g_hCvarMax
+  DAT+0x001ADC  g_hCvarEnable
+  DAT+0x001AD8  g_hCvarMPGameMode
+  DAT+0x001AD4  g_GuideCells
+  DAT+0x001AD0  g_hCvarAlive
+  DAT+0x0019D4  __pl_l4d_path_to_goal
+  DAT+0x001998  __ext_dhooks
+  DAT+0x001824  __pl_l4dh
+  DAT+0x001800  g_hWeaponNameTrie
+  DAT+0x000AF4  L4D2ZombieClassname
+  DAT+0x000A1C  L4D1ZombieClassname
+  DAT+0x000A0C  __ext_sdkhooks
+  DAT+0x0009E0  __ext_sdktools
+  DAT+0x0008E4  MaxClients
+  DAT+0x000054  __ext_core
+  DAT+0x000040  NULL_STRING
+  DAT+0x000034  NULL_VECTOR
+  DAT+0x000024  __version
+  DAT+0x80000000  cellmin
+
+MEDIA STRINGS (38) - sounds / models / materials referenced by the plugin:
+  @DAT+0x0012A8 [MODEL] /w_models/weapons/w_pistol_b.mdl
+  @DAT+0x0012CC [MODEL] /w_models/weapons/w_smg_uzi.mdl
+  @DAT+0x0012EC [MODEL] /w_models/weapons/w_shotgun.mdl
+  @DAT+0x00130C [MODEL] /w_models/weapons/w_autoshot_m4super.mdl
+  @DAT+0x001338 [MODEL] /w_models/weapons/w_rifle_m16a2.mdl
+  @DAT+0x00135C [MODEL] /w_models/weapons/w_sniper_mini14.mdl
+  @DAT+0x001384 [MODEL] /w_models/weapons/w_smg_a.mdl
+  @DAT+0x0013A4 [MODEL] /w_models/weapons/w_pumpshotgun_a.mdl
+  @DAT+0x0013CC [MODEL] /w_models/weapons/w_desert_rifle.mdl
+  @DAT+0x0013F4 [MODEL] /w_models/weapons/w_sniper_military.mdl
+  @DAT+0x00141C [MODEL] /w_models/weapons/w_shotgun_spas.mdl
+  @DAT+0x001444 [MODEL] /w_models/weapons/w_eq_medkit.mdl
+  @DAT+0x001468 [MODEL] /w_models/weapons/w_eq_molotov.mdl
+  @DAT+0x00148C [MODEL] /w_models/weapons/w_eq_pipebomb.mdl
+  @DAT+0x0014B0 [MODEL] /w_models/weapons/w_eq_painpills.mdl
+  @DAT+0x0014D8 [MODEL] /props_junk/gascan001a.mdl
+  @DAT+0x0014F4 [MODEL] /props_junk/propanecanister001.mdl
+  @DAT+0x001518 [MODEL] /props_equipment/oxygentank01.mdl
+  @DAT+0x001540 [MODEL] /weapons/melee/w_chainsaw.mdl
+  @DAT+0x001560 [MODEL] /w_models/weapons/w_grenade_launcher.mdl
+  @DAT+0x001590 [MODEL] /w_models/weapons/w_eq_adrenaline.mdl
+  @DAT+0x0015B8 [MODEL] /w_models/weapons/w_eq_defibrillator.mdl
+  @DAT+0x0015E4 [MODEL] /w_models/weapons/w_eq_bile_flask.mdl
+  @DAT+0x00160C [MODEL] /w_models/weapons/w_rifle_ak47.mdl
+  @DAT+0x001630 [MODEL] /props_junk/gnome.mdl
+  @DAT+0x001648 [MODEL] /w_models/weapons/w_cola.mdl
+  @DAT+0x001668 [MODEL] /props_junk/explosive_box001.mdl
+  @DAT+0x00168C [MODEL] /w_models/weapons/w_eq_incendiary_ammopack.mdl
+  @DAT+0x0016BC [MODEL] /w_models/weapons/w_eq_explosive_ammopack.mdl
+  @DAT+0x0016EC [MODEL] /w_models/weapons/w_desert_eagle.mdl
+  @DAT+0x001714 [MODEL] /w_models/weapons/w_smg_mp5.mdl
+  @DAT+0x001734 [MODEL] /w_models/weapons/w_rifle_sg552.mdl
+  @DAT+0x001758 [MODEL] /w_models/weapons/w_sniper_awp.mdl
+  @DAT+0x00177C [MODEL] /w_models/weapons/w_sniper_scout.mdl
+  @DAT+0x0017A4 [MODEL] /w_models/weapons/w_m60.mdl
+  @DAT+0x00A580 [MATERIAL] sprites/laserbeam.vmt
+  @DAT+0x00A598 [MATERIAL] sprites/white.vmt
+  @DAT+0x00A5AC [MATERIAL] sprites/bloodspray.vmt
+
+ALL STRING LITERALS (423):
+  @DAT+0x00000C 1.12.0.7253
+  @DAT+0x000018 12/11/2026
+  @DAT+0x000024 20:54:31
+  @DAT+0x000050 Core
+  @DAT+0x000058 core
+  @DAT+0x000070 GetFeatureStatus
+  @DAT+0x000084 RequireFeature
+  @DAT+0x000094 AddCommandListener
+  @DAT+0x0000A8 RemoveCommandListener
+  @DAT+0x0000C0 BfWriteBool
+  @DAT+0x0000CC BfWriteByte
+  @DAT+0x0000D8 BfWriteChar
+  @DAT+0x0000E4 BfWriteShort
+  @DAT+0x0000F4 BfWriteWord
+  @DAT+0x000100 BfWriteNum
+  @DAT+0x00010C BfWriteFloat
+  @DAT+0x00011C BfWriteString
+  @DAT+0x00012C BfWriteEntity
+  @DAT+0x00013C BfWriteAngle
+  @DAT+0x00014C BfWriteCoord
+  @DAT+0x00015C BfWriteVecCoord
+  @DAT+0x00016C BfWriteVecNormal
+  @DAT+0x000180 BfWriteAngles
+  @DAT+0x000190 BfReadBool
+  @DAT+0x00019C BfReadByte
+  @DAT+0x0001A8 BfReadChar
+  @DAT+0x0001B4 BfReadShort
+  @DAT+0x0001C0 BfReadWord
+  @DAT+0x0001CC BfReadNum
+  @DAT+0x0001D8 BfReadFloat
+  @DAT+0x0001E4 BfReadString
+  @DAT+0x0001F4 BfReadEntity
+  @DAT+0x000204 BfReadAngle
+  @DAT+0x000210 BfReadCoord
+  @DAT+0x00021C BfReadVecCoord
+  @DAT+0x00022C BfReadVecNormal
+  @DAT+0x00023C BfReadAngles
+  @DAT+0x00024C BfGetNumBytesLeft
+  @DAT+0x000260 BfWrite.WriteBool
+  @DAT+0x000274 BfWrite.WriteByte
+  @DAT+0x000288 BfWrite.WriteChar
+  @DAT+0x00029C BfWrite.WriteShort
+  @DAT+0x0002B0 BfWrite.WriteWord
+  @DAT+0x0002C4 BfWrite.WriteNum
+  @DAT+0x0002D8 BfWrite.WriteFloat
+  @DAT+0x0002EC BfWrite.WriteString
+  @DAT+0x000300 BfWrite.WriteEntity
+  @DAT+0x000314 BfWrite.WriteAngle
+  @DAT+0x000328 BfWrite.WriteCoord
+  @DAT+0x00033C BfWrite.WriteVecCoord
+  @DAT+0x000354 BfWrite.WriteVecNormal
+  @DAT+0x00036C BfWrite.WriteAngles
+  @DAT+0x000380 BfRead.ReadBool
+  @DAT+0x000390 BfRead.ReadByte
+  @DAT+0x0003A0 BfRead.ReadChar
+  @DAT+0x0003B0 BfRead.ReadShort
+  @DAT+0x0003C4 BfRead.ReadWord
+  @DAT+0x0003D4 BfRead.ReadNum
+  @DAT+0x0003E4 BfRead.ReadFloat
+  @DAT+0x0003F8 BfRead.ReadString
+  @DAT+0x00040C BfRead.ReadEntity
+  @DAT+0x000420 BfRead.ReadAngle
+  @DAT+0x000434 BfRead.ReadCoord
+  @DAT+0x000448 BfRead.ReadVecCoord
+  @DAT+0x00045C BfRead.ReadVecNormal
+  @DAT+0x000474 BfRead.ReadAngles
+  @DAT+0x000488 BfRead.BytesLeft.get
+  @DAT+0x0004A0 PbReadInt
+  @DAT+0x0004AC PbReadFloat
+  @DAT+0x0004B8 PbReadBool
+  @DAT+0x0004C4 PbReadString
+  @DAT+0x0004D4 PbReadColor
+  @DAT+0x0004E0 PbReadAngle
+  @DAT+0x0004EC PbReadVector
+  @DAT+0x0004FC PbReadVector2D
+  @DAT+0x00050C PbGetRepeatedFieldCount
+  @DAT+0x000524 PbSetInt
+  @DAT+0x000530 PbSetFloat
+  @DAT+0x00053C PbSetBool
+  @DAT+0x000548 PbSetString
+  @DAT+0x000554 PbSetColor
+  @DAT+0x000560 PbSetAngle
+  @DAT+0x00056C PbSetVector
+  @DAT+0x000578 PbSetVector2D
+  @DAT+0x000588 PbAddInt
+  @DAT+0x000594 PbAddFloat
+  @DAT+0x0005A0 PbAddBool
+  @DAT+0x0005AC PbAddString
+  @DAT+0x0005B8 PbAddColor
+  @DAT+0x0005C4 PbAddAngle
+  @DAT+0x0005D0 PbAddVector
+  @DAT+0x0005DC PbAddVector2D
+  @DAT+0x0005EC PbRemoveRepeatedFieldValue
+  @DAT+0x000608 PbReadMessage
+  @DAT+0x000618 PbReadRepeatedMessage
+  @DAT+0x000630 PbAddMessage
+  @DAT+0x000640 Protobuf.ReadInt
+  @DAT+0x000654 Protobuf.ReadInt64
+  @DAT+0x000668 Protobuf.ReadFloat
+  @DAT+0x00067C Protobuf.ReadBool
+  @DAT+0x000690 Protobuf.ReadString
+  @DAT+0x0006A4 Protobuf.ReadColor
+  @DAT+0x0006B8 Protobuf.ReadAngle
+  @DAT+0x0006CC Protobuf.ReadVector
+  @DAT+0x0006E0 Protobuf.ReadVector2D
+  @DAT+0x0006F8 Protobuf.GetRepeatedFieldCount
+  @DAT+0x000718 Protobuf.SetInt
+  @DAT+0x000728 Protobuf.SetInt64
+  @DAT+0x00073C Protobuf.SetFloat
+  @DAT+0x000750 Protobuf.SetBool
+  @DAT+0x000764 Protobuf.SetString
+  @DAT+0x000778 Protobuf.SetColor
+  @DAT+0x00078C Protobuf.SetAngle
+  @DAT+0x0007A0 Protobuf.SetVector
+  @DAT+0x0007B4 Protobuf.SetVector2D
+  @DAT+0x0007CC Protobuf.AddInt
+  @DAT+0x0007DC Protobuf.AddInt64
+  @DAT+0x0007F0 Protobuf.AddFloat
+  @DAT+0x000804 Protobuf.AddBool
+  @DAT+0x000818 Protobuf.AddString
+  @DAT+0x00082C Protobuf.AddColor
+  @DAT+0x000840 Protobuf.AddAngle
+  @DAT+0x000854 Protobuf.AddVector
+  @DAT+0x000868 Protobuf.AddVector2D
+  @DAT+0x000880 Protobuf.RemoveRepeatedFieldValue
+  @DAT+0x0008A4 Protobuf.ReadMessage
+  @DAT+0x0008BC Protobuf.ReadRepeatedMessage
+  @DAT+0x0008DC Protobuf.AddMessage
+  @DAT+0x0008F4 m_iClassname
+  @DAT+0x000908 BeamPoints
+  @DAT+0x000914 m_vecStartPoint
+  @DAT+0x000924 m_vecEndPoint
+  @DAT+0x000934 m_nModelIndex
+  @DAT+0x000944 m_nHaloIndex
+  @DAT+0x000954 m_nStartFrame
+  @DAT+0x000964 m_nFrameRate
+  @DAT+0x000974 m_fLife
+  @DAT+0x00097C m_fWidth
+  @DAT+0x000988 m_fEndWidth
+  @DAT+0x000994 m_fAmplitude
+  @DAT+0x0009B4 m_nSpeed
+  @DAT+0x0009C0 m_nFadeLength
+  @DAT+0x0009D0 SDKTools
+  @DAT+0x0009DC sdktools.ext
+  @DAT+0x0009FC SDKHooks
+  @DAT+0x000A08 sdkhooks.ext
+  @DAT+0x000A40 smoker
+  @DAT+0x000A60 boomer
+  @DAT+0x000A80 hunter
+  @DAT+0x000AA0 witch
+  @DAT+0x000AC0 tank
+  @DAT+0x000AE0 error_bad_L4D1ZombieClassType
+  @DAT+0x000B24 smoker
+  @DAT+0x000B44 boomer
+  @DAT+0x000B64 hunter
+  @DAT+0x000B84 spitter
+  @DAT+0x000BA4 jockey
+  @DAT+0x000BC4 charger
+  @DAT+0x000BE4 witch
+  @DAT+0x000C04 tank
+  @DAT+0x000C24 error_bad_L4D2ZombieClassType
+  @DAT+0x000C60 m_iPing
+  @DAT+0x000C68 m_iScore
+  @DAT+0x000C74 m_iTankTickets
+  @DAT+0x000C84 m_iDeaths
+  @DAT+0x000C90 m_maxHealth
+  @DAT+0x000C9C m_wantsToPlay
+  @DAT+0x000CAC m_tankTickets
+  @DAT+0x000CBC terror_player_manager
+  @DAT+0x000CD4 m_isFinale
+  @DAT+0x000DC4 weapon_none
+  @DAT+0x000DD0 weapon_pistol
+  @DAT+0x000DE0 weapon_smg
+  @DAT+0x000DEC weapon_pumpshotgun
+  @DAT+0x000E00 weapon_autoshotgun
+  @DAT+0x000E14 weapon_rifle
+  @DAT+0x000E24 weapon_hunting_rifle
+  @DAT+0x000E3C weapon_smg_silenced
+  @DAT+0x000E50 weapon_shotgun_chrome
+  @DAT+0x000E68 weapon_rifle_desert
+  @DAT+0x000E7C weapon_sniper_military
+  @DAT+0x000E94 weapon_shotgun_spas
+  @DAT+0x000EA8 weapon_first_aid_kit
+  @DAT+0x000EC0 weapon_molotov
+  @DAT+0x000ED0 weapon_pipe_bomb
+  @DAT+0x000EE4 weapon_pain_pills
+  @DAT+0x000EF8 weapon_gascan
+  @DAT+0x000F08 weapon_propanetank
+  @DAT+0x000F1C weapon_oxygentank
+  @DAT+0x000F30 weapon_melee
+  @DAT+0x000F40 weapon_chainsaw
+  @DAT+0x000F50 weapon_grenade_launcher
+  @DAT+0x000F68 weapon_ammo_pack
+  @DAT+0x000F7C weapon_adrenaline
+  @DAT+0x000F90 weapon_defibrillator
+  @DAT+0x000FA8 weapon_vomitjar
+  @DAT+0x000FB8 weapon_rifle_ak47
+  @DAT+0x000FCC weapon_gnome
+  @DAT+0x000FDC weapon_cola_bottles
+  @DAT+0x000FF0 weapon_fireworkcrate
+  @DAT+0x001008 weapon_upgradepack_incendiary
+  @DAT+0x001028 weapon_upgradepack_explosive
+  @DAT+0x001048 weapon_pistol_magnum
+  @DAT+0x001060 weapon_smg_mp5
+  @DAT+0x001070 weapon_rifle_sg552
+  @DAT+0x001084 weapon_sniper_awp
+  @DAT+0x001098 weapon_sniper_scout
+  @DAT+0x0010AC weapon_rifle_m60
+  @DAT+0x0010C0 weapon_tank_claw
+  @DAT+0x0010D4 weapon_hunter_claw
+  @DAT+0x0010E8 weapon_charger_claw
+  @DAT+0x0010FC weapon_boomer_claw
+  @DAT+0x001110 weapon_smoker_claw
+  @DAT+0x001124 weapon_spitter_claw
+  @DAT+0x001138 weapon_jockey_claw
+  @DAT+0x00114C weapon_machinegun
+  @DAT+0x001160 vomit
+  @DAT+0x001168 splat
+  @DAT+0x001170 pounce
+  @DAT+0x001178 lounge
+  @DAT+0x001180 pull
+  @DAT+0x001188 choke
+  @DAT+0x001190 rock
+  @DAT+0x001198 physics
+  @DAT+0x0011A0 weapon_ammo
+  @DAT+0x0011AC upgrade_item
+  @DAT+0x0012A8 /w_models/weapons/w_pistol_b.mdl
+  @DAT+0x0012CC /w_models/weapons/w_smg_uzi.mdl
+  @DAT+0x0012EC /w_models/weapons/w_shotgun.mdl
+  @DAT+0x00130C /w_models/weapons/w_autoshot_m4super.mdl
+  @DAT+0x001338 /w_models/weapons/w_rifle_m16a2.mdl
+  @DAT+0x00135C /w_models/weapons/w_sniper_mini14.mdl
+  @DAT+0x001384 /w_models/weapons/w_smg_a.mdl
+  @DAT+0x0013A4 /w_models/weapons/w_pumpshotgun_a.mdl
+  @DAT+0x0013CC /w_models/weapons/w_desert_rifle.mdl
+  @DAT+0x0013F4 /w_models/weapons/w_sniper_military.mdl
+  @DAT+0x00141C /w_models/weapons/w_shotgun_spas.mdl
+  @DAT+0x001444 /w_models/weapons/w_eq_medkit.mdl
+  @DAT+0x001468 /w_models/weapons/w_eq_molotov.mdl
+  @DAT+0x00148C /w_models/weapons/w_eq_pipebomb.mdl
+  @DAT+0x0014B0 /w_models/weapons/w_eq_painpills.mdl
+  @DAT+0x0014D8 /props_junk/gascan001a.mdl
+  @DAT+0x0014F4 /props_junk/propanecanister001.mdl
+  @DAT+0x001518 /props_equipment/oxygentank01.mdl
+  @DAT+0x001540 /weapons/melee/w_chainsaw.mdl
+  @DAT+0x001560 /w_models/weapons/w_grenade_launcher.mdl
+  @DAT+0x001590 /w_models/weapons/w_eq_adrenaline.mdl
+  @DAT+0x0015B8 /w_models/weapons/w_eq_defibrillator.mdl
+  @DAT+0x0015E4 /w_models/weapons/w_eq_bile_flask.mdl
+  @DAT+0x00160C /w_models/weapons/w_rifle_ak47.mdl
+  @DAT+0x001630 /props_junk/gnome.mdl
+  @DAT+0x001648 /w_models/weapons/w_cola.mdl
+  @DAT+0x001668 /props_junk/explosive_box001.mdl
+  @DAT+0x00168C /w_models/weapons/w_eq_incendiary_ammopack.mdl
+  @DAT+0x0016BC /w_models/weapons/w_eq_explosive_ammopack.mdl
+  @DAT+0x0016EC /w_models/weapons/w_desert_eagle.mdl
+  @DAT+0x001714 /w_models/weapons/w_smg_mp5.mdl
+  @DAT+0x001734 /w_models/weapons/w_rifle_sg552.mdl
+  @DAT+0x001758 /w_models/weapons/w_sniper_awp.mdl
+  @DAT+0x00177C /w_models/weapons/w_sniper_scout.mdl
+  @DAT+0x0017A4 /w_models/weapons/w_m60.mdl
+  @DAT+0x001814 left4dhooks
+  @DAT+0x001820 left4dhooks.smx
+  @DAT+0x001880 pistol
+  @DAT+0x0018A0 rifle
+  @DAT+0x0018B0 shotgun
+  @DAT+0x0018C0 sniperrifle
+  @DAT+0x0018D0 machinegun
+  @DAT+0x0018F0 grenade
+  @DAT+0x001900 healing
+  @DAT+0x001910 reviving
+  @DAT+0x001920 melee
+  @DAT+0x001930 chainsaw
+  @DAT+0x001940 grenadelauncher
+  @DAT+0x001950 carriedprop
+  @DAT+0x001960 claw
+  @DAT+0x001970 upgradepack
+  @DAT+0x001990 dhooks
+  @DAT+0x001998 dhooks.ext
+  @DAT+0x0019B4 l4d_path_to_goal
+  @DAT+0x0019C8 l4d_path_to_goal.smx
+  @DAT+0x008E9C m_iName
+  @DAT+0x008EA4 zm_client
+  @DAT+0x008EC8 m_iObserverMode
+  @DAT+0x008ED8 m_hObserverTarget
+  @DAT+0x008EEC m_vecOrigin
+  @DAT+0x008EF8 m_nWaterLevel
+  @DAT+0x0090F0 func_simpleladder
+  @DAT+0x009104 m_iTeamNum
+  @DAT+0x009110 m_vecMaxs
+  @DAT+0x00911C m_vecMins
+  @DAT+0x009128 m_vecMaxs
+  @DAT+0x009134 m_vecMins
+  @DAT+0x00920C m_vecMaxs
+  @DAT+0x009218 m_vecMins
+  @DAT+0x00936C func_brush
+  @DAT+0x009378 func_elevator
+  @DAT+0x009480 func_simpleladder
+  @DAT+0x009494 m_iTeamNum
+  @DAT+0x0094CC func_simpleladder
+  @DAT+0x0094E0 m_iTeamNum
+  @DAT+0x009504 m_vecMaxs
+  @DAT+0x009510 m_vecMins
+  @DAT+0x00954C m_vecOrigin
+  @DAT+0x009558 m_movementStartZ
+  @DAT+0x00956C m_destinationFloorPosition
+  @DAT+0x009598 func_elevator
+  @DAT+0x0095A8 l4d_path_to_goal
+  @DAT+0x0095BC l4d_path_to_goal
+  @DAT+0x0095D0 Missing gamedata file: %s.txt
+  @DAT+0x0095F0 TerrorNavMesh::RecomputeFlowDistances
+  @DAT+0x009618 RecomputeFlowDistances PrepSDKCall_SetFromConf failed
+  @DAT+0x009650 RecomputeFlowDistances SDKCall setup failed
+  @DAT+0x00967C RecomputeFlowDistances DHookCreateDetour failed
+  @DAT+0x0096AC TerrorNavMesh::RecomputeFlowDistances
+  @DAT+0x0096D4 RecomputeFlowDistances failed
+  @DAT+0x0096F4 [L4D1/L4D2] Path To Goal
+  @DAT+0x009710 gvazdas, zyiks
+  @DAT+0x009720 Automatic path to goal indicator for Survivor team.
+  @DAT+0x009754 1.64-OM 2026-12-11
+  @DAT+0x009768 https://forums.alliedmods.net/showthread.php?t=352685, https://codeberg.org/gvazdas/l4d2_zombie_master
+  @DAT+0x0097E4 sourcemod
+  @DAT+0x0097F0 l4d_path_to_goal
+  @DAT+0x009804 l4d_path_to_goal.phrases
+  @DAT+0x009820 Point where to go to progress in the map.
+  @DAT+0x00984C path_to_goal
+  @DAT+0x00985C Point where to go to progress in the map.
+  @DAT+0x009888 pathtogoal
+  @DAT+0x009894 Point where to go to progress in the map.
+  @DAT+0x0098C0 wheretogo
+  @DAT+0x0098CC Point where to go to progress in the map.
+  @DAT+0x0098F8 imlost
+  @DAT+0x009900 Point where to go to progress in the map.
+  @DAT+0x00992C guide
+  @DAT+0x009934 Point where to go to progress in the map.
+  @DAT+0x009968 Recalculate guide points.
+  @DAT+0x009984 l4d_path_to_goal_recalculate
+  @DAT+0x0099A4 Print g_GuideCells.
+  @DAT+0x0099B8 l4d_path_to_goal_print
+  @DAT+0x0099D0 Send in rescue vehicle.
+  @DAT+0x0099E8 l4d_path_to_goal_rescue
+  @DAT+0x009A00 Check if origin is near ground.
+  @DAT+0x009A20 l4d_path_to_goal_ground
+  @DAT+0x009A38 Force TerrorNavMesh::RecomputeFlowDistances to fire.
+  @DAT+0x009A70 l4d_path_to_goal_recomputeflow
+  @DAT+0x009A90 0=OFF, 1=ON.
+  @DAT+0x009AA4 l4d_path_to_goal_enable
+  @DAT+0x009ABC Max beams per request. Increasing this can potentially cause crashes for clients.
+  @DAT+0x009B14 l4d_path_to_goal_max
+  @DAT+0x009B2C Allow survivors to request.
+  @DAT+0x009B4C l4d_path_to_goal_survivor
+  @DAT+0x009B68 Allow infected to request.
+  @DAT+0x009B88 l4d_path_to_goal_infected
+  @DAT+0x009BA4 Allow observers/spectators to request.
+  @DAT+0x009BD0 l4d_path_to_goal_spec
+  @DAT+0x009BE8 Allow request based on alive state: 0=all,1=alive only,2=dead only.
+  @DAT+0x009C30 l4d_path_to_goal_alive
+  @DAT+0x009C48 Max CPU budget (ms per frame) for escape route calculation. Larger budget makes requests available faster at the expense of server lag. 0 for infinite budget.
+  @DAT+0x009CEC l4d_path_to_goal_budget
+  @DAT+0x009D04 Max CPU budget (ms) for detour beams. 0 for infinite budget.
+  @DAT+0x009D44 10.0
+  @DAT+0x009D4C l4d_path_to_goal_detour_budget
+  @DAT+0x009D6C On Finale maps, connect to rescue vehicle... 0: ALWAYS, 1: FINALE STARTED, 2: RESCUE ARRIVED, 3: NEVER
+  @DAT+0x009DD8 l4d_path_to_goal_finale
+  @DAT+0x009DF0 Automatically draw beams to rescue vehicle for all clients. l4d_path_to_goal_finale must be less than 3.
+  @DAT+0x009E60 l4d_path_to_goal_finale_auto
+  @DAT+0x009E80 Cooldown in seconds between ptg calls. 0 to disable. Zombie Master ignores these.
+  @DAT+0x009ED8 l4d_path_to_goal_cooldown
+  @DAT+0x009EF4 Delay in seconds between each beam of the same request (batch loading). 0 = all beams in the same frame (can overflow the reliable stream on map change).
+  @DAT+0x009F90 0.03
+  @DAT+0x009F98 l4d_path_to_goal_batch
+  @DAT+0x009FB0 mp_gamemode
+  @DAT+0x009FBC round_start_post_nav
+  @DAT+0x009FD4 player_spawn
+  @DAT+0x009FE4 nav_blocked
+  @DAT+0x009FF0 nav_generate
+  @DAT+0x00A000 finale_start
+  @DAT+0x00A010 finale_radio_start
+  @DAT+0x00A024 finale_vehicle_ready
+  @DAT+0x00A03C gauntlet_finale_start
+  @DAT+0x00A054 finale_vehicle_incoming
+  @DAT+0x00A06C trigger_finale
+  @DAT+0x00A07C Plugin only supports L4D1 and L4D2.
+  @DAT+0x00A0A0 L4D_NavArea_GetZ
+  @DAT+0x00A0B4 L4D_NavArea_GetElevator
+  @DAT+0x00A0CC L4D_NavArea_IsBlocked
+  @DAT+0x00A0E4 L4D_NavArea_GetCorner
+  @DAT+0x00A0FC L4D_NavArea_GetLadder
+  @DAT+0x00A114 L4D_Path_To_Goal
+  @DAT+0x00A128 L4D_NavArea_GetElevator
+  @DAT+0x00A140 L4D_NavArea_IsBlocked
+  @DAT+0x00A158 Please update l4dhooks for better performance.
+  @DAT+0x00A188 zm_enable
+  @DAT+0x00A194 area
+  @DAT+0x00A1AC               
+  @DAT+0x00A1E0 ptg_down
+  @DAT+0x00A1EC ptg_look
+  @DAT+0x00A1F8 [PTG|%.0f|%.0f] %t%t
+  @DAT+0x00A210 ptg_down
+  @DAT+0x00A21C ptg_look
+  @DAT+0x00A228 [PTG] %t%t
+  @DAT+0x00A434 ptg_ahead
+  @DAT+0x00A444 ptg_behind
+  @DAT+0x00A454 ptg_down
+  @DAT+0x00A464 ptg_up
+  @DAT+0x00A474 ptg_look
+  @DAT+0x00A480 [PTG|%.0f|%.0f] %t%s %s
+  @DAT+0x00A498 ptg_look
+  @DAT+0x00A4A4 [PTG] %t%s %s
+  @DAT+0x00A4B4 ptg_wait
+  @DAT+0x00A4C0 [PTG] %t
+  @DAT+0x00A4CC small
+  @DAT+0x00A4D4 shake
+  @DAT+0x00A4DC ptg_busy
+  @DAT+0x00A4E8 [PTG] %t
+  @DAT+0x00A508 index navArea flow pos
+  @DAT+0x00A520 %d %d %.1f (%.1f %1.f %.1f)
+  @DAT+0x00A548 m_vecOrigin
+  @DAT+0x00A554 Ground %d
+  @DAT+0x00A580 sprites/laserbeam.vmt
+  @DAT+0x00A598 sprites/white.vmt
+  @DAT+0x00A5AC sprites/bloodspray.vmt
+  @DAT+0x00A5C8 userid
+
+PUBLICS -> RELIABLE NETWORK NATIVES REACHABLE (static call graph; = call sites, not messages per second):
+  (none)
+
