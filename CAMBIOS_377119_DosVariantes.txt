@@ -1,0 +1,156 @@
+===========================================================================
+ SUITE 3.77.119 — SONIC v6.45: "LAS DOS VARIANTES DEL ESPECIAL AÉREO"
+ sonic.inc v6.44-OM -> v6.45-OM | Manager 3.77.118 -> 3.77.119
+===========================================================================
+
+NOTA DE BASE (importante)
+-------------------------
+El repo quedó en 3.77.117 (sonic v6.43). La v6.44/3.77.118 — el ataque
+múltiple aéreo de la sesión anterior — NUNCA llegó al repo (la sesión
+se cortó antes de tu commit). Esta entrega la RECONSTRUYÓ completa
+(recuperada de los archivos del chat compartido y verificada: compilada
+con tu spcomp64 1.12.0.7253 da code size 2.088.940 B = EXACTO al
+reporte original) y viene INCLUIDA en el paquete. El diff contra tu
+HEAD cubre v6.43 -> v6.45 de una sola vez.
+
+EL PEDIDO (aclaración del owner sobre la v6.44)
+-----------------------------------------------
+"El spin slash y el coso de los multi ataques son 2 ataques
+diferentes que pueden ejecutarse de manera al azar con un 50% de
+posibilidad. Es decir, que ambos no comparten secuencia — son 2
+variantes diferentes del mismo ataque."
+
+Traducción de diseño: en la v6.44 el "spin slash" era el golpe DENTRO
+de la secuencia del multi ataque (una sola cadena compartida). Ahora
+son 2 SECUENCIAS SEPARADAS del mismo especial aéreo: al abrirlo, la
+MONEDA decide cuál de las dos se ejecuta — nunca se mezclan.
+
+LAS DOS VARIANTES
+-----------------
+Ambas abren IGUAL: el impacto del homing (C) contra un especial/witch
+EN EL AIRE reemplaza el impacto normal (golpe 1 = daño + OM_Stun: el
+objetivo queda ESTATUA SUSPENDIDA — el juggling del v6.4). Y ambas
+terminan igual: la regla del FINISH tras CADA golpe (≤10% del máximo
+o letal -> el ritual completo del 3er toque del spindash: daño final
++ drill + pegado a la cara + FinalThrow con ragdoll y explosión) y,
+sin finish, la salida clásica (rebote -500/+450 + ventana de cadena
+C-C-C). Lo que NO comparten es TODO lo del medio:
+
+  [A] MULTI ATAQUE — el ZIGZAG (tu dibujo 1, intacto de la v6.44):
+      golpe 1 -> rebote hacia atrás ("golpea, retrocede") -> embestida
+      auto-guiada a la estatua -> slash -> rebote en OTRA dirección
+      (+40°, -80°, +120°... el abanico) -> embestida -> ... hasta
+      sonicom_homchain_hits (default 4). GOLPEA POR DISTANCIA: cada
+      slash nace cuando la embestida LLEGA al objetivo.
+
+  [B] SPIN SLASH — el VÓRTICE (tus dibujos 2/3, el spin slash de
+      Frontiers): SIN rebotes — Sonic engancha directo y ORBITA a la
+      estatua suspendida girando en círculo alrededor suyo ("no da
+      giros alrededor, sino giros golpeándolo"). La posición se
+      IMPRIME por tick (la misma receta del pegado del final: la
+      física no participa — un muro NO puede comerse la órbita),
+      a la altura de la cara, avanzando 60° por slash: 6 slashes x
+      60° = la VUELTA COMPLETA alrededor de la estatua. GOLPEA POR
+      TIEMPO: cada 0.15s, y cada slash nace desde OTRO costado del
+      círculo. Las estelas de la bola dibujan el REMOLINO AZUL de tu
+      captura de Frontiers en vivo.
+
+LA TIRADA: al abrir el especial, GetURandomFloat() contra
+sonicom_homspin_chance (default 0.5 = el 50% que pediste). Palanca
+total: 1.0 = siempre spin slash, 0.0 = siempre el zigzag.
+
+DETALLES DE DISEÑO
+------------------
+- La bola sigue VIVA en ambas variantes: invulnerable, con sus
+  estelas — el zigzag dibuja el abanico, la órbita dibuja el vórtice.
+- El daño de cada slash del vórtice = la misma tabla de la cadena
+  (hereda sonicom_homchain_dmg -> sonicom_spin_damage; tank su cifra
+  141.75, witch x2) salvo que quieras cifras propias:
+  sonicom_homspin_dmg.
+- El vórtice dura ~1s (6 slashes rápidos a 0.15s — "hará varios
+  giros golpeando al oponente"); el zigzag sigue durando ~2-3s con
+  sus rebotes. Ritmos distintos a propósito.
+- El FINISH respeta la misma regla en ambas: por eso el finisher
+  puede cortar el vórtice en cualquier slash si la vida cae.
+- Salidas limpias idénticas a la v6.44: víctima muerta/inválida =
+  cierre limpio (en pleno pegado, el ritual sale igual que en el
+  roll); incap/agarre/muerte/cancel = CancelHoming limpia la cadena;
+  ronda nueva = ResetSlot. La víctima conserva su stun en todos los
+  exits.
+- Tank: el finisher de ambas variantes SÍ puede rematarlo (el homing
+  normal lo deja a 1 HP a propósito — esta es la habilidad del golpe
+  de gracia). Comunes: NI marcan ni abren especial (como siempre).
+
+CONVARS NUEVOS (5)
+------------------
+  sonicom_homspin_chance   0.5   probabilidad de la variante SPIN
+                                 SLASH [0.5 = el 50/50 pedido;
+                                 1.0 = siempre spin; 0.0 = siempre
+                                 zigzag]
+  sonicom_homspin_hits     6     spin slashes del vórtice [0 = solo
+                                 golpe 1 + salida]
+  sonicom_homspin_turn     60    grados de órbita por slash (6x60 =
+                                 la vuelta completa)
+  sonicom_homspin_radius   70    radio (u) de la órbita
+  sonicom_homspin_dmg      0     daño por slash del vórtice [0 =
+                                 hereda sonicom_homchain_dmg (y ese
+                                 0 = sonicom_spin_damage)]
+
+CERO cambios en: el zigzag v6.44 (secuencia y los 9 convars
+sonicom_homchain* / sonicom_homfinish_hp intactos) / spindash de
+suelo / dropdash / peel out / homing normal (sin objetivo aéreo
+pesado: impacto de siempre) / ritual final original de la bola /
+comunes / rebote en arco de los golpes 1-2 (v6.43) / witch / tank.
+
+COMPILACIÓN
+-----------
+spcomp64 1.12.0.7253 linux (el mismo de la v6.44), -i árbol del
+owner: 0 errores, 1 warning pre-existente (halflife.inc CreateDialog
+— el MISMO compilando la baseline 3.77.117 limpia). Code 2.088.940 ->
+2.094.260 (+5.320 por el sistema de variantes). smx 733.221 B,
+sha256 25db58f4a6995f060cff66ed7f9d0079fbb9132831ab2ae5592eb9eefbf3994e.
+Forense del binario (payload zlib @482): 10/10 marcadores nuevos
+(v6.45-OM, 3.77.119, los 5 convars sonicom_homspin_*, los 2 textos
+de juego, Sonic_HomSpinStrike) + 13/13 regresiones (toda la v6.44
+intacta: sonicom_homchain x11, el FINISH, el rebote del spindash,
+el HOMING RE-DIRIGIDO) + llaves 685/685 y 334/334.
+
+INSTALACIÓN
+-----------
+Reemplaza 3 archivos:
+  1. plugins/Sonic_ability_manager.smx   (el de este paquete)
+  2. scripting/Sonic_ability_manager.sp  (3.77.119)
+  3. scripting/include/sonic.inc          (v6.45-OM)
+(O el camino de código: aplica diffs/sonic.inc_v6.44.diff +
+diffs/sonic.inc_v6.45.diff + los 2 del manager contra tu árbol
+3.77.117 y compila).
+sm plugins reload Sonic_ability_manager
+Verifica: sm_sjsver -> "Manager 3.77.119: LAS DOS VARIANTES DEL
+ESPECIAL AÉREO...".
+
+PLAN DE PRUEBA (6 puntos)
+-------------------------
+1. sm_sjsver dice 3.77.119 con "LAS DOS VARIANTES".
+2. Lanza un smoker/jockey al aire (o salta con un SI) y dale con el
+   C (homing): el especial abre SIEMPRE — mitad de las veces sale
+   "[**] ATAQUE MULTIPLE AEREO!" (zigzag con rebotes en abanico) y
+   mitad "[**] SPIN SLASH AEREO!" (Sonic gira alrededor de la
+   estatua slashing sin separarse de ella). Repite ~10 veces: la
+   mezcla debe ser ~50/50.
+3. En el vórtice: las estelas de la bola dibujan el círculo azul
+   alrededor de la estatua y los golpes caen cada 0.15s desde
+   costados distintos (6 en total con los defaults).
+4. Baja la vida del objetivo y repite: al caer bajo el 10% (o si el
+   golpe lo mata), cualquiera de las 2 variantes dispara el FINISH
+   (drill + pegado a la cara + lanzamiento con ragdoll falso).
+5. sonicom_homspin_chance 1.0 -> siempre sale el vórtice; 0.0 ->
+   siempre el zigzag (rollback a la v6.44 exacto). Devuélvelo a 0.5.
+6. Palancas de sabor: sonicom_homspin_hits/turn/radius cambian el
+   vórtice en vivo (más slashes, giro más abierto, órbita más ancha).
+
+ROLLBACK
+--------
+- Solo la tirada: sonicom_homspin_chance 0.0 (todo vuelve a ser el
+  zigzag de la v6.44).
+- Todo el especial aéreo: sonicom_homchain 0 (como en la v6.44).
+- Todo el plugin: el smx 3.77.117 del repo.
