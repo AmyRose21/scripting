@@ -19,7 +19,7 @@
 #undef _NATIVE_ONLY
 #include <l4d_path_to_goal>
 
-#define PLUGIN_VERSION 			"1.62 2026-10-09"
+#define PLUGIN_VERSION 			"1.63-OM 2026-12-11"
 
 public Plugin myinfo =
 {
@@ -90,6 +90,14 @@ public void OnPluginStart()
 
     g_hCvarCooldown = CreateConVar("l4d_path_to_goal_cooldown", "2.0",
     "Cooldown in seconds between ptg calls. 0 to disable. Zombie Master ignores these.",FCVAR_NOTIFY, true, 0.0, true, 10000.0);
+
+    // v1.63-OM LOTES: delay en segundos entre cada haz de la MISMA peticion.
+    // 0.03 (default) = los 32 haces de la ruta se reparten en ~1s. Fix del
+    // "send reliable stream overflow" en el cambio de mapa (el cliente en la
+    // ventana de carga no drena el canal fiable y la rafaga de 30+ TEs en el
+    // mismo frame lo desborda). 0 = original (todo en el mismo frame).
+    g_hCvarBatch = CreateConVar("l4d_path_to_goal_batch", "0.03",
+    "Delay in seconds between each beam of the same request (batch loading). 0 = all beams in the same frame (can overflow the reliable stream on map change).",FCVAR_NOTIFY, true, 0.0, true, 0.5);
 
   	g_hCvarMPGameMode = FindConVar("mp_gamemode");
   	g_hCvarMPGameMode.AddChangeHook(ConVarGameMode);

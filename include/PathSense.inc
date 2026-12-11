@@ -1,6 +1,29 @@
 // ==================================================================
-//  PathSense.inc v1.0 — «SENTIDO DE LA RUTA»: PASIVA PERMANENTE
-//  del trazador de escape l4d_path_to_goal (gvazdas/zyiks v1.62).
+//  PathSense.inc v1.2 — «SENTIDO DE LA RUTA»: PASIVA PERMANENTE
+//  del trazador de escape l4d_path_to_goal (gvazdas/zyiks v1.63-OM).
+// ==================================================================
+//  [v1.2 — LOTES: FIX DEL SEND RELIABLE STREAM OVERFLOW DEL 2º MAPA]
+//  Reporte del owner: la 1ª carga de campaña va perfecta, pero al
+//  pasar de capítulo el listen server escupe «127.0.0.1:27015:send
+//  reliable stream overflow» en ráfaga. Causa: en el cambio de mapa
+//  el cliente sigue CONECTADO en la ventana de carga (no se
+//  desconecta) y su canal fiable no drena; el OnMapReset dejaba
+//  todos los relojes a 0 y el primer tick del latido disparaba el
+//  trazo COMPLETO (30+ haces TE_SendToClient del PTG en el MISMO
+//  frame — su delay escalonado solo existía con la custom key 'd')
+//  justo cuando el cliente no puede tragárselo, encima junto a los
+//  re-binds/HUD/señales del arranque del manager. FIX EN TRES
+//  PIEZAS (cero cambios de gameplay — solo el CUÁNDO se envía):
+//   1) pathsense_map_grace (12s): nada se traza hasta que el mapa
+//      está asentado y el canal drena.
+//   2) Escalonado por slot (0.75s entre jugadores): el primer trazo
+//      de cada pasiva llega EN LOTES, no en ráfaga; y el desfase
+//      permanente por slot (+0.4s) evita que los REFRESCOS de
+//      varios pasivas coincidan en el mismo tick para siempre.
+//   3) En el PTG (l4d_path_to_goal v1.63-OM): l4d_path_to_goal_batch
+//      0.03 — los 32 haces de una misma petición se reparten en ~1s
+//      en vez de salir en el mismo frame (para TODOS los usos del
+//      trazador, manual !ptg incluido).
 // ==================================================================
 //  [QUÉ ES] PUNTO DE CONTROL del Sonic Ability Manager para un
 //  plugin INDEPENDIENTE (la misma filosofía de amy_fall_fix.sp:
@@ -55,7 +78,7 @@
 #endif
 #define _pathsense_inc_included
 
-#define PATHSENSE_VERSION "v1.1"
+#define PATHSENSE_VERSION "v1.2"
 
 // ------------------------------------------------------------------
 //  v3.77.59: la nativa del PTG en modo «solo declaración». El guard
@@ -96,6 +119,7 @@ ConVar g_cvPSDuration;    // pathsense_duration
 ConVar g_cvPSJoin;        // pathsense_join
 ConVar g_cvPSRefreshMin;  // pathsense_refresh_min
 ConVar g_cvPSChat;        // pathsense_chat
+ConVar g_cvPSGrace;       // pathsense_map_grace (v1.2: gracia del cambio de mapa)
 
 // Handle del cvar de enfriamiento del PTG (perezoso: puede no
 // existir aún cuando este plugin arranca antes que el PTG).
@@ -133,6 +157,18 @@ void PathSense_Init()
 
     g_cvPSRefreshMin = CreateConVar("pathsense_refresh_min", "1.5",
         "Suelo de seguridad entre trazos por jugador (segundos). El intervalo real = max(duración/2, enfriamiento del PTG, esto).", FCVAR_NOTIFY, true, 0.5, true, 30.0);
+
+    // v1.2 LOTES — FIX DEL "SEND RELIABLE STREAM OVERFLOW" EN EL 2º MAPA:
+    // en el cambio de capítulo el cliente local sigue CONECTADO en la
+    // ventana de carga (no se desconecta) y su canal fiable no drena; el
+    // primer tick del latido disparaba el trazo COMPLETO (30+ haces TE del
+    // PTG) a un cliente que no puede tragárselo, encima junto a los
+    // re-binds/HUD/señales del arranque del manager — el buffer fiable
+    // rebosaba (22+ overflows). La gracia espera a que el mapa esté
+    // asentado y el canal vuelva a drenar; el escalonado por slot (abajo)
+    // reparte los primeros trazos de VARIOS jugadores en lotes.
+    g_cvPSGrace = CreateConVar("pathsense_map_grace", "12.0",
+        "Gracia en segundos tras el inicio del mapa antes del PRIMER trazo de la pasiva (cambio de capítulo: el cliente en la ventana de carga no drena su canal fiable y la ráfaga de haces lo desborda; cada jugador sale escalonado 0.75s tras el anterior). 0 = sin gracia (comportamiento v1.1).", FCVAR_NOTIFY, true, 0.0, true, 60.0);
 
     g_cvPSChat = CreateConVar("pathsense_chat", "1",
         "0=OFF, 1=ON. Avisar en el chat al jugador cuando la pasiva se activa o se desactiva para él.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
@@ -176,9 +212,22 @@ void PathSense_Init()
 // resetea SUS enfriamientos en su propio OnMapStart.
 void PathSense_OnMapStart()
 {
+    // v1.2 LOTES: el GameTime renace con el mapa. ANTES todos los sellos
+    // quedaban en 0.0 y el primer tick del latido disparaba el trazo
+    // COMPLETO (30+ haces TE) para TODOS los pasivas en el mismo
+    // segundo — en el cambio de capítulo eso cae sobre el cliente
+    // conectado en plena ventana de carga (canal fiable sin drenar) y
+    // es la causa del "send reliable stream overflow" del 2º mapa
+    // (la 1ª carga no falla porque a nadie se le dispara la pasiva
+    // hasta que el mapa ya está asentado). AHORA cada jugador espera
+    // la gracia del mapa + su turno escalonado (0.75s entre slots):
+    // el primer trazo del mapa llega EN LOTES, nunca en ráfaga.
+    float grace = (g_cvPSGrace != null) ? g_cvPSGrace.FloatValue : 12.0;
+    if (grace < 0.0) grace = 0.0;
+
     for (int i = 1; i <= MaxClients; i++)
     {
-        g_fPSNextDraw[i] = 0.0;
+        g_fPSNextDraw[i] = grace + float(i - 1) * 0.75;
         // g_bPSHad se conserva a propósito: el jugador que ya tenía
         // la pasiva no recibe otro anuncio por cambio de mapa.
     }
@@ -267,7 +316,11 @@ void PS_DrawNow(int client)
 
     L4D_Path_To_Goal(client, g_cvPSDuration.FloatValue, backward, g_cvPSJoin.BoolValue);
 
-    g_fPSNextDraw[client] = GetGameTime() + PS_RefreshInterval();
+    // v1.2 LOTES: desfase propio por slot — con varios pasivas en el
+    // server los refrescos NUNCA caen en el mismo tick (antes: al
+    // resetearse juntos en OnMapStart, todos daban la vuelta en
+    // fase y cada refresco seguía siendo una ráfaga de N trazos).
+    g_fPSNextDraw[client] = GetGameTime() + PS_RefreshInterval() + float((client - 1) % 8) * 0.4;
 }
 
 // Intervalo adaptado al enfriamiento REAL del PTG: tras un trazo
