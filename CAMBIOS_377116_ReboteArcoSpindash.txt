@@ -1,0 +1,137 @@
+===========================================================================
+ SUITE 3.77.116 — SONIC v6.42: "EL REBOTE EN ARCO DE LOS GOLPES 1-2"
+ sonic.inc v6.41-OM -> v6.42-OM | Manager 3.77.115 -> 3.77.116
+===========================================================================
+
+EL PEDIDO (del owner, con dibujo)
+---------------------------------
+"Cuando sonic impacte en un objetivo — un especial, witch o un
+infectado de peso — pueda hacer un rebote en arco hacia atras.
+Ve la imagen... despues de impactar este hace un rebote y
+retroceso hacia atras."
+
+Y la regla de aplicacion (aclaracion posterior del owner):
+"Lo del rebote que te mostre solo aplicara para los 2 hit los
+primeros 2; el 3 seguira igual, ese no cambia."
+
+Traduccion mecanica: golpes 1 y 2 de la tanda del spindash contra
+especiales/witch => Sonic rebota hacia atras EN ARCO (como el
+clasico al picar un enemigo con pinchos). Golpe 3 (el FINAL,
+maxhits) => SIN CAMBIO: su ritual completo (pegado a la cara +
+drill + ragdoll falso + FinalThrow con su rebote propio).
+
+QUE SE IMPLEMENTO (3 piezas, cero pausas, cero re-montajes)
+-----------------------------------------------------------
+[1] EL REBOTE (Sonic_OM_RollHit, rama especiales/witch):
+    Al golpear con el golpe 1 o el 2 (contador < 2 y NO final):
+      vel = direccion de la vista * -420 uu/s + 340 de lift (z)
+    TeleportEntity puro = vuelo BALISTICO: la gravedad dibuja el
+    arco del dibujo. La bola NO se corta: Sonic sigue EN bola
+    (invulnerable, loop sonando, trails vivos — la bola va
+    parentada y el arco dibuja la estela azul en el aire).
+    El filtro global de 0.5s entre golpes ya ponia el ritmo de la
+    tanda; el arco le pone el teatro:
+      golpe -> rebote -> re-enganche -> golpe -> rebote -> FINAL.
+    Nota: la direccion del rebote es la VISTA (fDir del golpe, el
+    mismo vector que ya usaban el stun push de la witch y el
+    FinalThrow) = SIEMPRE se aleja de donde miras al pegar.
+
+[2] LA VENTANA BALISTICA (Sonic_OM_PreThink, bloque ROLL):
+    Mientras vuela el arco, el control forzado de la bola CALLA
+    (si forzara sus 600 uu/s al frente, mataria el rebote al
+    siguiente tick). Se cierra al ATERRIZAR (FL_ONGROUND tras
+    0.12s de vuelo minimo — para no cerrar en el mismo tick del
+    despegue) o al tope de seguridad de 0.90s (rebote desde un
+    ledge hacia el vacio: el control vuelve igual en el aire).
+    Al cerrarse, la bola retoma la marcha con el RUMBO DE LA
+    VISTA + su velocidad de siempre: en modo linea recta el rumbo
+    por velocidad apuntaria hacia ATRAS (acaba de llegar
+    rebotando) y la bola saldria disparada al reves — con el
+    snap de vista el re-enganche es instantaneo y mira a donde
+    TU miras. En modo slippery (default) es el comportamiento
+    natural de siempre.
+
+[3] REGLA DE LOS 2 GOLPES + LIMPIEZA TOTAL:
+    - La condicion (!finalHit && hits < 2) respeta CUALQUIER
+      maxhits del server: maxhits=3 (default) => rebotan el 1 y
+      el 2, el 3 es el final de siempre; maxhits=2 => rebotan
+      solo el 1 (el 2 ya es final); maxhits=1 => ninguno (la
+      tanda entera es final).
+    - COMUNES SIN CAMBIO: siguen reventando al roce, sin marcar
+      tanda y sin rebote (no son "de peso").
+    - La ventana se cierra en TODOS los exits de la bola
+      (Sonic_EndRoll / Sonic_OM_Cancel / Sonic_OM_ResetSlot):
+      si la duracion de la bola muere en pleno arco, Sonic cae
+      normal y un spindash NUEVO jamas hereda el silencio de
+      velocidad de un rebote muerto.
+
+QUE NO SE TOCO (regresion verificada en el binario)
+---------------------------------------------------
+- EL GOLPE FINAL: ritual completo intacto (pegado a la cara
+  sonicom_spin_locktime + drill + explosión + ragdoll falso +
+  FinalThrow -450/+500 + su ventana de re-afirmacion v6.12).
+- Dropdash aereo (v6.40), fix invisible (v6.41), combo
+  peel->spin, homing attack, barrido AoE de comunes, dano y stun
+  de la bola (121.5 / tank 141.75 / witch x2), anillos por golpe,
+  CD normal/final: TODO identico.
+- Los 3 convars nuevos son puros agregados — no pisan ningun
+  valor existente del Sonic_Suite.cfg del server.
+
+CONVARS NUEVOS (se auto-guardan en el Sonic_Suite.cfg)
+-------------------------------------------------------
+sonicom_spin_bounce         1   on/off del rebote (0 = off total)
+sonicom_spin_bounce_power   420 fuerza horizontal (uu/s) hacia atras
+sonicom_spin_bounce_lift    340 lift vertical del arco (uu/s)
+(Para referencia: el rebote del golpe FINAL usa -450/+500 fijos,
+un escalon arriba del rebote medio — jerarquia visual de fuerza.)
+
+PLAN DE PRUEBA (5 minutos en el server)
+---------------------------------------
+1. sm_sjsver => debe decir "Manager 3.77.116 ... v3.77.116:
+   REBOTE EN ARCO golpes 1-2 del spindash".
+2. Spindash (Z en suelo) contra un especial (p.ej. hunter bot):
+   golpe 1 => Sonic rebota hacia atras en arco, SIGUE EN BOLA,
+   aterriza y la bola retoma la marcha hacia donde miras.
+3. Re-engancha y pega el golpe 2 => mismo rebote. Re-engancha y
+   pega el 3 => EL RITUAL FINAL COMPLETO de siempre (pegado +
+   drill + ragdoll + lanzamiento) — el rebote medio NO aparece.
+4. Contra una witch: mismo comportamiento (rebota el 1 y el 2,
+   final ritual en el 3; la witch sigue saliendo empujada hacia
+   adelante con su stun de siempre).
+5. Rebote desde un borde hacia el vacio: la bola retoma el
+   control a los 0.90s aunque no aterrice (no se queda colgada).
+   Extra: sonicom_spin_bounce 0 => comportamiento exacto de la
+   3.77.115 (rollback instantaneo sin recompilar).
+
+COMPILACION Y FORENSE
+---------------------
+spcomp64 1.12.0.7265 (SM 1.12), 0 errores / 1 warning PRE-EXISTENTE
+(halflife.inc CreateDialog deprecated — viene del propio arbol,
+tambien sale compilando la 3.77.115 limpia; no es de este parche).
+Code 2.071.520 B (base 3.77.115: 2.068.968 B; +2.552 B netos).
+smx 724.523 B sha256 a0c274236a45a286fb90e69d223ce312902e801f191c65eec0e24888b4829d61
+Forense del payload: 8/8 marcadores nuevos (g_fSonicSpinBncUntil,
+g_cvSonicSpinBncOn, los 3 convars, 3.77.116 x4, banner, v6.42 x5)
++ 12/12 regresiones OK (Spindash/RollHit/FinalThrow/RollSweep,
+VisibilityHeal+BallRestore de la v6.41, RagPhysLaunch/SmashBreakables/
+RagPhysPin, ShowAvatar/HideAvatar, WitchStun). Balance de llaves
+632/632. diff contra la base git: SOLO difieren los 2 archivos de
+esta entrega (include/sonic.inc + Sonic_ability_manager.sp).
+
+INSTALACION
+-----------
+1. addons/sourcemod/plugins/Sonic_ability_manager.smx  (el .smx nuevo)
+2. addons/sourcemod/scripting/include/sonic.inc        (fuente v6.42)
+   (si conservas tu arbol de scripting para recompilar)
+3. sm plugins reload Sonic_ability_manager  (o cambia de mapa)
+4. sm_sjsver para confirmar la 3.77.116 en memoria.
+
+ARCHIVOS DEL PAQUETE
+--------------------
+Sonic_ability_manager.smx     binario compilado (SM 1.12)
+Sonic_ability_manager.sp      fuente del manager (3.77.116)
+include/sonic.inc             sonic.inc v6.42-OM
+diffs/sonic.inc_v6.42.diff    diff completo del include (158 lineas)
+diffs/manager_377116.diff     diff del manager (version + banner)
+worklog.md                    historial (Task 60)
+CAMBIOS_377116_ReboteArcoSpindash.txt   este informe
