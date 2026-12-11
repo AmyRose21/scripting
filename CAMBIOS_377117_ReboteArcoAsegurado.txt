@@ -1,0 +1,138 @@
+===========================================================================
+ SUITE 3.77.117 — SONIC v6.43: "EL REBOTE EN ARCO, ASEGURADO"
+ sonic.inc v6.42-OM -> v6.43-OM | Manager 3.77.116 -> 3.77.117
+===========================================================================
+
+EL PEDIDO (del owner, sobre la v6.42 recien instalada)
+-----------------------------------------------------
+"El contexto funciona y todo sin embargo... no todo el tiempo lo
+hace, osea no todo el tiempo sonic es levantado en arco sino que
+sigue recto, a pesar de que si impacto contra el enemigo."
+
+Traduccion: el golpe SI registra (dano/stun/sound/FX del toque)
+pero el arco a veces no sale — Sonic sigue de largo hacia adelante.
+
+LA AUTOPSIA (por que "a veces si y a veces no")
+-----------------------------------------------
+El rebote de la v6.42 nace con TeleportEntity DENTRO del callback
+del Touch (SDKHook_Touch) — o sea, en MITAD de la simulacion de
+movimiento del tick. A 600-1000 uu/s el casco de Sonic llega
+SOLAPADO A PROFUNDIDAD contra el casco del enemigo en el instante
+del toque (interpenetrados hasta 20-33u), y el resto del movimiento
+de ESE MISMO TICK se come el impulso del rebote:
+  - ClipVelocity contra el plano del casco enemigo (el move
+    hacia atras/al arriba choca contra el solape que aun no se
+    ha depenetrado) y
+  - la friccion de suelo con FL_ONGROUND todavia encendido.
+Como la v6.42 solo SILENCIABA el control de la bola durante la
+ventana (nada re-imprimia el vector), a los 0.12s Sonic seguia
+clavado en el suelo, la ventana cerraba por FL_ONGROUND y la bola
+re-enganchaba hacia ADELANTE: "sigue recto".
+Intermittente porque depende de la PROFUNDIDAD del solape en el
+instantante del toque: contacto de rozon -> el rebote sale limpio;
+contacto a fondo -> el impulso muere en el mismo tick.
+
+ES LITERALMENTE EL MISMO BUG que ya tuvo el rebote del golpe
+FINAL (informe 6: "a veces no hace el retroceso") — y la cura que
+funciono alla (v6.12) es la que falta aqui.
+
+QUE SE IMPLEMENTO (la receta v6.12, aplicada a los golpes 1-2)
+-------------------------------------------------------------
+[1] EL VECTOR GUARDADO (Sonic_OM_RollHit, bloque del rebote):
+    ademas del TeleportEntity del rebote, el vector queda guardado
+    en el nuevo global g_vSonicSpinBncDir[client][3] — el espejo
+    exacto de lo que hace el FinalThrow con g_vSonicBounceDir
+    desde la v6.12.
+
+[2] LA RE-AFIRMACION DEL DESPEGUE (Sonic_OM_PreThink, rama del
+    arco): mientras dure la zona de despegue (los primeros 0.12s
+    del vuelo, bt < BncMin — la MISMA duracion de la ventana
+    v6.12 del FinalThrow), CADA PreThink comprueba si la velocidad
+    horizontal sobrevivio: si cayo bajo la mitad del power
+    (umbral auto-escalado: ~210 con el default 420), RE-IMPRIME
+    el vector completo guardado. Hasta ~4 re-impresos a 30Hz: el
+    solape se depenetra unos uu por tick y el rebote acaba
+    saliendo limpio. Despegue sano (horizontal ~420): no se toca
+    NADA — la gravedad sigue dibujando el arco balistico de la
+    v6.42. Pasados los 0.12s la re-afirmacion se APAGA sola: en
+    pleno vuelo un muro de verdad puede comerse la horizontal y
+    el motor ya la recortara otra vez (doctrina v6.12 literal).
+
+[3] FIX ACOMPANANTE (camino COMBO peel->Z): ahora resetea
+    g_fSonicSpinLastHit al entrar a ROLL, como los otros dos
+    caminos ya hacian (windup->roll y dive->roll en PhaseThink).
+    Sin ese reset, el primer golpe de una tanda iniciada por
+    combo podia tragarse en silencio el filtro global de 0.5s
+    heredado de la tanda anterior (golpe fantasma: tocas y no
+    pasa nada).
+
+QUE NO SE TOCO (regresion verificada en el binario)
+---------------------------------------------------
+- EL RITUAL DEL GOLPE FINAL: intacto (pegado a la cara +
+  drill + ragdoll falso + FinalThrow -450/+500 + su ventana
+  v6.12 propia).
+- La mecanica v6.42 COMPLETA: ventana balistica, cierre por
+  aterrizaje/cap 0.90s, re-enganche con rumbo de la vista,
+  comunes sin cambio, convars sonicom_spin_bounce* intactos
+  (defaults 1 / 420 / 340 — rollback instantaneo con
+  sonicom_spin_spin_bounce 0 sigue valiendo).
+- Dropdash aereo, fix invisible, homing, barrido AoE de
+  comunes, dano/stun de la bola: TODO identico.
+
+CONVARS
+-------
+NINGUNO nuevo. Los de la v6.42 siguen mandando:
+  sonicom_spin_bounce         1    on/off del rebote
+  sonicom_spin_bounce_power   420  fuerza horizontal (uu/s)
+  sonicom_spin_bounce_lift    340  lift vertical del arco (uu/s)
+
+PLAN DE PRUEBA (2 minutos en el server)
+---------------------------------------
+1. sm_sjsver => debe decir "Manager 3.77.117 ... v3.77.117:
+   REBOTE EN ARCO ASEGURADO golpes 1-2 del spindash".
+2. Spindash contra un especial PEGANDO DE FRENTE Y A FONDO
+   (el caso que fallaba): golpe 1 => el arco sale SIEMPRE, ya
+   no importa si el toque pilla el casco metido a fondo — si
+   el impulso nace muerto, el PreThink lo re-imprime en los
+   ticks siguientes hasta que despega.
+3. Repetir el 2 varias veces seguidas (5-10 tandas): el arco
+   debe salir en TODAS — ya sin "a veces si, a veces no".
+4. Golpe 2 => mismo arco; golpe 3 => el ritual final completo
+   de siempre (ese no cambia).
+5. Contra witch y contra tank: mismo comportamiento.
+   Extra: la tanda por COMBO (peel corriendo -> Z) ya no puede
+   nacer con el filtro 0.5s heredado (primer golpe garantizado).
+
+COMPILACION Y FORENSE
+---------------------
+spcomp64 1.12.0.7265 (SM 1.12), 0 errores / 1 warning PRE-EXISTENTE
+(halflife.inc CreateDialog deprecated — del propio arbol, igual que
+compilando la 3.77.116 limpia; no es de este parche).
+Code 2.072.456 B (base 3.77.116: 2.071.520 B; +936 B netos).
+smx 725.367 B sha256 b1f581bf425cfd3503948711ab2482a044d901d1ecc9bb6c3f22cbfbf25bbc43
+Forense del payload: 4/4 marcadores nuevos (g_vSonicSpinBncDir x2,
+v6.43, 3.77.117 x4, banner "REBOTE EN ARCO ASEGURADO") + 16/16
+regresiones OK (ventana/convars v6.42 intactos + Spindash/RollHit/
+FinalThrow + VisibilityHeal/BallRestore v6.41 + RagPhysLaunch/
+SmashBreakables/RagPhysPin + ShowAvatar/HideAvatar + RollSweep +
+WitchStun). Llaves balanceadas (53/53 en el include, 314/314 en el
+manager). diff contra la base (3.77.116 del GitHub): SOLO difieren
+los 2 archivos de esta entrega.
+
+INSTALACION
+-----------
+1. addons/sourcemod/plugins/Sonic_ability_manager.smx  (el .smx nuevo)
+2. addons/sourcemod/scripting/include/sonic.inc        (fuente v6.43)
+   (si conservas tu arbol de scripting para recompilar)
+3. sm plugins reload Sonic_ability_manager  (o cambia de mapa)
+4. sm_sjsver para confirmar la 3.77.117 en memoria.
+
+ARCHIVOS DEL PAQUETE
+--------------------
+Sonic_ability_manager.smx     binario compilado (SM 1.12)
+Sonic_ability_manager.sp      fuente del manager (3.77.117)
+include/sonic.inc             sonic.inc v6.43-OM
+diffs/sonic.inc_v6.43.diff    diff completo del include (82 lineas)
+diffs/manager_377117.diff     diff del manager (20 lineas)
+worklog.md                    historial (Task 61)
+CAMBIOS_377117_ReboteArcoAsegurado.txt   este informe
