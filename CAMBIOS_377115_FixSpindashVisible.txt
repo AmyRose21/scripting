@@ -1,0 +1,132 @@
+===========================================================================
+ SUITE 3.77.115 — FIX "SPINDASH: SONIC INVISIBLE HASTA PARAR"
+ sonic.inc v6.40 -> v6.41-OM | Manager 3.77.114 -> 3.77.115
+===========================================================================
+
+EL BUG (reporte del owner)
+--------------------------
+"Cuando estoy en spindash ok todo esta bn pero cuando la duracion [termina]
+para el personaje queda en invisible mientras se mantiene en movimiento...
+Al finalizar tiene que hacer invisible la bola y hacer visible el cuerpo
+de sonic. Pues el tema es que si estoy en movimiento todavia (usando la
+flecha de movimiento) sonic sigue invisible hasta que este se detenga por
+completo. Y no deberia ser asi."
+
+Traduccion: la bola termina su duracion, la bola desaparece, pero el
+avatar de Sonic NO reaparece si el jugador sigue moviendose. Solo
+reaparece cuando se detiene por completo (run -> walk -> idle).
+
+AUTOPSIA (por que pasaba)
+-------------------------
+1) Al terminar la bola (Sonic_EndRoll -> Sonic_ShowAvatarAfterBall) el
+   restore era EVENT-DRIVEN de una sola vez: RENDER_NORMAL + color en
+   R+L + un unico re-afirmado a los 0.15s (T_SonicBallRestore). Si ese
+   momento se perdia o el motor pisaba el estado despues, NADA lo
+   recuperaba: el avatar quedaba oculto para siempre.
+
+2) Y el detonante mas probable del caso "en movimiento": ese MISMO
+   restore forzaba g_iSonicAnimState = -1, lo que hacia que la FSM de
+   animacion RE-DISPARARA SetAnimation sobre el prop en la MISMA ventana
+   de ticks en que cambiaba el render mode (RENDER_NONE -> RENDER_NORMAL).
+   En un prop_dynamic PARENTADO a un jugador viajando a la velocidad de
+   la bola, el cliente de L4D2 entierra el modelo con esa combinacion y
+   solo lo reconstruye en el PROXIMO cambio de secuencia... que llega
+   exactamente cuando el jugador se detiene del todo (run -> walk ->
+   idle dispara SetAnimation). Por eso "invisible hasta parar".
+
+3) Falta de defensa: el CUERPO del survivor tiene re-afirmado per-tick
+   en la FSM (T_SonicAvatarThink: "el motor lo resetea al cambiar de
+   capitulo/incap/rescue"), pero el AVATAR R+L no tenia nada equivalente.
+
+EL FIX (3 capas, patrones propios del suite — cero pausas, cero
+re-montajes, cero convars nuevos, cero nuevas entidades)
+---------------------------------------------------------
+[1] FUERA el reset animState=-1 del restore (Sonic_ShowAvatarAfterBall).
+    La FSM de anim le siguio corriendo al avatar OCULTO durante toda la
+    bola: la secuencia en curso YA es la del estado correcto. El prop
+    reaparece corriendo/andando/plantado segun este, SIN un reinicio de
+    secuencia compitiendo con el cambio de render.
+
+[2] REFRESCO DIFERIDO (T_SonicBallRestore, 0.15s): ademas del
+    re-afirmado de modo+color que ya hacia, ahora RE-DISPARA la
+    secuencia ACTUAL de R+L YA visibles (la misma cura del self-heal
+    del Dodge): el cliente reconstruye el prop limpio, un frame despues
+    del cambio de render, sin carrera. Una sola vez por fin de bola.
+    (Si una esquiva/eva esta en pleno one-shot no se toca: su propio
+    self-heal la cuida.)
+
+[3] SELF-HEAL PER-TICK (T_SonicAvatarThink, 10 Hz — el patron del
+    re-afirmado del cuerpo, INVERSO): sin bola (fase != ROLL, bola
+    muerta, sin homing) el avatar R+L DEBE verse. Si el modo no es
+    RENDER_NORMAL o el alpha quedo < 255, se corrige EN EL ACTO via la
+    nueva Sonic_VisibilityHeal (modo + color 255 + re-fire de la
+    secuencia actual). Cura en <= 0.1s cualquier restore perdido o
+    pisado: reset del motor, orden raro de eventos, plugin externo —
+    moviendose O parado. Fin del "invisible hasta que me detengo".
+
+COBERTURA EXTRA
+---------------
+El mismo embudo (ShowAvatarAfterBall) lo usan el HOMING ATTACK y el
+SPIN DASH BURST (homing sin objetivo): si el mismo sintoma aparecia ahi,
+las 3 capas los cubren tambien.
+
+QUE NO CAMBIA
+-------------
+Dropdash aereo (v6.40), spindash de suelo, combo peel->spin, homing,
+peel out, trails, ragdolls (v6.33/6.35/6.38), paredes rompibles (v6.39),
+dano, cooldowns, velocidades. La FSM de animacion NO se toca (sigue
+corriendo como siempre). Cero convars nuevos: nada que tocar en
+Sonic_Suite.cfg.
+
+INSTALACION (2 caminos)
+-----------------------
+A) RAPIDO (solo el binario):
+   1. addons/sourcemod/plugins/Sonic_ability_manager.smx  <- el .smx de este paquete
+   2. sm plugins reload Sonic_ability_manager   (o reinicio del server)
+   3. Verificar en consola: sm_sjsver  -> debe decir "Manager 3.77.115"
+      y "v3.77.115: FIX SPINDASH INVISIBLE" al inicio del changelog.
+
+B) COMPLETO (fuentes para tu arbol):
+   1. Sonic_ability_manager.sp  -> raiz del scripting
+   2. include/sonic.inc         -> include/ (v6.41-OM)
+   3. Recompilar y cargar igual que siempre (0 warnings con spcomp 1.12).
+
+PLAN DE PRUEBA (5 puntos)
+-------------------------
+1. sm_sjsver -> "3.77.115" + banner del fix.
+2. SPINDASH EN SUELO manteniendo W TODO el tiempo: al acabar la duracion
+   de la bola, Sonic debe reaparecer CORRIENDO al instante (sin esperar
+   a detenerse). Repetir 3 veces seguidas (spindash encadenado).
+3. Mismo test soltando W justo al acabar la duracion (debe seguir
+   funcionando como siempre: reaparece y frena).
+4. DROPDASH: activar en el aire, aterrizar, rodar, y al acabar la
+   duracion seguirla moviendose: mismo resultado (reaparece corriendo).
+5. HOMING ATTACK contra un comun y SPIN DASH BURST (sin objetivo):
+   al terminar el vuelo/ventana, Sonic visible de inmediato.
+
+PALANCAS / ROLLBACK
+-------------------
+- Si algo raro apareciera con la animacion al reaparecer (no deberia:
+   la secuencia sigue viva), el punto [1] es el unico cambio de
+   comportamiento visible: volver a poner el reset de animState=-1 en
+   Sonic_ShowAvatarAfterBall lo restaura al comportamiento viejo.
+- Los puntos [2] y [3] son pura defensa: se pueden quitar sin tocar
+   el comportamiento base.
+
+ARCHIVOS DEL PAQUETE
+--------------------
+Sonic_ability_manager.smx     binario compilado (SM 1.12, 0 warnings)
+Sonic_ability_manager.sp      fuente del manager (3.77.115)
+include/sonic.inc             sonic.inc v6.41-OM
+diffs/sonic.inc_v6.41.diff    diff completo del include (93 lineas)
+diffs/manager_377115.diff     diff del manager (version + banner)
+worklog.md                    historial completo con la Task 59
+CAMBIOS_377115_FixSpindashVisible.txt   este informe
+
+Compilacion: spcomp64 1.12.0.7265 (SM 1.12), 0 errores / 0 warnings.
+Code 2.068.968 B (base 3.77.114: 2.066.072 B; +2.896 B netos).
+Forense del smx: Sonic_VisibilityHeal x2, 3.77.115 x4, banner v6.41,
+T_SonicBallRestore OK; regresiones intactas (RagPhysLaunch, SmashBreakables,
+RagPhysPin, Spindash, ShowAvatarAfterBall, HideAvatarForBall).
+Balance de llaves 628/628 (sonic.inc) y 334/334 (manager). diff -r contra
+la base: SOLO difieren los 2 archivos de esta entrega.
