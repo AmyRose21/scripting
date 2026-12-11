@@ -1,0 +1,127 @@
+===========================================================================
+ SUITE 3.77.121 — SONIC v6.47: "EL RASTREO AVANZADO DEL LSA"
+ sonic.inc v6.46-OM -> v6.47-OM | Manager 3.77.120 -> 3.77.121
+===========================================================================
+
+EL PEDIDO (del owner)
+--------------------------------
+"Te tengo buenas noticias para el LSA, mira este sistema avanzado de
+rastreo jaja... es una cosa que se usa para la roca del tank pero
+queda como anillo al dedo para el LSA" — y adjuntó l4d_tracerock.sp
+(el plugin de Pan Xiaohai que convierte la roca del tank en un
+misil teledirigido). Tenía toda la razón: es el guiado perfecto
+para el vuelo del LSA.
+
+QUÉ TENÍA EL TRACEROCK (y qué se portó)
+----------------------------------------
+El vuelo del LSA hasta la v6.46 era LÍNEA RECTA al punto actual
+del objetivo, y si un muro se comía el salto, el failsafe soltaba
+el objetivo (SONIC_LSA_HOP_T 0.8s). El tracerock guía su roca con
+un sistema de misil completo, y ese sistema ahora pilota el LSA:
+
+  [1] LA BÚSQUEDA CON ANTICIPACIÓN (lead): el vuelo no apunta al
+  punto donde el objetivo ESTÁ, sino a donde VA a estar (posición +
+  velocidad × sonicom_lsa_lead). Persecución con lead: corta la
+  esquina al especial que huye en vez de perseguirlo de atrás por
+  su punto muerto. La búsqueda pesa más cuanto más cerca está del
+  objetivo (de 0.5 a 1.0 — el approach final es dominante).
+
+  [2] LOS 13 RAYOS DE EVASIÓN: frente, abajo, arriba, izquierda,
+  derecha y 8 diagonales miden los muros alrededor del rumbo
+  (rayos MASK_SOLID). Cada rayo empuja EN CONTRA con fuerza
+  inversa a su distancia: muro cerca = empujón fuerte. La suma de
+  los 13 + la búsqueda = el vector de guiado, y el vuelo RODEA los
+  muros EN CURVA en vez de morir contra ellos.
+  Players, comunes y witch son TRANSPARENTES al rastreo (no se
+  esquiva a quien se va a golpear).
+
+  [3] LA DOCTRINA DEL TRACEROCK: si hay LÍNEA DE VISTA al
+  objetivo, la evasión se debilita (base 80: el vuelo SE
+  COMPROMETE, la búsqueda domina — no se achica por un muro
+  lateral). Sin línea de vista, la evasión se agrava (base 1500:
+  rodear el obstáculo a toda costa). Un trazo de rayo aparte decide
+  cuál de los dos modos corre cada tick.
+
+  [4] EL GIRO LIMITADO: la corrección por tick queda acotada a
+  SONIC_LSA_TURN (π×1.5 rad/s, el valor del tracerock) — la
+  cadena dibuja CURVAS suaves de objetivo a objetivo, nunca
+  quiebres en snap.
+
+NOTA DEL PORT (bug del original): las 8 diagonales del tracerock
+dividían su repulsión por su PROPIA distancia ((base-d)/d — eso
+explota cerca del muro; sus 5 rayos principales dividían por base).
+En el port los 13 dividen por base — matemática consistente, el
+guiado no se vuelve loco pegado a una pared.
+
+QUÉ NO CAMBIÓ
+--------------------------------
+- El failsafe del salto (0.8s) sigue de red de seguridad por si la
+  geometría se vuelve imposible — solo que ahora casi nunca se
+  necesita (el vuelo rodea).
+- La llegada sigue por DISTANCIA (STRIKE_R): al acercarse lo
+  suficiente, el golpe LSA cae igual que antes.
+- El combo del tank (zigzag 10 / vórtice) NO toca su embestida:
+  sus líneas rectas pinball son su identidad — el rastreo es
+  exclusivo del LSA (fase 5), también en el vuelo al tank
+  prioritario (ahí también conviene rodear el muro).
+- Las reglas de ruta del v6.46 intactas (todo no-tank al LSA
+  tierra/aire, tank en el aire prioritario con su combo, el 3er
+  golpe final termina todo).
+- La witch que no expone velocidad queda en persecución pura
+  (HasEntProp de guarda — sin riesgo de error de runtime).
+
+CONVAR NUEVA (1)
+--------------------------------
+  sonicom_lsa_lead    0.20   anticipación (s) del rastreo: apunta
+                             a posición + velocidad x esto
+                             [0 = persecución pura al punto
+                             actual; 0.30+ = caza muy agresiva]
+
+COMPILACIÓN
+--------------------------------
+spcomp64 1.12.0.7253 linux (el de siempre), -i árbol del owner:
+0 errores / 1 warning pre-existente (halflife.inc CreateDialog,
+idéntico a la baseline). Code 2.104.944 -> 2.110.496 (+5.552 por
+el guiado). smx 739.432 B. Forense del binario: marcadores nuevos
+7/7 (3.77.121 x4, v6.47-OM x2, sonicom_lsa_lead, las 4 funciones
+del guiado Sonic_LsaSteer/LsaRay/LsaVisible/LsaRayFilter) +
+regresiones v6.46 intactas (el LSA, el combo del tank, el zigzag,
+el vórtice, el FINISH, el RNG del motor). Llaves 736/736.
+
+INSTALACIÓN
+--------------------------------
+Reemplaza 3 archivos:
+  1. plugins/Sonic_ability_manager.smx   (el de este paquete)
+  2. scripting/Sonic_ability_manager.sp  (3.77.121)
+  3. scripting/include/sonic.inc         (v6.47-OM)
+sm plugins reload Sonic_ability_manager
+Verifica: sm_sjsver -> "Manager 3.77.121: RASTREO AVANZADO DEL
+LSA...". Convar nueva en cfg/sourcemod/Sonic_Suite.cfg tras el
+primer auto-guardado.
+
+PLAN DE PRUEBA (5 puntos)
+--------------------------------
+1. sm_sjsver dice 3.77.121 con "RASTREO AVANZADO DEL LSA".
+2. El rastreo básico: abre el LSA contra 2-3 especiales y mira el
+   vuelo — ya no es línea recta: CURVA hacia donde van, y si uno
+   huye, le corta la esquina (lead 0.20).
+3. La evasión: poné un especial detrás de un pilar/esquina y
+   abrí el LSA del otro lado — el vuelo RODEA el muro en curva
+   (antes el failsafe soltaba el objetivo a los 0.8s; ahora casi
+   siempre llega).
+4. La doctrina: con línea de vista el vuelo va DIRECTO (se
+   compromete); sin línea (objetivo tras un techo) el vuelo sube/
+   abre y rodea.
+5. El feel: sonicom_lsa_lead es la perilla del carácter — 0 =
+   persecución pura de la v6.46; 0.20 = default con esquinas
+   cortadas; 0.35 = caza de misil agresiva. Probalo y quedate con
+   el número que se sienta Sonic.
+
+ROLLBACK
+--------------------------------
+- Solo el rastreo (volver a línea recta): sonicom_lsa_lead 0 NO
+  alcanza (solo apaga el lead) — para el vuelo recto de la v6.46
+  restaurar sonic.inc v6.46 (incluido en este paquete como
+  sonic.inc_v6.46.diff para revertir limpio).
+- Solo el LSA: sonicom_lsa 0. Todo el especial: sonicom_homchain 0.
+- Todo el plugin: el smx 3.77.117 del repo.

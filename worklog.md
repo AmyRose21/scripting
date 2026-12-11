@@ -1,6 +1,27 @@
 # Worklog — Multi-Agent Shared Log
 
 ---
+Task ID: 64
+Agent: main (Super Z)
+Task: L4D2/SMX 1.12 — 3.77.121 "EL RASTREO AVANZADO DEL LSA": el owner trajo el l4d_tracerock.sp de Pan Xiaohai ("mira este sistema avanzado de rastreo jaja... es una cosa que se usa para la roca del tank pero queda como anillo al dedo para el LSA") — el plugin que convierte la roca del tank en misil teledirigido. PORT completo de su sistema de guiado al vuelo del LSA (la fase 5 del v6.46). Entrega sobre el árbol local (base 3.77.120 / sonic v6.46 del Task 63, sin pushear).
+
+Work Log:
+- ANÁLISIS DEL TRACEROCK: el guiado hace 4 cosas — [1] búsqueda con lead (apunta a posición + velocidad×duración del objetivo); [2] 13 rayos de evasión (frente/abajo/arriba/izq/der + 8 diagonales ±30°/±45°) que miden muros MASK_SOLID y empujan en contra con fuerza inversa a la distancia; [3] doctrina: con línea de vista la evasión se debilita (base 80, se compromete) y sin línea se agrava (base 1500, rodea); [4] giro limitado (π×1.5 rad/s — el rumbo se corrige acotado y normalizado, curvas sin snap).
+- PORT: Sonic_LsaSteer (la receta completa, una vez por tick de la fase 5) + Sonic_LsaRay (rayo con versor de salida; sin hit = base de lejos) + Sonic_LsaVisible (el modo comprometido/rodea) + Sonic_LsaRayFilter (transparente: self, players, comunes y witch — no se esquiva a quien se va a golpear) + la tabla global g_fSonicLsaRays[13][2]. La fase 5 reemplaza su vuelo recto (MakeVectorFromPoints×speed) por el rastreo; el failsafe del salto (0.8s) queda de red de seguridad; la llegada sigue por DISTANCIA (STRIKE_R).
+- FIX DEL PORT (bug del original): las 8 diagonales del tracerock dividían su repulsión por su PROPIA distancia ((base-d)/d — explota cerca del muro; sus 5 rayos principales dividían por base) — los 13 dividen por base en el port.
+- LEAD UPGRADE sobre el original: el tracerock solo anticipa 1 frame (velocity×FrameDuration, despreciable); el port expone sonicom_lsa_lead (default 0.20s) — persecución con lead real que corta la esquina al que huye. La witch sin m_vecVelocity cae a persecución pura (HasEntProp de guarda, sin riesgo runtime).
+- DELIMITACIÓN deliberada: el zigzag/vórtice del combo del tank NO cambia (su embestida recta pinball es su identidad); el rastreo corre en TODA la fase 5, incluido el vuelo al tank prioritario (rodear el muro para llegar al combo también conviene).
+- COMPILACIÓN: spcomp64 1.12.0.7253 linux, 0 errores / 1 warning pre-existente. Code 2.104.944 -> 2.110.496 (+5.552). smx 739.432 B.
+- FORENSE: nuevos 7/7 (3.77.121 x4, v6.47-OM x2, sonicom_lsa_lead x2, Sonic_LsaSteer/LsaRay/LsaVisible/LsaRayFilter) + regresiones v6.46 intactas 20/21 (solo v6.46-OM ausente — el macro ahora dice v6.47, normal). Llaves 736/736. La fase 5 llama a Sonic_LsaSteer y el vuelo recto (ScaleVector vel lsa_speed) quedó eliminado del fuente.
+- PAQUETE download/suite_377121_rastreo/: smx + sp + sonic.inc v6.47 + diffs incrementales v6.46->v6.47 (base = los empaquetados del Task 63) + totales vs HEAD + CAMBIOS_377121_RASTREO.txt (con la nota del bug del original y la perilla sonicom_lsa_lead) + worklog + zip.
+
+Stage Summary:
+- ENTREGADO: el vuelo del LSA ahora rastrea como la roca del tank de Pan Xiaohai — busca donde el objetivo VA a estar, esquiva muros en curva con 13 rayos, se compromete con línea de vista y rodea sin ella, todo con giro suave.
+- LA PERILLA DEL CARÁCTER: sonicom_lsa_lead (0 = persecución pura v6.46 / 0.20 = default con esquinas cortadas / 0.35 = caza de misil agresiva).
+- Rollback por capas: revert sonic.inc_v6.46.diff (solo el rastreo) / sonicom_lsa 0 (el LSA) / sonicom_homchain 0 (el especial) / smx 3.77.117.
+- El repo local acumula v6.44+v6.45+v6.46+v6.47 listas para el push del owner.
+
+---
 Task ID: 63
 Agent: main (Super Z)
 Task: L4D2/SMX 1.12 — 3.77.120 "EL LSA (LIGHT SPEED ATTACK)": el reporte del owner en 3 partes ("la 2ª variante no parece salir" / "el ataque el zigzag aumentada de 4 a 10" / el sistema LSA: "si hay más de un objetivo en el aire, este irá de objetivo a objetivo... como el LSA o el light speed attack, solo que no tendrá finish de movimiento al final. Para todo enemigo que no sea un tank se usará el LSA, independientemente de si está en tierra o aire. Si el impactado es un TANK (y cumple su instancia de estar en el aire) será la prioridad y se irá al combo y después de finalizar continuará el LSA. Durante el LSA se detecta un tank en el aire? el objetivo pasa a ser prioritario y se le aplica la cinemática, y luego sigue el LSA siempre y cuando no haga el 3er golpe final — que sí lo hace si detecta que el tank puede morir"). Entrega sobre el árbol local (base 3.77.119 / sonic v6.45 del Task 62, nunca pusheado a GitHub).
