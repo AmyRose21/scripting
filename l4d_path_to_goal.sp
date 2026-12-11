@@ -19,7 +19,7 @@
 #undef _NATIVE_ONLY
 #include <l4d_path_to_goal>
 
-#define PLUGIN_VERSION 			"1.63-OM 2026-12-11"
+#define PLUGIN_VERSION 			"1.64-OM 2026-12-11"
 
 public Plugin myinfo =
 {
@@ -109,6 +109,13 @@ public void OnPluginStart()
     nav_started = true;
     guide_prep = false;
     HookEvent("round_start_post_nav",     evtPostNav,        EventHookMode_PostNoCopy);
+    // v1.64-OM PUERTA POR SPAWN: la señal de «este cliente terminó de
+    // cargar y drena su canal fiable» (en el cambio de capítulo los
+    // clientes conectados siguen «InGame» para el server mientras su
+    // pantalla de carga sigue viva). Sin esto, cualquier pedido de ruta
+    // hacia ellos desbordaba su canal fiable (send reliable stream
+    // overflow del 2º mapa con el Sonic manager y su latido de 1s).
+    HookEvent("player_spawn",            evtPlayerSpawn,    EventHookMode_Post);
     HookEvent("nav_blocked",              evtNavBlocked,     EventHookMode_Post);
     HookEvent("nav_generate",             evtNavGenerate,    EventHookMode_PostNoCopy);
 	HookEvent("finale_start", 			  evtFinaleStart,    EventHookMode_PostNoCopy);
@@ -507,6 +514,11 @@ Action CmdRecomputeFlow(int client, int args)
 
 public void OnMapStart()
 {
+    // v1.64-OM PUERTA POR SPAWN: nadie spawneó aún en ESTE mapa — la
+    // puerta nace cerrada para todos los slots.
+    for (int i = 1; i <= MaxClients; i++)
+        g_bPTGSpawnedMap[i] = false;
+
 	// Randomize colors
     color_forward = {0,231,0,249};
     color_forward[0] = GetRandomInt(0,40);
@@ -557,6 +569,16 @@ public void OnClientPutInServer(int client)
     if (!IsValidClient(client) || IsFakeClient(client)) return;
     beams_cooldown_reset(client,true); // reset cooldown and last request from client
     g_sCustomKeys[client] = "";
+    g_bPTGSpawnedMap[client] = false;   // v1.64-OM: entra sin spawner → puerta cerrada hasta su spawn
+}
+
+// v1.64-OM PUERTA POR SPAWN: el evento que abre la puerta de haces de
+// este cliente (terminó de cargar y YA está en juego de verdad).
+public void evtPlayerSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+    int client = GetClientOfUserId(event.GetInt("userid"));
+    if (client >= 1 && client <= MaxClients)
+        g_bPTGSpawnedMap[client] = true;
 }
 
 // NATIVE //

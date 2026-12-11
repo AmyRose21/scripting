@@ -12,7 +12,7 @@
 //  trazo COMPLETO (30+ haces TE_SendToClient del PTG en el MISMO
 //  frame — su delay escalonado solo existía con la custom key 'd')
 //  justo cuando el cliente no puede tragárselo, encima junto a los
-//  re-binds/HUD/señales del arranque del manager. FIX EN TRES
+//  re-binds/HUD/señales del arranque del manager. FIX v1.2 EN TRES
 //  PIEZAS (cero cambios de gameplay — solo el CUÁNDO se envía):
 //   1) pathsense_map_grace (12s): nada se traza hasta que el mapa
 //      está asentado y el canal drena.
@@ -24,6 +24,20 @@
 //      0.03 — los 32 haces de una misma petición se reparten en ~1s
 //      en vez de salir en el mismo frame (para TODOS los usos del
 //      trazador, manual !ptg incluido).
+//
+//  v1.3 — LA PUERTA POR SPAWN (la causa RAÍZ del overflow que la v1.2
+//  no cerró): la gracia FIJA de 12s se vence en plena pantalla de carga
+//  de los mapas grandes (20-40s) y el latido de 1s solo filtraba
+//  IsClientInGame — que PASA para el host del listen server mientras SU
+//  cliente sigue cargando (el lado server del cambio de mapa ya está
+//  listo; el canal fiable del cliente no drena NADA hasta que spawnea).
+//  Resultado: nada más vencer la gracia, cada tick le disparaba la ruta
+//  (~32 haces TE, reales) a un cliente que no puede tragárselo — el
+//  buffer fiable rebosaba igual que antes. FIX: g_bPSSpawnedMap —
+//  NINGÚN trazo sale hacia un cliente hasta su player_spawn EN ESTE
+//  mapa (la señal real de «terminó de cargar y drena»), venga del
+//  latido, de la señal de personaje o de la concesión manual. La gracia
+//  queda como segundo cinturón (escalonado del primer trazo).
 // ==================================================================
 //  [QUÉ ES] PUNTO DE CONTROL del Sonic Ability Manager para un
 //  plugin INDEPENDIENTE (la misma filosofía de amy_fall_fix.sp:
@@ -78,7 +92,7 @@
 #endif
 #define _pathsense_inc_included
 
-#define PATHSENSE_VERSION "v1.2"
+#define PATHSENSE_VERSION "v1.3"
 
 // ------------------------------------------------------------------
 //  v3.77.59: la nativa del PTG en modo «solo declaración». El guard
@@ -110,6 +124,15 @@ bool  g_bPSHad[MAXPLAYERS + 1];
 // Momento del próximo trazo permitido para ese jugador (el
 // enfriamiento real lo lleva PTG; esto es el adaptador local).
 float g_fPSNextDraw[MAXPLAYERS + 1];
+// v1.3 PUERTA POR SPAWN: true solo cuando el cliente YA spawneó en ESTE
+// mapa (hook player_spawn). Es la señal REAL de «este cliente terminó
+// de cargar y está drenando su canal fiable»: en el cambio de capítulo
+// el host sigue «InGame» para el server mientras su cliente carga el
+// mapa (IsClientInGame PASA en plena pantalla de carga) y la gracia
+// fija de 12s se vence ANTES en mapas grandes → el latido le disparaba
+// la ruta completa a un cliente que no drena NADA. Con esto, NINGÚN
+// trazo sale hacia un cliente que no spawneó aún en el mapa nuevo.
+bool g_bPSSpawnedMap[MAXPLAYERS + 1];
 
 ConVar g_cvPSEnable;      // pathsense_enable
 ConVar g_cvPSChars;       // pathsense_chars
@@ -189,6 +212,13 @@ void PathSense_Init()
     // El latido de la pasiva: 1 s por servidor (no por jugador).
     CreateTimer(1.0, T_PathSenseTick, _, TIMER_REPEAT);
 
+    // v1.3 PUERTA POR SPAWN: señal de «cliente terminó de cargar y ya
+    // está en juego de verdad» (el spawn del mapa nuevo). El propio
+    // manager también hookea player_spawn, pero este include es un
+    // punto de control autocontenido (misma receta que siempre):
+    // sus hooks viven aquí para que siga funcionando standalone.
+    HookEvent("player_spawn", PS_Event_PlayerSpawn);
+
     // Qué quedó sembrado de verdad (para el log, con nombres del roster)
     char nativos[96];
     int n = 0;
@@ -228,9 +258,23 @@ void PathSense_OnMapStart()
     for (int i = 1; i <= MaxClients; i++)
     {
         g_fPSNextDraw[i] = grace + float(i - 1) * 0.75;
+        g_bPSSpawnedMap[i] = false;   // v1.3: nadie spawneó aún en ESTE mapa
         // g_bPSHad se conserva a propósito: el jugador que ya tenía
         // la pasiva no recibe otro anuncio por cambio de mapa.
     }
+}
+
+// v1.3 PUERTA POR SPAWN: el evento que abre la puerta de envíos. En el
+// cambio de capítulo los clientes conectados quedan «InGame» para el
+// server mientras SU cliente sigue cargando (no drenan el canal fiable);
+// el player_spawn de cada uno solo llega CUANDO TERMINÓ DE CARGAR.
+// Hasta ese momento, la pasiva no le traza NADA (ni el latido, ni la
+// señal de personaje, ni sm_pathpassive).
+public void PS_Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+    int client = GetClientOfUserId(event.GetInt("userid"));
+    if (client >= 1 && client <= MaxClients)
+        g_bPSSpawnedMap[client] = true;
 }
 
 // OnClientDisconnect: la concesión manual y el estado de borde
@@ -240,6 +284,7 @@ void PathSense_OnClientDisconnect(int client)
     g_bPSGrant[client]      = false;
     g_bPSHad[client]        = false;
     g_fPSNextDraw[client]   = 0.0;
+    g_bPSSpawnedMap[client] = false;   // v1.3: el slot vuelve a nacer cerrado
 }
 
 // FireCharSignal: la señal de personaje DEL MANAGER (mismo frame
@@ -308,6 +353,11 @@ void PS_Evaluate(int client, bool drawNow)
 void PS_DrawNow(int client)
 {
     if (!PS_NativeAvailable()) return;
+    // v1.3 PUERTA POR SPAWN (defensa en profundidad): ni el latido, ni la
+    // señal de personaje, ni la concesión manual le traza a un cliente que
+    // aún no spawneó en este mapa (= sigue en la pantalla de carga del
+    // cambio de capítulo, con su canal fiable sin drenar).
+    if (!g_bPSSpawnedMap[client]) return;
     if (GetGameTime() < g_fPSNextDraw[client]) return;
 
     // Regla del propio PTG: los no supervivientes ven la ruta
@@ -363,6 +413,12 @@ public Action T_PathSenseTick(Handle timer)
     for (int i = 1; i <= MaxClients; i++)
     {
         if (!IsClientInGame(i) || IsFakeClient(i)) continue;
+        // v1.3 PUERTA POR SPAWN: si aún no spawneó en ESTE mapa, está
+        // en la ventana de carga del cambio de capítulo — su canal fiable
+        // no drena NADA y cada trazo le acumula ~32 haces TE pendientes
+        // (la causa raíz del "send reliable stream overflow" del 2º mapa
+        // que la gracia fija de 12s no cubría en mapas de carga larga).
+        if (!g_bPSSpawnedMap[i]) continue;
         if (GetGameTime() < g_fPSNextDraw[i]) continue;
         PS_Evaluate(i, true);
     }
