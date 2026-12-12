@@ -1,15 +1,30 @@
 # LEARNING.md — memory of hits, errors and knowledge (Sonic suite / L4D2 listen server)
 
-Last updated: 2026-12-11 (Task 61). Repo: https://github.com/AmyRose21/scripting (fresh clone this
-session at `/home/z/my-project/repo-scripting`, HEAD `b843478`; the working tree carries the Task 61
-edits: manager **v3.77.122**, sonic.inc **v6.48-OM**). Environment: L4D2 listen server
-`127.0.0.1:27015`, SourceMod 1.12, the owner is the host. NOTE: the sandbox is recycled between
-sessions — the old clone at `/home/z/my-project/repo` and the SM 1.12 toolchain at
-`/home/z/my-project/work/ref/sm112` were gone; Task 61 re-cloned and re-downloaded the compiler
-(sourcemod-1.12.0-git7265-linux, from https://sm.alliedmods.net/smdrop/1.12/ — pick the newest
-`sourcemod-1.12.0-gitXXXX-linux.tar.gz`, extract, use `addons/sourcemod/scripting/spcomp64`).
+Last updated: 2026-12-12 (Task 62). Repo: https://github.com/AmyRose21/scripting (clone at
+`/home/z/my-project/repo-scripting`, HEAD `9eb8a86` — **the owner committed Task 61 themselves**
+("ewe", 2026-12-12: the tank combo is LIVE as manager v3.77.122 + sonic.inc v6.48). Environment:
+L4D2 listen server `127.0.0.1:27015`, SourceMod 1.12, the owner is the host. NOTE: the sandbox is
+recycled between sessions — re-clone if `/home/z/my-project/repo-scripting` is missing and
+re-download the compiler (newest `sourcemod-1.12.0-gitXXXX-linux.tar.gz` from
+https://sm.alliedmods.net/smdrop/1.12/, use `addons/sourcemod/scripting/spcomp64`).
 
 ## 1. Task history in short
+
+* **Task 62 (this delivery): NO code change — the SRB2 LSA reference.** The owner uploaded
+  "Nueva carpeta (7).rar" (12 Lua files, 6,772 lines of an SRB2 "Modern Amy" mod) with: "te
+  servira como una especie de Guia de como se hace" — the Light Speed Attack as made in SRB2,
+  to guide the LSA re-implementation. Fully analyzed and broken down in **`LSA_SRB2_REFERENCE.md`**
+  (new file in this repo and the zip; extraction kept at `/home/z/my-project/work/lsa_srb2/`).
+  Headline findings: the real LSA is a TARGET-CHAIN (search the next target after every hit;
+  per-hit timer grows with the streak; ends only when no target is found — our reverted v6.46
+  had the tracerock flight but NOT this), the flight to each enemy is an acrobatic FSM
+  (predict-intercept steering + wall/pit/hazard states), the hover rule (never touch the floor),
+  and the 4-verb target classifier (destroy/kill/interact/skip) is their anti-stall doctrine.
+  Full breakdown + constants + the SRB2→SourcePawn translation map: `LSA_SRB2_REFERENCE.md`.
+* The owner committed Task 61 as `9eb8a86` ("ewe", 2026-12-12) — the tank combo is LIVE. Task
+  61's working tree and the push were identical, so syncing was a clean fast-forward. LESSON:
+  after delivering a zip, the next session may find the delivery already committed — diff
+  against origin/main BEFORE editing anything.
 
 * **THE OWNER REVERTED TASK 60 AND THE LSA — commit `b843478` "ewe" (2026-12-11 18:06), discovered by
   Task 61:** manager 3.77.125 -> **3.77.119** (the whole `OM_NETWATCH` section OUT, -467 lines),
@@ -149,6 +164,26 @@ version string.
    off, a grounded tank with the gate closed can still open the OLD chain through this path, which is
    pre-existing v6.45 behaviour).
 4. The witch never gets the launch (her flight stays `WitchFlight_Launch`); commons are unchanged.
+
+## 5ter. Task 62 — the SRB2 LSA reference (where the guide lives)
+
+The owner's guide for the LSA re-implementation is **`LSA_SRB2_REFERENCE.md`** (repo root) — the
+complete breakdown of the SRB2 "Modern Amy" Smart LSA v2.0 (12 Lua files, 6,772 lines, uploaded
+2026-12-12; extraction at `/home/z/my-project/work/lsa_srb2/`). Read THAT file before touching the
+LSA; the essence in three lines:
+
+1. **It is a target-chain, not a hit-count**: after every hit it searches the NEXT target
+   (scored: proximity + front alignment + ring clusters / boss+combo priority, dynamic range
+   1800→2600) and the per-hit timer RESETS to `min(90 + combo*10, 160)` tics — the chain only
+   ends when the search returns nothing. Our reverted v6.46 was a single-victim chain; THIS is
+   the missing piece.
+2. **The flight to each enemy is an acrobatic FSM**: predict-intercept steering (aim where the
+   target will be, lead clamped 24 tics) + wall/pit probing (5 samples + 10 detour angles) +
+   missile dodge + the state table (CHASE/STRIKE/DIVE/RICOCHET/ORBIT/WALL_CLIMB/PHANTOM_STEP/
+   SPIN_SLASH + PREDICT_AVOID/DODGE/JUMP_HOP).
+3. **Never touch the floor** (MF_NOGRAVITY + a 32u hover clamp validated with P_CheckPosition)
+   and **every exit cleans ALL the flags** (their noclip bug note: half-cleaned flags = falling
+   through floors afterwards — same doctrine as our Sonic_CancelHoming funnel).
 
 ## 6. OM_NetWatch — what it logs and how to read it
 
