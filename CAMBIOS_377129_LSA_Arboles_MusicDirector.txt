@@ -1,0 +1,104 @@
+CAMBIOS 3.77.129 / sonic.inc v6.55-OM + MusicDirector v1.5.1 — LA CURA DE LOS ÁRBOLES + EL FIX DEL LOG
+=================================================================================================
+Reporte del owner: [1] "sobre lo del lsa si ahora si noto un poco la mejora todavia se sigue atascando
+contra arboles en si. creo que el impulso este hacia los lados No es lo suficientemente fuerte..
+creo que aqui hara falta el teleport no? para moverse porque si no no se que mas tienes en si la
+fuente del l4d2 debe haber algo que ayude no?" + [2] el log del server lleno de
+"[MusicDirector.smx] [NATIVO] sample='music/tank/tank.wav' categoria=tank /
+SV_StartSound: music/tank/tank.wav not precached (0)" repitiéndose varias veces por segundo.
+
+=================================================================================================
+[A] SONIC v6.55 — LA CURA DE LOS ÁRBOLES (sonic.inc v6.54 -> v6.55-OM)
+=================================================================================================
+
+LA PREGUNTA DEL OWNER TENÍA RESPUESTA EN LA FUENTE: el motor mueve a un PLAYER con TRACES DE
+HULL (TryPlayerMove -> TracePlayerBBox en el gamemovement.cpp que leímos en la autopsia v6.54:
+un VOLUMEN de 32x32x72), NUNCA con rayos. Nuestros 13 rayos son LÍNEAS: un tronco delgado
+(¡un ÁRBOL!) se les escapa ENTRE rayo y rayo (45° de separación a 64u = un hueco ciego de
+decenas de unidades) — el campo no ve el árbol, la proyección no lo proyecta, el nudge no lo
+despega... pero el HULL del motor lo detiene igual = atasco contra el árbol. Y el "impulso
+hacia los lados" nunca podía ser suficiente: NADIE veía el tronco — no se trataba de más
+fuerza, se trataba de ojos.
+
+LA CURA (3 piezas — pensar como el motor):
+
+[1] EL PROBE DE HULL (el corazón): un trace de HULL por el rumbo actual ANTES del bucle de
+    los 13 rayos, con el MISMO hull del player (-16..16 / 0..72, desde el origen REAL — el
+    hull vive en los pies). Es literalmente "lo que el cuerpo va a tocar" un frame antes.
+    El tronco que los rayos no ven, el probe lo ve — y su plano entra a TODA la cura:
+      - arma el MODO MURO antes del bucle (horizonte doble + giro rápido desde ya),
+      - compite como el plano más cercano (el RIEL lo usa, y el NUDGE también),
+      - entra a planes[] (la PROYECCIÓN DE LA VELOCIDAD FINAL: la componente que entra al
+        tronco se cancela ENTERA + 15% — el impulso lateral que pedía el owner, completo,
+        sin pelearlo con una fuerza débil).
+
+[2] EL REBOTE v6.52 AHORA TRAZA CON HULL: un tronco head-on a <40u ya NO se le escapa al
+    reflejo especular (el trace finito a 40u ES el horizonte del rebote por definición;
+    StartSolid = contacto ya existente, no rebote).
+
+[3] LOS PROBES DEL DESVÍO (Sonic_LSADetour) AHORA SON HULL: la propia autopsia v6.51 lo
+    confesaba — "el probe es un RAYO — una línea fina — y el cuerpo de 32 no cabe por un
+    hueco de 20": el desvío pateaba hacia huecos donde el cuerpo VUELVE a atascarse (y al
+    lado de un tronco delgado TODO parece libre para una línea). Ahora cada uno de los 24
+    probes es un HULL: "libre" significa LIBRE DE VERDAD — el cuerpo CABE por ahí (y si un
+    probe sale StartSolid = bloqueo total, d=0).
+
+Y EL "TELEPORT" QUE PEDÍA EL OWNER YA EXISTÍA — le faltaban ojos: el nudge de 5u de Silvers
+(la receta del l4d_tank_rock_bounce) se aplica CADA FRAME mientras hay contacto (<20u =
+5u/frame de despegue): contra el árbol nunca disparaba porque wallD/wallN no veían el tronco
+— ahora el probe de hull los alimenta y el nudge despega del tronco frame a frame.
+
+QUE SE VE EN JUEGO: la bola ya no orbita ni muele los árboles — el rumbo los esquiva igual
+que el motor los esquiva para un player (porque ahora PIENSA como el motor), y si por una
+esquina llega a rozar uno, el nudge la despega al instante. El desvío, cuando algo de verdad
+la atrapa, ahora la patea por donde el CUERPO cabe.
+
+LOS CAMBIOS, ARCHIVO POR ARCHIVO — sonic.inc (v6.54 -> v6.55-OM, +92 líneas):
+  - Constante nueva: SONIC_LSA_WALL_PROBE 150 (el horizonte del probe = el del modo muro).
+  - Sonic_LSAThink: EL PROBE DE HULL antes del bucle de 13 rayos (alimenta wallN/wallD/
+    wallNear/planes) — usa el hull del player real, no el punto del campo.
+  - El REBOTE v6.52: TR_TraceRayFilterEx -> TR_TraceHullFilterEx (40u finito + guardia
+    StartSolid).
+  - Sonic_LSADetour: los 24 probes pasan de rayo a hull; firma sin sPos (los probes van
+    desde el origen real).
+  - CERO cambios en: el riel v6.53, la proyección v6.54, el FLY_BOUNCE v6.54, el nudge,
+    la doctrina del commit, la atracción, la cadena puntuada, el golpe, la cámara v6.50,
+    el homing y toda su cadena, spindash/dropdash/peel/comunes/ritual.
+
+=================================================================================================
+[B] MUSIC DIRECTOR v1.5.0 -> v1.5.1 — EL FIX DEL LOG (MusicDirector.sp)
+=================================================================================================
+
+DIAGNÓSTICO DEL LOG (dos capas):
+[1] "SV_StartSound: music/tank/tank.wav not precached (0)" — el juego EMITE su música nativa
+    (tank/boomer) por el lado del SERVER, y esas rutas stock (music/tank/*.wav, que son
+    contenido del juego) NUNCA entraron a la tabla de precache del server: el
+    PrecacheAndDownload() solo cubría las listas CUSTOM (arranque/tank/finale, los MP3
+    subidos). El engine tira el SV_StartSound en CADA reintento (la música nativa se repite
+    mientras dura la etapa del tank) = decenas de líneas por segundo en el log.
+[2] "[NATIVO] sample=..." — el log DEBUG del hook de sonidos nativos: md_native_debug nació
+    con default 1 ("dejalo 1 los primeros dias y revisa logs") — esos días ya pasaron: la
+    tabla de rutas nativas está COMPLETA y CONFIRMADA con datos reales. Con 1, el log
+    spamea varias veces por segundo.
+
+LA CURA (MusicDirector.sp v1.5.1):
+[1] PrecacheAndDownload() ahora PRECACHEA LAS RUTAS NATIVAS CONFIRMADAS: las 5 del tank
+    (g_TankWavs: tank, tankb, tank_midpoint, tank_brothers, tank_finale) + las 2 del boomer
+    (pukricide, pukricide_l4d1). Son stock: existen siempre; con el precache el SV_StartSound
+    MUERE (y de regalo la música nativa puede sonar de verdad para los clientes que no
+    oyen custom — el bloqueo per-cliente de la v1.4 recién puede funcionar sobre algo
+    audible).
+[2] md_native_debug: default 1 -> 0 (se puede encender a mano para depurar rutas nuevas).
+
+QUE NO CAMBIA NADA: las etapas, las listas custom, el menú !music, el bloqueo BRAVO del
+tank, el escape/LMS/victoria, las descargas — todo el flujo del director intacto.
+
+=================================================================================================
+
+COMPILACIÓN: SourcePawn 1.12.0.7265 — LIMPIA en ambos (manager 2,145,808 bytes; MusicDirector
+62,992 bytes; el único warning es el CreateDialog deprecado de halflife.inc del SDK,
+preexistente).
+
+INSTALACIÓN: reemplazar Sonic_ability_manager.smx (con el sonic.inc recompilado dentro) y
+l4d_MusicDirector.smx. Los dos convars nuevos de comportamiento: ninguno (el probe de hull
+vive bajo sonicom_lsa_wall; el debug del MusicDirector baja a default 0 solo).

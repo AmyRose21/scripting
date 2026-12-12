@@ -1,13 +1,13 @@
 # LEARNING.md — memory of hits, errors and knowledge (Sonic suite / L4D2 listen server)
 
-Last updated: 2026-12-12 (Task 69). Repo: https://github.com/AmyRose21/scripting (clone at
-`/home/z/my-project/repo-scripting`, HEAD `218a2e0` — Tasks 63-68 still uncommitted in the
-working tree; this delivery is manager **v3.77.128** + **sonic.inc v6.54-OM**: THE ANTI-GLUE
-CURE — the owner's hint was right (the spin v6.43 pattern: engine eating the written velocity
-at contact), root cause found IN THE L4D2 LEAKS: a MOVETYPE_FLY PLAYER moves via FullTossMove
-(no FullFlyMove in L4D2) and MOVECOLLIDE_DEFAULT zeroes ALL velocity on any floor-ish plane
-touch — cured with m_MoveCollide=FLY_BOUNCE during flight + projecting the FINAL velocity
-against all near planes + Silvers' 5u nudge). Environment: L4D2 listen server
+Last updated: 2026-12-12 (Task 70). Repo: https://github.com/AmyRose21/scripting (clone at
+`/home/z/my-project/repo-scripting`, HEAD `218a2e0` — Tasks 63-69 still uncommitted in the
+working tree; this delivery is manager **v3.77.129** + **sonic.inc v6.55-OM** (THE TREE CURE:
+the engine moves players with HULL traces, never rays — the 13 ray-lines straddle thin tree
+trunks; cured with a forward HULL probe feeding the whole anti-glue stack + hull-based bounce
+and detour probes) + **MusicDirector v1.5.1** (precache the stock native tank/boomer music
+the game emits server-side — kills the SV_StartSound "not precached" log spam; native debug
+default off). Environment: L4D2 listen server
 `127.0.0.1:27015`, SourceMod 1.12, the owner is the host. NOTE: the sandbox is recycled between
 sessions — re-clone if `/home/z/my-project/repo-scripting` is missing and re-download the compiler
 (newest `sourcemod-1.12.0-gitXXXX-linux.tar.gz` from https://sm.alliedmods.net/smdrop/1.12/, use
@@ -18,7 +18,39 @@ with `-C`.
 
 ## 1. Task history in short
 
-* **Task 69 (this delivery): LA CURA DEL PEGADO — the owner's hint was RIGHT** ("Sigue aun
+* **Task 70 (this delivery): LA CURA DE LOS ÁRBOLES + EL FIX DEL LOG DEL MUSIC DIRECTOR.**
+  [A] The owner tested v6.54: "si ahora si noto un poco la mejora todavia se sigue atascando
+  contra arboles en si. creo que el impulso este hacia los lados No es lo suficientemente
+  fuerte.. creo que aqui hara falta el teleport no?... la fuente del l4d2 debe haber algo que
+  ayude no?" — THE SOURCE'S ANSWER: the engine moves a PLAYER with HULL traces
+  (TryPlayerMove → TracePlayerBBox — a 32x32x72 VOLUME), never rays; our 13 rays are LINES
+  and a thin tree trunk escapes BETWEEN rays (45° apart at 64u = a blind gap dozens of units
+  wide): the field never SAW the tree, so no rail/projection/nudge fired — but the engine's
+  hull stopped at it all the same. THE CURE (think like the engine): [1] THE HULL PROBE — one
+  TR_TraceHullFilterEx along the heading BEFORE the ray loop, with the player's REAL hull
+  (mins -16/-16/0, maxs 16/16/72) from the REAL origin (feet — NOT the field's sPos): it
+  sees the trunk and its plane feeds the ENTIRE cure (arms wall mode before the loop =
+  doubled horizon + fast turn; competes as nearest plane = rail + Silvers' nudge; enters
+  planes[] = the FINAL velocity projection — the lateral impulse the owner asked for,
+  complete); [2] the v6.52 BOUNCE now traces with HULL (finite 40u = the bounce horizon by
+  definition; StartSolid = existing contact, not a bounce); [3] the DETOUR's 24 probes are
+  HULL now (the v6.51 autopsy confessed it: "the probe is a RAY — a thin line — and the
+  32-wide body doesn't fit a 20-wide gap"; now "clear" means the body FITS; StartSolid
+  probe = total block, d=0). The owner's requested "teleport" already existed (the 5u nudge
+  fires EVERY frame while contact <20u = 5u/frame) — it just had no eyes for the trunk.
+  Sonic_LSADetour dropped its sPos param (probes run from the real origin). [B] THE LOG
+  SPAM (owner's paste): "SV_StartSound: music/tank/tank.wav not precached (0)" ×N/second
+  with "[NATIVO]" in front — two layers: the game emits its NATIVE music server-side
+  (tank/boomer themes) and those STOCK paths were never in the server's precache table
+  (PrecacheAndDownload only covered the CUSTOM MP3 lists) → engine error per retry;
+  MusicDirector v1.5.1 precaches the 5 confirmed tank wavs + the 2 boomer wavs in
+  PrecacheAndDownload (stock content, always present) AND md_native_debug defaults 1→0 (the
+  route table is complete and confirmed; at 1 the [NATIVO] hook log spams several times per
+  second). BONUS insight: precaching native music means the game's emission can actually
+  PLAY — the v1.4 per-client blocking finally works on something audible. Compile clean both
+  (manager 2,145,808 / MD 62,992). Details: `CAMBIOS_377129_LSA_Arboles_MusicDirector.txt`
+  + §5sexies.
+* **Task 69: LA CURA DEL PEGADO — the owner's hint was RIGHT** ("Sigue aun
   sin funcionar se queda pegado en las paredes. y aveces en el piso... quizas sufra el mismo
   problema que tenia el spin o la embestida de metal sonic"): same family as the spin v6.43 —
   the engine eats the written velocity at contact — but this time the eater is in the ENGINE
@@ -480,6 +512,24 @@ SetGroundEntity with velocity alone: pop the position. GENERAL LESSON: "velocity
 entity still stuck" → check what the ENGINE does to that velocity inside the same tick's
 movement (ClipVelocity / floor-kill zeroing / friction) — the fix belongs to the channel the
 engine eats, not to more force.
+
+**v6.55 (Task 70) — THE TREE CURE (hull vs rays, the engine's own geometry):** when a
+ray-based steering field "doesn't see" thin obstacles (tree trunks, poles, thin props) that
+still STOP the entity, it's not a force problem — it's a GEOMETRY problem: the engine moves
+players with HULL traces (TryPlayerMove → TracePlayerBBox, a 32x32x72 volume), so a
+45°-spaced ray fan has blind gaps dozens of units wide exactly where a thin trunk fits. THE
+CURE: add ONE forward TR_TraceHullFilterEx along the heading with the player's REAL hull
+(mins -16/-16/0, maxs 16/16/72) from the REAL origin (feet — not the eye/field point), and
+feed its plane into the same avoidance stack as the rays (nearest-plane, wall-mode arming,
+projection list); convert the pre-emptive bounce and the detour's escape probes to hull
+traces too (a "clear run" must mean the BODY fits, not a line). GUARD: skip StartSolid hits
+on the probe/bounce (existing contact = the nudge's job), but count StartSolid on escape
+probes as total blockage. GENERAL LESSON: to predict what will stop a player, trace with
+the player's hull — rays are for AIMING, hulls are for MOVING. Bonus (MusicDirector): the
+game emits its NATIVE music server-side (tank/boomer themes) — stock music paths still need
+PrecacheSound() on the server or every retry logs "SV_StartSound: not precached"; and
+debug-hook convars ("log every sample to complete the table") must default to 0 once the
+table is confirmed, or they spam several lines per second forever.
 
 ## 6. OM_NetWatch — what it logs and how to read it
 

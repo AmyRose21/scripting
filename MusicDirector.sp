@@ -263,7 +263,7 @@
 //  dos viejos, la musica se pelea.
 // =====================================================================================
 
-#define MD_VERSION "1.5.0-unificado"
+#define MD_VERSION "1.5.1-unificado"   // v1.5.1 (2026-12-12): [1] FIX del spam del log reportado por el owner ("SV_StartSound: music/tank/tank.wav not precached (0)" ×N/segundo + el [NATIVO] del hook delante): el juego emite su música nativa server-side y esas rutas stock NUNCA estaban en la tabla de precache — ahora PrecacheAndDownload() precachea las 5 rutas del tank (g_TankWavs) + las 2 del boomer (pukricide): el SV_StartSound muere y la música nativa puede sonar de verdad (el bloqueo per-cliente de la v1.4 recién puede funcionar sobre algo audible); [2] md_native_debug ahora DEFAULT 0 (la tabla ya está COMPLETA y CONFIRMADA con datos reales; con 1 el [NATIVO] spamea varias veces por segundo — encenderlo solo para depurar rutas nuevas).
 
 #pragma semicolon 1
 #pragma newdecls required
@@ -493,7 +493,7 @@ public void OnPluginStart()
     g_cvBlockHorde     = CreateConVar("md_block_horde", "1", "v1.4: bloquear la musica nativa de HORDA/panico (music/panic, music/holdout) a quien esta oyendo musica custom", _, true, 0.0, true, 1.0);
     g_cvBlockEvents    = CreateConVar("md_block_events", "1", "v1.4: bloquear la musica nativa de eventos (finale/rescate/escape nativo) a quien esta oyendo musica custom", _, true, 0.0, true, 1.0);
     g_cvRespectBoomer  = CreateConVar("md_respect_boomer", "1", "v1.4: respetar la musica del vomito del boomer (pukricide/zombiebaitearly) como hacia el tankwave original — en modo quirurgico JAMAS se bloquea ni se para", _, true, 0.0, true, 1.0);
-    g_cvNativeDebug    = CreateConVar("md_native_debug", "1", "v1.4: log de cada sample nativo de musica que ve el hook (para completar la tabla de rutas del server con datos REALES y afinar las candidatas de horda/evento). Dejalo 1 los primeros dias y revisa logs/L(date).log", _, true, 0.0, true, 1.0);
+    g_cvNativeDebug    = CreateConVar("md_native_debug", "0", "v1.5.1: log de cada sample nativo de musica que ve el hook (para completar la tabla de rutas del server con datos REALES y afinar las candidatas de horda/evento). DEFAULT 0 desde v1.5.1: la tabla ya esta COMPLETA (todo CONFIRMADO con datos reales) y el log a 1 spamea [NATIVO] varias veces por segundo con cada repeticion de musica nativa — enciendelo solo para depurar rutas nuevas", _, true, 0.0, true, 1.0);
     g_cvMenuResume     = CreateConVar("md_menu_resume", "1", "v1.4: la musica puesta PARA TODOS se PAUSA cuando entra una etapa mayor (tank/escape/LMS) y al cerrarse esa etapa la cancion de antes VUELVE con el tiempo que le quedaba", _, true, 0.0, true, 1.0);
     g_cvMenuResumeFull = CreateConVar("md_menu_resume_full", "0", "v1.4: modo de reanudacion: 0 = la cancion vuelve con el TIEMPO RESTANTE de la etapa (como estaba); 1 = la cancion vuelve COMPLETA desde cero", _, true, 0.0, true, 1.0);
 
@@ -2171,6 +2171,27 @@ void PrecacheAndDownload()
         if (!PrecacheSound(sSound, true))
             LogMessage("[MusicDirector] AVISO: '%s' NO existe en sound/ — revisa que el MP3 este subido al server (la cancion no sonara).", sSound);
     }
+
+    // ---- v1.5.1 FIX: PRECACHE DE LA MUSICA NATIVA DEL JUEGO ----
+    // Reporte del owner (log del server): "SV_StartSound: music/tank/tank.wav
+    // not precached (0)" repetido varias veces por segundo, con el [NATIVO]
+    // del hook delante. Causa: el juego EMITE su musica nativa (tank/boomer)
+    // server-side y esas rutas stock NUNCA entraron a la tabla de precache
+    // del server (el PrecacheAndDownload solo cubria las listas CUSTOM):
+    // el engine tira el SV_StartSound en cada reintento (la musica nativa
+    // se repite mientras dura la etapa) y llena el log. Cura: precachear
+    // TODAS las rutas nativas CONFIRMADAS (g_TankWavs + las del boomer del
+    // log) — son contenido stock del juego, existen siempre; con el
+    // precache el SV_StartSound MUERE (y la musica nativa puede sonar de
+    // verdad, para los clientes que NO oyen custom — el bloqueo per-cliente
+    // de la v1.4 recien puede funcionar sobre algo AUDIBLE).
+    for (int i = 0; i < sizeof(g_TankWavs); i++)
+        if (!PrecacheSound(g_TankWavs[i], true))
+            LogMessage("[MusicDirector] AVISO: '%s' no se pudo precachear (¿contenido stock modificado?).", g_TankWavs[i]);
+    static const char sNativeBacteria[][] = { "music/bacteria/pukricide.wav", "music/bacteria/pukricide_l4d1.wav" };
+    for (int i = 0; i < sizeof(sNativeBacteria); i++)
+        if (!PrecacheSound(sNativeBacteria[i], true))
+            LogMessage("[MusicDirector] AVISO: '%s' no se pudo precachear (¿contenido stock modificado?).", sNativeBacteria[i]);
 
     // ---- descargas de la lista de arranque (SOLO bandwidth) ----
     // md_download_number 0 (default v1.2) = TODAS se descargan: el menu
