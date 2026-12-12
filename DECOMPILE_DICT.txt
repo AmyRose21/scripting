@@ -3,6 +3,17 @@ Generated 2026-12-11 by scripts/smx_analyzer.py.
 Format: [index] native name  (index = position in the SMX native table of the delivered binary)
         @DAT+0x<offset> = offset of a string inside the SMX DATA section (byte offset from DATA start)
 
+*** STATUS NOTE (Task 61, 2026-12-11) *****************************************
+* The binary this dictionary disassembles (manager v3.77.125) was REVERTED by the owner (commit
+* b843478): the live lineage is manager 3.77.119 -> 3.77.122 (Task 61: sonic.inc v6.48 tank combo,
+* smx 735,868 bytes, code 2,102,216 bytes, 0 compile errors). Native INDEXES and @DAT offsets in
+* this file do NOT match the current binaries. The generator script (scripts/smx_analyzer.py) was
+* recycled with the sandbox; regenerate the dict before trusting any index against a new smx.
+* The 84-plugin inventory section below was captured from the same reverted era — re-dump before
+* deep comparisons. Function-name lookups by SOURCE: use CACHE_function_index.txt (regenerated
+* for sonic.inc v6.48 and the current manager by scripts/linemap_task61.py).
+*****************************************************************************
+
 == 1. Plugin identity (delivered binaries) ==
 Sonic_ability_manager.smx   about 745.9 KB (compressed file; the exact byte count moves by a few
                             bytes with the compile time)   version "3.77.125"   code 2,120,996 bytes

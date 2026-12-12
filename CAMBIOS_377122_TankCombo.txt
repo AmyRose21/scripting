@@ -1,0 +1,128 @@
+===========================================================================
+ SUITE 3.77.122 — SONIC v6.48: "EL COMBO DEL TANK"
+ sonic.inc v6.45-OM -> v6.48-OM | Manager 3.77.119 -> 3.77.122
+ (v6.46/v6.47 = el LSA y su rastreo, REVERTIDOS por el owner: los
+  números se saltan a propósito para que no haya dos "v6.46")
+===========================================================================
+
+EL PEDIDO (del owner)
+--------------------------------
+"cambio del homing ahora el homing no aturdira (no colocara en
+stagger al tank) si no lo levantara del suelo y lo empujara.) (la
+fuerza de impulso sera regular y el empuje igual*
+
+porque? simple para que el homing tenga la posibilidad de usar el
+ataque multiple ahora se podra activar sin importar si el homing es
+su 1 activacion o ya ha usado el homing unas cuantas veces al
+detectar que el tank esta en el aire se aplicara el multi y no se
+podra reaplicar hasta que el homing cumpla su jornada de
+enfriamiento osea en pocas palabras solo sera un combo por homing
+(pasa el cd) y vuelve a tener 1 combo para usar. osea otro combo
+contra tank"
+
+QUÉ HACE AHORA EL HOMING CONTRA EL TANK
+----------------------------------------
+  [1] EL STAGGER SE FUE PARA SIEMPRE. El impacto del homing contra
+  el tank YA NO llama a SIStagger_Auto (el L4D_StaggerPlayer del
+  motor que lo dejaba tambaleando 3s): ahora lo LEVANTA DEL SUELO
+  y lo EMPUJA con fuerzas REGULARES — sonicom_homtank_lift 450
+  uu/s de elevación + sonicom_homtank_push 380 uu/s horizontales,
+  dirección Sonic -> tank. Física pura: sin estatua, sin congelado;
+  el tank sale volando de verdad (apex ~126u, la gravedad dibuja
+  el arco).
+
+  [2] EL COMBO (con la puerta disponible): el impacto queda
+  REEMPLAZADO por el LANZAMIENTO y la cadena entra en la fase
+  nueva TANKWAIT (fase 5 de la FSM): Sonic va rebotando hacia
+  atrás ("golpea, retrocede" — el rebote recto del zigzag,
+  re-afirmado por tick, doctrina v6.12) mientras el tank sube. A
+  los 0.22s (SONIC_HOMTANK_WAIT_T — la elevación ya lo subió
+  ~60-80u) el vuelo DETECTA al tank EN EL AIRE y ahí cae el GOLPE
+  1 del ataque múltiple de siempre: daño + OM_Stun = ESTATUA
+  SUSPENDIDA en pleno vuelo, y con ella LA MONEDA del v6.45
+  (zigzag o vórtice) + la regla del FINISH — la secuencia aérea
+  completa (v6.44/v6.45, intacta), ahora abierta por el propio
+  homing contra el tank. El daño del golpe 1 NO cae en el suelo:
+  llega EN EL AIRE (así el tank realmente vuela antes del primer
+  golpe y el juggling es de verdad).
+
+  [3] UN COMBO POR HOMING (la puerta). La puerta NO cuenta
+  activaciones: le da exactamente igual si el homing es su 1ª
+  activación o ya lo usaste varias veces (ventana C-C-C incluida).
+  Solo mira que el homing cumpla SU jornada de enfriamiento: la
+  activación que abre el combo arma la puerta hasta el FIN de su
+  propio CD (pasa el CD = vuelve a haber 1 combo). La puerta se
+  GASTA cuando el multi SE APLICA (el golpe 1 en el aire) — si el
+  tank nunca despega, el combo NO se consume.
+
+  [4] SALIDAS Y BORDES:
+   - El tank nunca despega (un techo, otro plugin lo clavó):
+     salida limpia a los 0.85s (SONIC_HOMTANK_FAILSAFE_T) con el
+     rebote clásico del homing (-500/+450) — la puerta SIGUE
+     ABIERTA para el próximo homing.
+   - El tank muere en pleno lanzamiento: cierre limpio de la
+     cadena (la red de siempre de HomChainThink).
+   - Tank YA en el aire al impacto (lo lanzó un coche, otro
+     jugador...): abre por el especial aéreo de siempre
+     (sonicom_homchain_air) y respeta la MISMA puerta — un combo
+     es un combo.
+   - Sin combo disponible (el CD corriendo): el homing contra el
+     tank = su daño de siempre (nunca lo ejecuta: lo deja a 1 HP)
+     + el LANZAMIENTO (lift + push, SIN stagger) + el flujo
+     normal (rebote + ventana de cadena).
+   - Cancelaciones de toda la vida (incap/agarre/muerte/cancel/
+     ResetSlot): Sonic_CancelHoming limpia la cadena igual que
+     siempre; ResetSlot re-arma la puerta.
+
+  [5] FIX RESCATADO DE LA V6.46 REVERTIDA — LA MONEDA: el reporte
+  del owner con la v6.45 decía que la 2ª variante "no parecía
+  salir": la tirada usaba GetURandomFloat (el stream del
+  SourcePawn). Ahora usa GetRandomFloat del MOTOR (el mismo RNG
+  del FX de siempre del archivo) — el 50/50 de sonicom_homspin_
+  chance sale de verdad, y el combo del tank hereda el fix (usa la
+  misma apertura).
+
+CONVARS NUEVOS
+--------------------------------
+  sonicom_homtank        1   (0 = el impacto v6.45 EXACTO: el
+                              stagger + empuje 800/+400 de antes)
+  sonicom_homtank_lift   450 (lift uu/s del lanzamiento — REGULAR)
+  sonicom_homtank_push   380 (empuje uu/s — REGULAR)
+  La puerta del combo NO tiene convar: es la jornada de CD del
+  propio homing (regla del owner textual). sonicom_homchain* y
+  sonicom_homspin* quedan TODOS intactos.
+
+QUÉ NO CAMBIÓ
+--------------------------------
+  El especial aéreo vs especiales/witch (disparador de siempre:
+  objetivo ya en el aire), el zigzag v6.44, el vórtice v6.45, el
+  finisher y su ritual, el spindash de suelo, el dropdash, el
+  peel, el homing normal contra especiales/witch/comunes, las
+  FX/estelas, los convars anteriores. La witch no recibe
+  lanzamiento (su vuelo es el WitchFlight de siempre).
+
+COMPILACIÓN
+--------------------------------
+  0 errores (spcomp64 SourceMod 1.12, mismo warning de siempre
+  del halflife.inc de SourceMod — CreateDialog deprecated, no es
+  del suite). Código: 2.095.536 -> 2.102.216 bytes. sonic.inc
+  8.924 -> 9.154 líneas. Sonic_ability_manager.smx 735.868 bytes
+  (compilado en la entrega; puedes recompilar con tu compile.exe
+  de siempre — el .sp es el mismo flujo).
+
+ESTRUCTURA DEL CÓDIGO (para los próximos chats)
+--------------------------------
+  Sonic_PerformHomingImpact  include/sonic.inc:7708  (el impacto:
+    primero el combo del tank, luego la cadena aérea, luego el
+    daño + el lanzamiento sin stagger del tank)
+  Sonic_HomTankGateArm       include/sonic.inc:7979  (la puerta:
+    1 combo por CD del homing)
+  Sonic_HomChainOpen         include/sonic.inc:7996  (golpe 1 +
+    la moneda + apertura de secuencia — compartido aéreo/tank)
+  Sonic_HomTankComboTryStart include/sonic.inc:8101  (el
+    lanzamiento + fase TANKWAIT)
+  Sonic_HomChainTryStart     include/sonic.inc:8169  (el disparador
+    aéreo de siempre + la puerta para tanks en el aire)
+  Sonic_HomChainThink        include/sonic.inc:8257  (la FSM:
+    fase 5 = TANKWAIT nueva, fases 1-4 intactas)
+===========================================================================

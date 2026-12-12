@@ -1,22 +1,39 @@
 # LEARNING.md — memory of hits, errors and knowledge (Sonic suite / L4D2 listen server)
 
-Last updated: 2026-12-11 (Task 60). Repo: https://github.com/AmyRose21/scripting (local clone
-`/home/z/my-project/repo/scripting`, HEAD `75e8a61`; the working tree now carries the Task 60 edits:
-manager **v3.77.125**). Environment: L4D2 listen server `127.0.0.1:27015`, SourceMod 1.12, the owner is
-the host.
+Last updated: 2026-12-11 (Task 61). Repo: https://github.com/AmyRose21/scripting (fresh clone this
+session at `/home/z/my-project/repo-scripting`, HEAD `b843478`; the working tree carries the Task 61
+edits: manager **v3.77.122**, sonic.inc **v6.48-OM**). Environment: L4D2 listen server
+`127.0.0.1:27015`, SourceMod 1.12, the owner is the host. NOTE: the sandbox is recycled between
+sessions — the old clone at `/home/z/my-project/repo` and the SM 1.12 toolchain at
+`/home/z/my-project/work/ref/sm112` were gone; Task 61 re-cloned and re-downloaded the compiler
+(sourcemod-1.12.0-git7265-linux, from https://sm.alliedmods.net/smdrop/1.12/ — pick the newest
+`sourcemod-1.12.0-gitXXXX-linux.tar.gz`, extract, use `addons/sourcemod/scripting/spcomp64`).
 
 ## 1. Task history in short
 
-* The owner reports `127.0.0.1:27015:send reliable stream overflow` on the host "en ráfaga" at chapter
+* **THE OWNER REVERTED TASK 60 AND THE LSA — commit `b843478` "ewe" (2026-12-11 18:06), discovered by
+  Task 61:** manager 3.77.125 -> **3.77.119** (the whole `OM_NETWATCH` section OUT, -467 lines),
+  sonic.inc v6.47 -> **v6.45** (the LSA v6.46 + the tracerock tracking port v6.47 OUT, -535 lines),
+  and the owner recompiled the smx themselves (733,223 bytes). Still in HEAD: the Task 60 sprite
+  caches (Sally/Shadow/Sage/Knuckles), the `l4d_path_to_goal` compile fix, `DECOMPILE_DICT*`,
+  `INFORME_OVERFLOW_ES.md` and the caches. **LESSON: diff the last-known HEAD against the real HEAD
+  before building on anything — the owner pushes reverts with the same "ewe" message as everything
+  else, and the working base may have moved BACK.**
+* Task 61 (this delivery): manager v3.77.122 + sonic.inc v6.48 — **THE TANK COMBO**: the homing no
+  longer staggers the tank; it lifts it off the ground + pushes it away, and when the flight detects
+  the tank in the air, golpe 1 of the aerial multi attack opens (zigzag or vortex, one combo per
+  homing cooldown). Details in section 5bis.
+* Task 60 (previous): manager v3.77.125 with `OM_NetWatch`, sprite caches, path plugin fix — the
+  NetWatch part was later reverted by the owner (see above).
+* The owner reported `127.0.0.1:27015:send reliable stream overflow` on the host "en ráfaga" at chapter
   changes, "desde que a Sonic le coloqué LSA, multi ataque y ataque giratorio" (all added 2026-12-11,
   manager 3.77.118-3.77.121). Owner also reports: without the manager loaded it does not happen.
+  (Status after the revert: the LSA and the tracking port are gone from the live build.)
 * v3.77.88 (Task 16/23) removed the Tails PauseFix `ClientCommand("pause")` ping-pong ("Zero-Net").
 * v3.77.122-3.77.124 (same day, parallel agent) blamed PathSense temp-entity beams and batched them. The
-  owner kept seeing the error. **Task 60 shows why those versions could not work:** a temp entity is not
+  owner kept seeing the error. **Task 60 showed why those versions could not work:** a temp entity is not
   allowed into the reliable stream (see 2).
 * Task 59 (previous chat): diagnosis only, no code. Its A/B idea was `sv_pausable 0` (pause pulses).
-* **Task 60 (this delivery):** manager v3.77.125 with `OM_NetWatch` (network watcher), sprite caches in
-  Sally/Shadow/Sage/Knuckles (no visual change), and a compile fix of the standalone path plugin.
 
 ## 2. Engine facts (reference source: BotoX/hl2_src-leak-2017, cached in `work/engine_src/`; NOT the L4D2 binary)
 
@@ -96,7 +113,48 @@ The sprite caches are behaviour preserving: the same path is precached at map st
 the index is identical to the one `PrecacheModel()` returned before; a late plugin load resolves it on
 first use. No FX parameter, model path, sound or gameplay value was modified.
 
+## 5bis. Task 61 — THE TANK COMBO (all compiled with 0 errors)
+
+Owner request (2026-12-11, verbatim): "cambio del homing ahora el homing no aturdira (no colocara en
+stagger al tank) si no lo levantara del suelo y lo empujara.) (la fuerza de impulso sera regular y el
+empuje igual... para que el homing tenga la posibilidad de usar el ataque multiple ahora se podra
+activar sin importar si el homing es su 1 activacion o ya ha usado el homing unas cuantas veces al
+detectar que el tank esta en el aire se aplicara el multi y no se podra reaplicar hasta que el homing
+cumpla su jornada de enfriamiento osea en pocas palabras solo sera un combo por homing (pasa el cd)
+y vuelve a tener 1 combo para usar. osea otro combo contra tank".
+
+| File | Change | Numbers |
+|---|---|---|
+| `include/sonic.inc` | v6.45 -> **v6.48**: [1] the homing impact vs TANK no longer calls `SIStagger_Auto` (that was the L4D_StaggerPlayer engine stagger, tank 3.0s) — instead it LIFTS + PUSHES the tank (regular forces, convars `sonicom_homtank_lift` 450 / `sonicom_homtank_push` 380, direction Sonic->tank). [2] with the combo gate open, the impact is REPLACED by the launch and the chain enters new phase 5 `TANKWAIT`: the flight re-asserts the back-bounce and at 0.22s, when it DETECTS the tank in the air, golpe 1 fires (damage + OM_Stun = suspended statue) + the v6.45 coin toss (zigzag/vortex) + the finish rule. [3] gate `g_fSonicHomTankNext` = one combo per HOMING CD (`Sonic_HomTankGateArm`: the activation that opened it arms the gate until ITS OWN action CD ends; window uses that already passed get a full 4.5s; no activation counting). [4] gate is spent when golpe 1 lands; if the tank never lifts off, clean exit at 0.85s WITHOUT spending it. [5] an already-airborne tank still opens through the normal aerial path (`Sonic_HomChainTryStart`) but also respects the gate. [6] RESCUED FIX from the reverted v6.46: the coin toss now uses `GetRandomFloat` (engine RNG) instead of `GetURandomFloat` (the owner reported variant 2 "no parecía salir" with the SourcePawn stream). New functions: `Sonic_HomTankGateArm` (7979), `Sonic_HomChainOpen` (7996, golpe 1 + toss extracted and shared aerial/tank), `Sonic_HomTankComboTryStart` (8101, the launch), TANKWAIT branch in `Sonic_HomChainThink` (8257). New convars: `sonicom_homtank` (1; 0 = exact v6.45 impact: stagger + 800/+400 push), `sonicom_homtank_lift` (450), `sonicom_homtank_push` (380) | file 8,924 -> 9,154 lines; baseline code 2,095,536 -> 2,102,216 bytes |
+| `Sonic_ability_manager.sp` | 3.77.119 -> **3.77.122** (numbers 3.77.120/121 were the reverted LSA versions; 122 is the first fresh number). Version note only, no functional change | 1 line (the changelog define) |
+| `Sonic_ability_manager.smx` | recompiled with the delivered sources (the owner may recompile with their own compile.exe) | 735,868 bytes |
+
+Numbers skipped on purpose: sonic.inc v6.46/v6.47 and manager 3.77.120/3.77.121 exist in the git
+history as delivered-then-reverted; reusing those numbers would make two different behaviours share a
+version string.
+
+### The homing-vs-tank flow after v6.48 (for future chats)
+
+1. `Sonic_PerformHomingImpact` (sonic.inc:7708) tries, in order: `Sonic_HomTankComboTryStart` (tank on
+   the ground + gate open -> launch + TANKWAIT, impact replaced), then `Sonic_HomChainTryStart`
+   (special/witch airborne -> the v6.44/45 aerial chain; a TANK here must also pass the tank gate),
+   then the normal impact — where a tank now gets damage (never lethal: capped to leave 1 HP) + the
+   LIFT/PUSH launch and NO stagger.
+2. `Sonic_HomChainThink` FSM phases: 1 = zigzag back-bounce, 2 = auto-guided dash-in, 3 = final lock
+   (pegado), 4 = vortex orbit (`SONIC_HOMCHAIN_SPIN`), **5 = TANKWAIT (new)**. The victim is
+   re-validated every tick; an invalid victim ends cleanly; `Sonic_CancelHoming` clears the whole
+   chain on every legacy exit (incap/grab/death/reset).
+3. The aerial chain vs specials/witches is UNTOUCHED (same trigger: victim already airborne at the
+   homing impact; `sonicom_homchain_air 0` also opens it against ground targets — with the air check
+   off, a grounded tank with the gate closed can still open the OLD chain through this path, which is
+   pre-existing v6.45 behaviour).
+4. The witch never gets the launch (her flight stays `WitchFlight_Launch`); commons are unchanged.
+
 ## 6. OM_NetWatch — what it logs and how to read it
+
+**(REVERTED BY THE OWNER in commit b843478 — the live manager v3.77.119/122 does NOT contain NetWatch
+any more. Kept here because the owner may ask for it back, and the reading guide still applies if it
+returns. The section was at lines 4292-4513 of the 3.77.125 manager.)**
 
 `om_netwatch 0|1|2` (1 = map-load window of 30 s + bursts + silent clients; 2 = one line per second
 always). Output goes to the server console and `addons/sourcemod/logs/L*.log`, prefix `[NetWatch]`.
@@ -157,32 +215,44 @@ entity's model), `Doll_Timer_NerviosRevive` / `DollSys_Timer_NerviosRevive` (onc
 * `static const char names[][] = { ... };` inside a function is valid.
 * The only warning of every build is `halflife.inc(655) warning 234 CreateDialog is marked as deprecated`:
   it comes from SourceMod's own stock `DisplayAskConnectBox` (halflife.inc:648-657), not from the suite.
-* Compile line (run in `/home/z/my-project/repo/scripting`):
-  `/home/z/my-project/work/ref/sm112/extracted/addons/sourcemod/scripting/spcomp64 -i. -iinclude <file>.sp -o <out>`.
+* Compile line (run in the repo root; the sandbox recycles, so Task 61 re-downloaded the toolchain):
+  `/home/z/my-project/work/ref/addons/sourcemod/scripting/spcomp64 -i. -iinclude <file>.sp -o <out>`.
   `l4d_path_to_goal.sp` compiles on its own (globals live in `include/l4d_path_to_goal.inc`).
+* **RNG (learned from the owner's own report):** `GetURandomFloat()` is the SourcePawn URCL stream and
+  the owner OBSERVED bias with it (v6.45 coin toss: "la 2ª variante no parecía salir"); the fix used
+  `GetRandomFloat(0.0, 1.0)` — the ENGINE RNG, the same one the always-on FX of the suite uses. Task 61
+  rescued that fix into `Sonic_HomChainOpen`. Prefer `GetRandomFloat` for gameplay-visible rolls.
 
 ## 9. Git facts
 
-* The real clone is `/home/z/my-project/repo/scripting` (a nested repository). `git` run one level above
-  shows the outer project instead.
+* The Task 61 clone lives at `/home/z/my-project/repo-scripting` (the Task 60 clone at
+  `/home/z/my-project/repo` was recycled with the sandbox). Always clone/pull fresh — the owner pushes
+  reverts with the same "ewe" commit message as normal commits.
 * The clone shows ~862 files as modified because of a file-mode change (100644 -> 100755,
   `core.filemode true`): `git diff --numstat` prints `0 0` for them. Real content changes are only the
-  files listed in section 5. Do not "fix" the modes and do not include those files in a delivery.
+  files listed in the task tables. Do not "fix" the modes and do not include those files in a delivery.
 
 ## 10. Hits and errors of this session
 
-* Hit: `CBaseTempEntity::Create` assert -> definitive reason why the TE-based fixes failed.
-* Hit: the standalone path plugin of the repo did not compile; fixed and verified.
-* Hit: hotscan line drift found by a dedicated offset check before trusting its line numbers.
-* Error: `any:...` in new-syntax code (error 147) -> `any ...`.
-* Error: patch script assumed 8 beam/glow pairs in Shadow.inc, the assertion stopped it at the real count
-  (6) and nothing half-applied was left; the script was made resumable.
-* Error: `Format(name, sizeof(name), " %s", name)` aliased output and argument -> replaced by a second
-  buffer before delivery (not left to chance).
-* Not possible here: Reddit (HTTP 403) and AlliedModders (HTTP 403) threads about this error were not
-  read; only the GMod wiki and the Mutant Tanks changelog on GitHub were opened. The official
-  ValveSoftware/source-sdk-2013 repository does not publish the engine (`src/engine/...` -> HTTP 404), so
-  the 2007-era body of the CRC sender could not be read from any legitimate source.
+* Hit: comparing the last-known HEAD (`75e8a61`) with the real HEAD (`b843478`) BEFORE building caught
+  the owner's revert (NetWatch out, LSA out) — building on the memory's assumption would have produced
+  a patch against a manager version that no longer exists.
+* Hit: `git show b843478^:include/sonic.inc` on the PRE-revert source recovered the v6.46 coin-toss fix
+  (`GetRandomFloat` instead of `GetURandomFloat`) and its owner-reported bias — rescued into v6.48.
+* Hit: the deferred golpe 1 (TANKWAIT) keeps the tank's launch REAL: stunning at the impact would freeze
+  it on the ground (a frozen body integrates no velocity, v6.4 doctrine) and the whole point is a tank
+  that visibly flies first.
+* Error avoided: `Sonic_HomChainEnd` bounces Sonic by `g_vSonicHomChainHitDir` — during TANKWAIT no golpe
+  had set it yet, so the launch path also stores the hit direction (a stale/zero vector would have made
+  the failsafe exit bounce straight up).
+* Not possible here: no live L4D2 server in this sandbox — the combo was verified by compiling (0
+  errors) plus a line-by-line re-read of every edited function, not by playing it. The owner tests in
+  the live server.
+* Older lessons that stay true (from Task 60's session): `CBaseTempEntity::Create` asserts the filter is
+  not reliable (TE beams can never enter a reliable stream); patch scripts should assert occurrence
+  counts and be resumable; `Format(name, sizeof(name), " %s", name)` aliases output and argument — use a
+  second buffer; Reddit/AlliedModders threads return HTTP 403 from this sandbox (GMod wiki and GitHub
+  raw are readable).
 
 ## 11. Owner rules that always apply
 
