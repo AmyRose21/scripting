@@ -1,0 +1,106 @@
+CAMBIOS 3.77.125 / sonic.inc v6.50 -> v6.51-OM — EL ANTI-ATASCO DEL LSA
+=====================================================================
+Reporte del owner (2026-12-12): "el personaje puede atascarse... porque? hay que tener en cuenta lo de
+las paredes invisibles que los supervivientes no pueden pasar o sitios donde solo los especiales
+pasan (lo cual es una molestia) y tambien en ocasiones donde se supone que deberia esta rodear el
+obstaculo de la manera correcta para poder golpearlo. pero en ocasiones se queda atascado. (no se
+si al trace que te pase tenia ese problema."
+
+RESPUESTA A LA PREGUNTA: ¿EL TRACEROCK ORIGINAL TENÍA ESE PROBLEMA?
+===================================================================
+SÍ — de DISEÑO. Releída la guía #2 (TRACEROCK_L4D_REFERENCE.md) completa:
+
+  [1] Es SIN ESTADO (§5): "stateless: the field IS the behavior" — el original NO tiene detector
+      de atasco, ni desvío, ni skip, ni nada que note "no estoy avanzando". Todo su comportamiento
+      es el campo de fuerzas de cada frame.
+  [2] Su ÚNICA salida era morir lento (§2.1): "speed < 50 → do nothing" — una roca que choca y
+      se frena deja de rastrear y ya está. Nadie ve una roca atascada.
+  [3] Y el problema de fondo es su PROPIA personalidad (§2.6): la doctrina del commit — con LOS
+      al objetivo el horizonte de obstáculos cae a 80, o sea la repulsión TOPE queda en 0.2
+      mientras la atracción tira 0.5→1.0: la red neta empuja HACIA DENTRO de cualquier muro que
+      haya entre la roca y un objetivo visible.
+
+Nuestro LSA portó ese vuelo fielmente — pero un PERSONAJE moliendo un muro invisible durante
+hasta ~4.5s (lo que duraba el presupuesto del golpe) sí se ve. Eso es lo que reportaste.
+
+LAS TRES CAUSAS CONCRETAS DEL ATASCO (autopsia del vuelo v6.50)
+===============================================================
+  [A] EL COMMIT CONTRA GEOMETRÍA INALCANZABLE: el rayo de LOS es FINO (un punto); el cuerpo de
+      Sonic es 32x32x72. Con LOS a través de un hueco donde el CUERPO no cabe (ventanitas, gaps
+      entre props, y los "sitios donde solo los especiales pasan" — las zonas a las que los
+      especiales llegan trepando/caídas donde un superviviente no entra), base=80, repulsión
+      tope 0.2 vs atracción hasta 1.0 → neto HACIA el muro, rumbo clavado por el giro acotado.
+  [B] BOLSILLOS CÓNCAVOS: en un hueco con paredes a ambos lados, las repulsiones simétricas se
+      CANCELAN y la atracción tira hacia adentro → mínimo local: moler en el sitio.
+  [C] SOBRE LOS MUROS INVISIBLES: los 13 rayos YA LOS VEN (MASK_SOLID — los clip brushes son
+      sólidos al trace, y durante el LSA el cuerpo de Sonic es COLLISION_GROUP_DEBRIS: solo
+      colisiona con la geometría del mundo, que es justo lo que los rayos trazan). O sea: el
+      muro invisible NO era invisible para el vuelo — lo que faltaba era NOTAR QUE NO SE
+      AVANZA. La cura vale para TODO bloqueador, incluidos los raros que el rayo no vea pero
+      el cuerpo respete.
+
+LA CURA (v6.51): LA DOCTRINA ANTI-STALL DE LA PROPIA GUÍA #1 (la que el SRB2 le puso a Amy)
+============================================================================================
+Tres capas, todas de la guía #1 — el tracerock no tenía ninguna:
+
+  [1] EL DETECTOR (guía #1 §9, los "stuck frames"): cada frame del vuelo se compara la posición
+      con la última muestra SANA — moverse más de 30u renueva la muestra; 0.4s SIN avanzar 30u
+      volando a 1500 uu/s = un EPISODIO de atasco. (Umbral elegido para no dar falsos positivos:
+      vuelo sano, rebotes de golpe y re-enganches mueven mucho más de 30u por frame.)
+
+  [2] EL DESVÍO (guía #1 §8 LSA_FindDetour textual: "probe ±15/30/45/60/80°, keep the angle
+      with the longest clear run"): Sonic_LSADetour sondea 8 yaw x 3 pitch alrededor de la
+      dirección al objetivo (24 rayos MASK_SOLID, tope 500u) y se queda con el rumbo del RUN
+      DESPEJADO MÁS LARGO — ese es el camino del rodeo. Las 24 sondas SOLO se pagan cuando hay
+      atasco (raro), nunca en vuelo sano. Después:
+        - EMPUJÓN de 600 uu/s que RE-IMPRIME la velocidad por el rumbo del rodeo: el giro
+          acotado solo NO sale del muro porque el heading quedó clavado apuntando al objetivo
+          (es la cura del v6.43: no se negocia con la física del tick, se re-imprime el vector).
+        - VENTANA de 0.45s donde la ATRACCIÓN se pone AL SERVICIO del rodeo (×1.5 hacia el run
+          limpio, en vez de hacia el objetivo): sin esto el commit re-clavaría el rumbo al muro
+          en el MISMO frame del empujón.
+
+  [3] EL SKIP ANTI-STALL (guía #1 §3, la doctrina de los 4 verbos: "never try to destroy the
+      indestructible — the chain just moves on"): al 3er episodio el objetivo se declara
+      INALCANZABLE (muro invisible, hueco de especiales, bolsillo) y la cadena SIGUE: búsqueda
+      del siguiente IGNORANDO a la víctima, presupuesto fresco; si no hay siguiente, el fin
+      natural limpio de siempre. YA NO SE MUELE EL MURO.
+
+  El presupuesto de episodios es POR OBJETIVO (máximo 3): se renueva en cada golpe, en cada
+  re-enganche y en cada skip. Peor caso por objetivo inalcanzable: ~1.6s y la cadena sigue.
+
+QUE SE VE EN JUEGO
+==================
+Sonic encadena, se cruza un muro invisible o un bolsillo: "[LSA] ¡Atasco! rodeando..." — un
+empujón lateral y el vuelo CURVA por el camino limpio (la atracción trabaja para el rodeo medio
+segundo); si el sitio es de verdad inalcanzable ("solo los especiales pasan"): "[LSA]
+¡Inalcanzable! siguiente..." y la bola YA va por el siguiente objetivo de la cadena. Nunca más
+quedarse moliendo un muro esperando el timer.
+
+LOS CAMBIOS, ARCHIVO POR ARCHIVO
+================================
+include/sonic.inc (v6.50 -> v6.51-OM, ~+185 líneas):
+  - 6 constantes nuevas en el bloque LSA (STUCK_MOVE 30 / STUCK_TIME 0.40 / STUCK_MAX 3 /
+    DETOUR_WIN 0.45 / DETOUR_KICK 600 / DETOUR_RAY 500).
+  - 5 globals nuevas del detector (g_vSonicLSALastPos, g_fSonicLSALastMove, g_iSonicLSAStuck,
+    g_fSonicLSADetourUntil, g_vSonicLSADetourDir).
+  - Sonic_LSADetour (la sonda del desvío de la guía #1 §8) — 24 rayos, solo en atasco.
+  - EL DETECTOR en Sonic_LSAThink (tras el cálculo de posición, antes de la doctrina del
+    commit): episodio 1-2 -> desvío + empujón + ventana; episodio 3 -> SKIP con re-enganche
+    (frame de transición) o fin natural.
+  - La ATRACCIÓN respeta la ventana de desvío (×1.5 hacia el run limpio).
+  - Reset del presupuesto POR OBJETIVO en los 4 puntos de asignación: activación, re-enganche
+    del think, golpe (ChainHit) y skip; limpieza total en Sonic_LSAEnd.
+
+Sonic_ability_manager.sp (3.77.124 -> 3.77.125):
+  - Solo el número de versión + la nota del changelog (el flujo del manager NO cambia).
+
+QUE NO CAMBIA NADA
+==================
+El vuelo SANO queda EXACTO: los 13 rayos, la doctrina del commit 80/1500, la repulsión 0.2/base,
+la atracción 0.5→1.0, el giro acotado π×1.5 y el lead 0.20 — el anti-atasco solo entra cuando NO
+se avanza. La cadena puntuada, el golpe, la cadencia Frontiers, la cámara v6.50, el homing y
+toda su cadena, spindash/dropdash/peel/comunes/ritual final: cero cambios. Sin convars nuevos.
+
+COMPILACIÓN: SourcePawn 1.12.0.7265 — LIMPIA (code 2,136,056 bytes; el único warning es el
+CreateDialog deprecado de halflife.inc del SDK, preexistente).

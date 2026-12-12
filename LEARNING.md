@@ -1,9 +1,9 @@
 # LEARNING.md — memory of hits, errors and knowledge (Sonic suite / L4D2 listen server)
 
-Last updated: 2026-12-12 (Task 65). Repo: https://github.com/AmyRose21/scripting (clone at
-`/home/z/my-project/repo-scripting`, HEAD `218a2e0` — Tasks 63/64 still uncommitted in the working
-tree; this delivery is manager **v3.77.124** + **sonic.inc v6.50-OM**: THE LSA CHASE CAMERA,
-answered by the owner's L4D2 leaks). Environment: L4D2 listen server
+Last updated: 2026-12-12 (Task 67). Repo: https://github.com/AmyRose21/scripting (clone at
+`/home/z/my-project/repo-scripting`, HEAD `218a2e0` — Tasks 63/64/65/66 still uncommitted in the
+working tree; this delivery is manager **v3.77.126** + **sonic.inc v6.52-OM**: THE LSA BOUNCE
+LAYER, the owner's idea + recipe from `l4d_tank_rock_bounce.sp` — now guide #3). Environment: L4D2 listen server
 `127.0.0.1:27015`, SourceMod 1.12, the owner is the host. NOTE: the sandbox is recycled between
 sessions — re-clone if `/home/z/my-project/repo-scripting` is missing and re-download the compiler
 (newest `sourcemod-1.12.0-gitXXXX-linux.tar.gz` from https://sm.alliedmods.net/smdrop/1.12/, use
@@ -14,7 +14,61 @@ with `-C`.
 
 ## 1. Task history in short
 
-* **Task 65 (this delivery): LA CÁMARA DEL LSA — the SRB2 §10 camera, answered by the owner's L4D2
+* **Task 67 (this delivery): LA CAPA DE REBOTE DEL VUELO LSA — the owner's idea + recipe
+  (uploaded `l4d_tank_rock_bounce.sp`, SilverShot 1.1: "al igual que trace tank este permite a
+  rebotar la roca del tank... usando la tecerccion del suelo y las paredes hara que sonic
+  rebote (de manera bastante lebe para evitar que este evite quedarse atascado. crees que es
+  bueno eh?").** VERDICT: YES — the missing layer: the v6.51 anti-stuck was REACTIVE (noticed
+  the grind after 0.4s), the bounce is PROACTIVE (cuts the stick in the SAME frame, before the
+  touch). RECIPE (asherkin's [TF2] RocketBounce, cited in the plugin header): the specular
+  reflection `v' = v − 2(n·v)n` via `TR_GetPlaneNormal`. TRANSLATION (full table in
+  `TANKROCK_BOUNCE_L4D_REFERENCE.md`, the NEW guide #3): [1] PRE-EMPTIVE not post-touch — the
+  rock bounces AFTER touching (Left4DHooks forwards + Silvers' 5u back-along-velocity nudge
+  written straight to m_vecOrigin); the LSA flight re-imprints velocity every frame, so it
+  traces the FINAL heading before printing and reflects at <40u — never penetrates, no nudge
+  needed; [2] "bastante leve" = KEEP 0.85 (Silvers: 0.75 compounding) but ONLY the bounce frame
+  — speed is recomputed from the convar each frame, so the loss is momentary and the attraction
+  re-curves instantly = a soft BANK, very Sonic pinball; [3] MASK_SOLID + the homing filter (not
+  the plugin's MASK_SHOT): the LSA body is COLLISION_GROUP_DEBRIS = world-only collision, so it
+  bounces off exactly what blocks it; [4] TIME_BOUNCE 0.1s = the cooldown; [5] THE RESONANCE —
+  the hole the v6.51 progress detector could never see (ping-pong between two walls moves 60u
+  per round trip = "healthy movement") — is closed by the BOUNCE BUDGET per victim (the
+  plugin's `repeat`): past 4 bounces every extra bounce IS a stuck episode of the v6.51 ladder,
+  respecting the detour window. The stuck episode is now FACTORED (`Sonic_LSAStuckEpisode`)
+  and is fed by TWO signals ([A] the slow flush grind from the progress detector, [B] the
+  over-budget bounces). ARCHITECTURE: bounce (instant) → detector+detour (0.4s) → skip.
+  Convar `sonicom_lsa_bounce` (1; 0 = v6.51 exact). The healthy flight is UNTOUCHED (the bounce
+  only engages within 40u of a plane). Compile clean (code 2,138,632 bytes). Details:
+  `CAMBIOS_377126_LSA_Rebote.txt` + §5quinquies.
+* **Task 66: EL ANTI-ATASCO DEL LSA — the character could get stuck (owner's
+  report: "el personaje puede atascarse... hay que tener en cuenta lo de las paredes invisibles
+  que los supervivientes no pueden pasar o sitios donde solo los especiales pasan (lo cual es una
+  molestia) y tambien en ocasiones donde se supone que deberia esta rodear el obtaculo de la
+  manera correcta para poder golpearlo... no se si al trace que te pase tenia ese problema").**
+  ANSWER TO THE OWNER'S QUESTION: YES — the tracerock original HAS this design problem (guide #2
+  §5: "stateless: the field IS the behavior" — no stuck detector, no detour, no skip; its only
+  exit was dying slow, §2.1 "speed < 50 → do nothing"), and the commit doctrine is the trap
+  (§2.6: with LOS, repulsion maxes at 0.2 vs attraction 0.5→1.0 → net INTO the wall). A stuck
+  ROCK is invisible; a stuck CHARACTER grinds visibly until the per-hit budget (~4.5s) expires.
+  ROOT CAUSES: [A] thin LOS ray vs 32×32×72 body (the "only specials pass" holes), [B] concave
+  pockets cancel symmetric repulsions (local minimum), [C] invisible walls are NOT the rays'
+  blind spot (MASK_SOLID sees clip brushes; the body is COLLISION_GROUP_DEBRIS = world-only
+  collision — exactly what the rays trace) — what was missing was NOTICING no progress. THE FIX
+  = guide #1's own anti-stall doctrine (sonic.inc **v6.51-OM** + manager 3.77.125): [1]
+  DETECTOR (§9 stuck frames): 0.4s without moving 30u while flying at 1500 = episode; [2] DETOUR
+  (§8 LSA_FindDetour: "keep the angle with the longest clear run"): `Sonic_LSADetour` probes 8
+  yaw × 3 pitch around the target direction (24 rays, paid ONLY on stuck), takes the longest
+  clear run, KICKS 600 u/s along it (re-imprints the velocity — the v6.43 cure; the turn clamp
+  alone can't unpin the heading) + a 0.45s window where the ATTRACTION works FOR the detour
+  (×1.5 toward the clean run — else the commit re-pins the same frame); [3] SKIP anti-stall
+  (§3: "never try to destroy the indestructible — the chain just moves on"): 3rd episode =
+  target unreachable → the chain moves to the next victim (scan ignoring it, fresh budget) or
+  ends naturally. Episode budget is PER VICTIM (reset on hit/re-engage/skip). No new convars (6
+  constants: STUCK_MOVE 30 / STUCK_TIME 0.40 / STUCK_MAX 3 / DETOUR_WIN 0.45 / DETOUR_KICK 600 /
+  DETOUR_RAY 500). The healthy flight (13 rays, commit doctrine, attraction, turn clamp, lead)
+  is UNTOUCHED. Compile clean (code 2,136,056 bytes). Details: `CAMBIOS_377125_LSA_AntiAtasco.txt`
+  + §5quinquies.
+* **Task 65: LA CÁMARA DEL LSA — the SRB2 §10 camera, answered by the owner's L4D2
   leaks.** Pedido: "lo de la camara tambien lo adaptaste? si revisas hay algo especial que se usa
   con la camara... [github.com/3kh0/left-4-dead-2] esta son las leak filtradas del left quizas
   aqui esten lo que maneja la camara que es que esta es especial en el srb para que haga un
@@ -287,6 +341,41 @@ m_bDrawViewmodel (viewmodel) — all server-side netprops, no client cvars; the 
 (github 3kh0, kept at `/home/z/my-project/work/l4d2_leak/`) are the definitive reference when
 doubt hits (view.cpp 687-701 = the view-entity render; player.cpp 9325 = SetViewEntity;
 player.cpp 8505 = m_hViewEntity replicated).
+
+**v6.51 (Task 66) — THE ANTI-STUCK (guide #1 §8/§3/§9):** the ray-field flight is STATELESS by
+design (tracerock) and can grind a wall the body can't cross: the commit doctrine (repulsion
+max 0.2 < attraction 1.0 with LOS) pushes INTO walls, the thin LOS ray passes through
+body-impossible holes (the "only specials pass" areas), concave pockets cancel symmetric
+repulsions. Fix = guide #1's own doctrine, 3 layers in `Sonic_LSAThink` + `Sonic_LSADetour`:
+[1] detector — 0.4s without advancing 30u at 1500 u/s = episode (`g_vSonicLSALastPos` /
+`g_fSonicLSALastMove`); [2] detour — probe 8 yaw × 3 pitch around the target (longest clear
+run to 500u), KICK 600 re-imprinting the velocity along it (the v6.43 cure — the turn clamp
+alone cannot unpin a heading stuck at a wall) + 0.45s window with the attraction ×1.5 FOR
+the detour run (`g_fSonicLSADetourUntil` / `g_vSonicLSADetourDir`); [3] skip — 3rd episode =
+unreachable, chain moves to the next victim. Episode budget PER VICTIM, reset at all 4 target
+assignments. LESSONS: invisible walls are NOT the rays' blind spot (MASK_SOLID sees clip
+brushes; the LSA body is COLLISION_GROUP_DEBRIS = world-only) — detect PROGRESS, not blockers;
+and when a ported reference has a hole, look at the OTHER guide in the same pair (guide #1 had
+the anti-stall doctrine the tracerock never needed as a rock).
+
+**v6.52 (Task 67) — THE BOUNCE LAYER (guide #3, the owner's `l4d_tank_rock_bounce.sp`):** the
+anti-stall doctrine was reactive (0.4s); the bounce is the PROACTIVE first layer — the specular
+reflection `v' = v − 2(n·v)n` (`TR_GetPlaneNormal`, asherkin's RocketBounce math) applied
+PRE-EMPTIVELY: the flight traces the FINAL heading before printing velocity and reflects at
+<40u from any world plane (the rock plugin bounces POST-touch + a 5u m_vecOrigin nudge; the LSA
+flight re-imprints velocity every frame, so it can redirect before ever penetrating — no nudge,
+no post-touch recovery). "Bastante leve" = KEEP 0.85 on the bounce frame ONLY (speed is
+recomputed from the convar each frame — momentary loss, the attraction re-curves = a soft bank).
+Mask = MASK_SOLID + the homing filter (the body is COLLISION_GROUP_DEBRIS = world-only: bounce
+off exactly what blocks you). THE TRAP THE PROGRESS DETECTOR COULD NEVER SEE: the resonance —
+ping-pong between two close walls MOVES (60u per round trip = "healthy"), so the 0.4s detector
+never fires; the BOUNCE BUDGET per victim closes it (past 4 bounces, each extra bounce = a
+stuck episode; the detour window is respected so the detour gets to work). LESSONS: [1] when a
+detector watches one signal (progress), list the failure modes of the OTHER signals and give
+each its own tripwire — two signals, one factored ladder (`Sonic_LSAStuckEpisode`);
+[2] re-imprinted-velocity flights can bounce BEFORE touching (trace the final heading right
+before the write) — post-touch recovery (the rock's nudge) is only for entities whose physics
+you don't own; [3] a per-event budget is the cheapest resonance cap.
 
 ## 6. OM_NetWatch — what it logs and how to read it
 
