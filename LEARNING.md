@@ -1,9 +1,13 @@
 # LEARNING.md — memory of hits, errors and knowledge (Sonic suite / L4D2 listen server)
 
-Last updated: 2026-12-12 (Task 67). Repo: https://github.com/AmyRose21/scripting (clone at
-`/home/z/my-project/repo-scripting`, HEAD `218a2e0` — Tasks 63/64/65/66 still uncommitted in the
-working tree; this delivery is manager **v3.77.126** + **sonic.inc v6.52-OM**: THE LSA BOUNCE
-LAYER, the owner's idea + recipe from `l4d_tank_rock_bounce.sp` — now guide #3). Environment: L4D2 listen server
+Last updated: 2026-12-12 (Task 69). Repo: https://github.com/AmyRose21/scripting (clone at
+`/home/z/my-project/repo-scripting`, HEAD `218a2e0` — Tasks 63-68 still uncommitted in the
+working tree; this delivery is manager **v3.77.128** + **sonic.inc v6.54-OM**: THE ANTI-GLUE
+CURE — the owner's hint was right (the spin v6.43 pattern: engine eating the written velocity
+at contact), root cause found IN THE L4D2 LEAKS: a MOVETYPE_FLY PLAYER moves via FullTossMove
+(no FullFlyMove in L4D2) and MOVECOLLIDE_DEFAULT zeroes ALL velocity on any floor-ish plane
+touch — cured with m_MoveCollide=FLY_BOUNCE during flight + projecting the FINAL velocity
+against all near planes + Silvers' 5u nudge). Environment: L4D2 listen server
 `127.0.0.1:27015`, SourceMod 1.12, the owner is the host. NOTE: the sandbox is recycled between
 sessions — re-clone if `/home/z/my-project/repo-scripting` is missing and re-download the compiler
 (newest `sourcemod-1.12.0-gitXXXX-linux.tar.gz` from https://sm.alliedmods.net/smdrop/1.12/, use
@@ -14,7 +18,67 @@ with `-C`.
 
 ## 1. Task history in short
 
-* **Task 67 (this delivery): LA CAPA DE REBOTE DEL VUELO LSA — the owner's idea + recipe
+* **Task 69 (this delivery): LA CURA DEL PEGADO — the owner's hint was RIGHT** ("Sigue aun
+  sin funcionar se queda pegado en las paredes. y aveces en el piso... quizas sufra el mismo
+  problema que tenia el spin o la embestida de metal sonic"): same family as the spin v6.43 —
+  the engine eats the written velocity at contact — but this time the eater is in the ENGINE
+  ITSELF, documented in the L4D2 leaks. DOWNLOADED FROM THE LEAKS (github.com/3kh0/left-4-dead-2,
+  raw.githubusercontent):
+  `game/shared/gamemovement.cpp` (5,783 lines — now at `/home/z/my-project/work/l4d2_leak/movement/`)
+  + `public/const.h`. THE AUTOPSY: [1] a PLAYER with MOVETYPE_FLY in L4D2 does NOT use
+  FullFlyMove (IT DOESN'T EXIST — PlayerMove's `case MOVETYPE_FLY` dispatches to **FullTossMove**,
+  projectile physics, l.5373-5375); on touching a plane, PerformFlyCollisionResolution runs the
+  floor-kill OUTSIDE the collide switch: with the player's MOVECOLLIDE_DEFAULT, ANY plane with
+  normal.z > 0.7 (floor, RAMP, STAIRS — GetMinGroundNormalZ l.734) executes `mv->m_vecVelocity.Init()`
+  — THE ENGINE ZEROES THE WHOLE VELOCITY (the condition `vel < 900 || collide != FLY_BOUNCE` is
+  ALWAYS true for a DEFAULT player): we imprint 1500 → touches floor → 0 → re-imprint → 0 =
+  glued to the floor; [2] our half: the v6.53 rail projected the FIELD (vSum) but the imprint is
+  `heading + clamped turn` — the stale heading pointed INTO the wall survives several frames of
+  the turn clamp, the engine's ClipVelocity peels the into-wall component each tick and the hull
+  rides FLUSH against the wall. THE CURE (3 pieces, under `sonicom_lsa_wall`): [1] `m_MoveCollide
+  = 1` during the flight (saved + restored in LSAEnd) — CAREFUL: the L4D2 enum is DEFAULT=0,
+  **FLY_BOUNCE=1**, CUSTOM=2, SLIDE=3 (public/const.h l.164-174 — NOT the base SDK order where
+  BOUNCE=2!): with FLY_BOUNCE the floor-kill only applies below 900 uu/s which the flight never
+  touches — touch = soft clip, never zero; [2] project the FINAL velocity (the actual TeleportEntity
+  write) against ALL near planes (the 13-ray loop now collects them: hits ≤64u, up to 3 distinct
+  normals dedup dot>0.95) with the 15% away-margin — the printed velocity NEVER enters a near
+  plane, so the engine has nothing to peel: no touch; [3] SILVERS' 5u NUDGE (from the owner's own
+  l4d_tank_rock_bounce): nearest plane <20u = existing contact → the position pops 5u along the
+  normal in the SAME TeleportEntity that writes the velocity (breaks the floor's SetGroundEntity
+  and the wall flush; trace-guarded so a pocket isn't nudged — that's the detour/skip's job).
+  Anti-glue architecture: projection (never enter) → FLY_BOUNCE (touch = clip not zero) → nudge
+  (glued = pop off) → bounce v6.52 (corners) → detour/skip v6.51 (impossible). NOTE: the homing
+  C-flight also flies the player with MOVETYPE_FLY — if it ever glues the same way, piece [1]
+  applies identically. Compile clean (code 2,143,292). Details: `CAMBIOS_377128_LSA_CuraPegado.txt`
+  + §5quinquies.
+* **Task 68: LA DOCTRINA DEL RIEL (THE WALL-RAIL FORCE DOCTRINE) — the owner
+  tested v6.52 live: "el rebote no es suficiente.. cuando detecte una pared el impulso hacia
+  adelante sea detenido y solo este la fuerza que haga que impulse a evitar el obtaculo /
+  un poco mas de fuerza al cambiar de direccion / una fuerza mayor a la de impulso neutralice
+  que este toque la pared" + "cuando los raycast detecten la pared ejerseran una fuerza
+  contraria a la pared... los cast aumentaran su detecion hasta el doble... le daran el impuso
+  si este detecta que si existe una salida" + 2 DIAGRAMS (read with the VLM skill — this model
+  channel gets no image input; `z-ai vision -p "..." -i file` works and is the way to see the
+  owner's drawings): [1] the ball with 13 rays, wall left, target right: "este busca la zona
+  mas corta para poder rodear el muro... empuje a sonic a una direccion que le ayude a salir
+  del muro"; [2] THE RAIL: the wall corner, the target beyond it, the "trayectoria de fuerza
+  guiada por la pared" — a sliding LANE where the wall's contrary force neutralizes the
+  into-wall component and the tangential one slides the ball to the target without touching.
+  THIS IS THE EXACT INVERSION of the v6.51 root cause (repulsion cap 0.2 lost to attraction
+  1.0 → the net pushed INTO the wall): NEAR THE WALL, THE WALL WINS. 4 PIECES: [1] WALL MODE
+  (any ray hit <150u arms it, per frame, stateless); [2] THE DOUBLED DETECTION (in wall mode
+  every ray's horizon ×2 — obstacles at twice the distance push early, and the OPEN cone — the
+  only push-free direction — IS the exit: "arriba salida? sí"); [3] THE RAIL (owner's options
+  1+3, same idea in two forces): the closest plane's normal is captured in the 13-ray loop
+  itself (TR_GetPlaneNormal), and AFTER summing the attraction, the field's INTO-plane
+  component is CANCELLED COMPLETELY + a 15% margin pushing AWAY (vSum' = vSum − n·(vSum·n)·(1+m)
+  when vSum·n < 0) — don't match the impulse, BEAT it; the tangential survives = the lane;
+  [4] THE FAST TURN (option 2): wall mode turn rate 1.5 → 2.5 rad/s. ANTI-STUCK ARCHITECTURE
+  NOW 5 LAYERS (force first): RAIL (150u) → BOUNCE v6.52 (40u emergency) → DETECTOR v6.51
+  (0.4s) → DETOUR → SKIP. The rail also protects the detour run. Convar `sonicom_lsa_wall`
+  (1; 0 = v6.52 exact) — with `sonicom_lsa_bounce` each layer is live-tunable separately.
+  Compile clean (code 2,140,112). Details: `CAMBIOS_377127_LSA_Riel.txt` + §5quinquies.
+* **Task 67: LA CAPA DE REBOTE DEL VUELO LSA — the owner's idea + recipe
   (uploaded `l4d_tank_rock_bounce.sp`, SilverShot 1.1: "al igual que trace tank este permite a
   rebotar la roca del tank... usando la tecerccion del suelo y las paredes hara que sonic
   rebote (de manera bastante lebe para evitar que este evite quedarse atascado. crees que es
@@ -376,6 +440,46 @@ each its own tripwire — two signals, one factored ladder (`Sonic_LSAStuckEpiso
 [2] re-imprinted-velocity flights can bounce BEFORE touching (trace the final heading right
 before the write) — post-touch recovery (the rock's nudge) is only for entities whose physics
 you don't own; [3] a per-event budget is the cheapest resonance cap.
+
+**v6.53 (Task 68) — THE WALL-RAIL FORCE DOCTRINE (the owner's diagrams):** the bounce alone was
+not enough ("el rebote no es suficiente") — the owner drew the real fix: the wall as a RAIL of
+contrary force. The insight inverts the v6.51 root cause instead of patching around it: the
+tracerock's repulsion CAP (0.2) always lost to the attraction (1.0), so near a wall the net
+force pushed INTO it; the rail makes the wall WIN: [1] wall mode arms at any ray hit <150u
+(per frame, stateless); [2] DOUBLED DETECTION — in wall mode every ray's horizon ×2, so
+obstacles at twice the distance push early and the OPEN cone (the only push-free direction)
+IS the exit ("busca la zona mas corta para rodear el muro"); [3] THE RAIL — capture the closest
+plane's normal INSIDE the 13-ray loop (TR_GetPlaneNormal, one handle, no extra trace) and
+after summing the attraction cancel the INTO-plane component COMPLETELY + a margin (×(1+0.15))
+that pushes AWAY: `vSum' = vSum − n·(vSum·n)·(1+m)` when `vSum·n < 0` — the forward impulse is
+stopped, the tangential survives = the sliding lane of diagram 2; [4] wall-mode turn 1.5→2.5
+rad/s (re-aim without the wait). LESSONS: [1] when a force cap loses to another force, don't
+cap harder — PROJECT the sum against the plane and let geometry arbitrate; [2] "detection
+doubled when danger is near" is one multiplication and turns a reactive field into a paranoid
+one that finds exits; [3] the owner's options 1+3 were the same idea (cancel vs beat the
+impulse) — implement both as cancel + margin; [4] the anti-stuck architecture is now FIVE
+layers (rail 150u → bounce 40u → detector 0.4s → detour → skip) and each has its own convar
+(`sonicom_lsa_wall`, `sonicom_lsa_bounce`) for live A/B testing.
+
+**v6.54 (Task 69) — THE ANTI-GLUE CURE (the L4D2 engine's floor-kill):** when a
+re-imprinted-velocity flight still "sticks" to walls/floors, READ THE ENGINE'S OWN MOVEMENT CODE
+(the leaks!): [1] **L4D2 has NO FullFlyMove** — a MOVETYPE_FLY *player* moves via FullTossMove
+(projectile physics) and its PerformFlyCollisionResolution runs a floor-kill OUTSIDE the
+movecollide switch: with the player's MOVECOLLIDE_DEFAULT, ANY plane with normal.z > 0.7 zeroes
+the ENTIRE velocity on touch (`mv->m_vecVelocity.Init()`) — an imprint-per-frame flight
+ping-pongs 1500→0→1500→0 and rides glued to the floor/ramps; [2] the cure is
+`m_MoveCollide = MOVECOLLIDE_FLY_BOUNCE` **= 1 in L4D2's public/const.h** (DEFAULT=0, BOUNCE=1,
+CUSTOM=2, SLIDE=3 — NOT the base SDK order, BOUNCE=2 there: always verify the enum in the
+target's own headers!) — the floor-kill then only applies below 900 uu/s; [3] projecting the
+FIELD is not enough: the printed velocity is `stale heading + clamped turn`, so the stale
+into-wall heading keeps riding flush for several frames — project the FINAL velocity against
+every near plane (collect them in the same ray loop: ≤64u, up to 3 deduped normals, sequential
+projection); [4] Silvers' 5u position nudge (the owner's own bounce plugin's recipe) breaks
+existing contact when popped in the SAME TeleportEntity that writes velocity — and never fight
+SetGroundEntity with velocity alone: pop the position. GENERAL LESSON: "velocity written but
+entity still stuck" → check what the ENGINE does to that velocity inside the same tick's
+movement (ClipVelocity / floor-kill zeroing / friction) — the fix belongs to the channel the
+engine eats, not to more force.
 
 ## 6. OM_NetWatch — what it logs and how to read it
 

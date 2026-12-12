@@ -1,0 +1,99 @@
+CAMBIOS 3.77.126 / sonic.inc v6.51 -> v6.52-OM — LA CAPA DE REBOTE DEL VUELO LSA
+===============================================================================
+Idea + receta del owner (2026-12-12, subió l4d_tank_rock_bounce.sp): "tengo una idea mira esta
+esto al igual que trace tank este permite a rebotar la roca del tank. aqui la estrategia seria
+usando la tecerccion del suelo y las paredes hara que sonic rebote (de manera bastante lebe para
+evitar que este evite quedarse atascado. crees que es bueno eh?"
+
+RESPUESTA: SÍ, ES BUENA — y es exactamente la capa que faltaba
+=================================================================
+El anti-atasco v6.51 era REACTIVO: notaba la molienda cuando ya llevaba 0.4s sin avanzar. El
+rebote es PROACTIVO: corta el atasco en el MISMO frame, ANTES de tocar el muro. Y de regalo es
+muy Sonic: los bancos estilo pinball por los pasillos.
+
+LA RECETA (el plugin de SilverShot, la matemática es de asherkin — [TF2] RocketBounce,
+citado en el header del propio plugin):
+  El reflejo especular v' = v − 2(n·v)n contra la normal del plano (TR_GetPlaneNormal):
+  n·v = cuánta velocidad apunta HACIA el muro; se resta el doble: la componente tangencial
+  sobrevive intacta, solo se voltea la que entra al plano. La misma reflexión de la óptica.
+
+LA TRADUCCIÓN (lo que cambió y por qué — desglose completo en
+TANKROCK_BOUNCE_L4D_REFERENCE.md, la guía #3):
+  [1] PRE-EMPTIVO en vez de POST-TOQUE: la roca del tank rebota DESPUÉS de tocar (forwards de
+      Left4DHooks + el nudge de 5u de despegue de Silvers, escrito directo a m_vecOrigin para
+      no re-pegarse). El vuelo del LSA RE-IMPRIME la velocidad cada frame: se traza el RUMBO
+      FINAL antes de imprimir y si el plano está a menos de 40u el rumbo rebota AHORA —
+      nunca penetra, nunca necesita nudge.
+  [2] LO "LEVE" DEL OWNER = KEEP 0.85 (Silvers usa 0.75 por rebote, acumulativo): aquí la
+      pérdida es SOLO la del frame del rebote (la velocidad se recalcula del convar cada
+      frame, no se acumula) y la atracción re-curva al instante — un BANCO suave, no un
+      rebote de goma que muere de hambre la cadena.
+  [3] MASK_SOLID + el filtro del homing (NO el MASK_SHOT del plugin): el cuerpo del LSA es
+      COLLISION_GROUP_DEBRIS = solo colisiona con la geometría del mundo — rebota exactamente
+      de lo que lo bloquea (muros, suelos, muros invisibles) y los props/objetivos le siguen
+      siendo transparentes como siempre.
+  [4] El TIME_BOUNCE 0.1s de Silvers = el enfriamiento entre rebotes (un mismo roce dispara
+      varios callbacks de touch).
+  [5] LA RESONANCIA — el hueco que el detector v6.51 NO veía: el ping-pong entre dos muros
+      se mueve 60u por cada ida y vuelta = "movimiento sano" para el detector de avance, que
+      NUNCA dispara. La caza el PRESUPUESTO por objetivo (el `repeat` del plugin, 3 =
+      explosión; aquí no hay explosiones): pasados 4 rebotes, cada rebote extra ES un
+      episodio de la escalera v6.51 (desvío -> skip), respetando la ventana del desvío para
+      dejarlo trabajar.
+
+LA ARQUITECTURA FINAL DEL ANTI-ATASCO (3 capas, dos señales, una escalera)
+==========================================================================
+  CAPA 1 — REBOTE (v6.52, instantáneo): reflejo del rumbo final a <40u de cualquier plano
+           del mundo. La molienda ni empieza; la atracción re-curva = banco.
+  CAPA 2 — DETECTOR + DESVÍO (v6.51, 0.4s): para lo que el rebote no cura:
+           [A] la molienda LENTA deslizándose plano contra el muro (sin componente normal
+           que rebotar — el detector de avance la caza) y [B] la resonancia ping-pong
+           (el presupuesto de rebotes la caza). El episodio quedó FACTORIZADO en
+           Sonic_LSAStuckEpisode: lo suben las DOS señales al MISMO contador.
+           Episodios 1-2 = desvío (24 sondas, el run más limpio + empujón), 3 = skip.
+  CAPA 3 — SKIP (v6.51): lo imposible (muro invisible, hueco de especiales) — la cadena
+           SIGUE con el siguiente objetivo; sin siguiente = fin natural limpio.
+
+QUE SE VE EN JUEGO
+==================
+Sonic encadena hacia un objetivo, se cruza un pilar o una esquina: en vez de molienda, la bola
+BANCA contra el plano y la atracción la re-curva hacia el objetivo — rebote(s) suave(s) a toda
+velocidad y al golpe. En un bolsillo estrecho: 4 bancos y a la 5a vez el desvío lo saca por el
+run más limpio. En lo imposible: skip y siguiente víctima. Los bancos solo cuestan el frame del
+rebote (85% de velocidad ese frame, al siguiente ya va a full).
+
+LOS CAMBIOS, ARCHIVO POR ARCHIVO
+================================
+include/sonic.inc (v6.51 -> v6.52-OM, ~+150 líneas):
+  - 4 constantes nuevas (BOUNCE_DIST 40 / BOUNCE_KEEP 0.85 / BOUNCE_MAX 4 / BOUNCE_CD 0.1).
+  - 2 globals nuevos (g_iSonicLSABounces = presupuesto por objetivo, g_fSonicLSABounceCd).
+  - Convar nuevo sonicom_lsa_bounce (1; 0 = la v6.51 exacta, sin rebotes).
+  - LA CAPA DE REBOTE en Sonic_LSAThink (entre el giro acotado y la impresión de la velocidad):
+    traza el rumbo final, y a <40u del plano refleja v' = v − 2(n·v)n (guardia: solo si el rumbo
+    ENTRA al plano, n·v < 0); enfriamiento 0.1s; sobre-presupuesto = episodio de la escalera.
+  - Sonic_LSAStuckEpisode FACTORIZADO (antes inline en el bloque del detector): el desvío y el
+    skip en una función, invocada por las dos señales (la molienda lenta del detector de
+    avance y los rebotes extra del presupuesto).
+  - Resets del presupuesto de rebotes en los 4 puntos de asignación de objetivo (activación,
+    re-enganche, golpe, skip) + limpieza en LSAEnd.
+
+Sonic_ability_manager.sp (3.77.125 -> 3.77.126):
+  - Solo el número de versión + la nota del changelog (el flujo del manager NO cambia).
+
+TANKROCK_BOUNCE_L4D_REFERENCE.md (NUEVO, la guía #3):
+  - El desglose completo del plugin del owner (la matemática del rebote, sus guards, la
+    traducción pieza por pieza con el por qué de cada diferencia) para que ningún chat futuro
+    lo re-analice.
+
+QUE NO CAMBIA NADA
+==================
+El vuelo SANO queda EXACTO: los 13 rayos, la doctrina del commit 80/1500, la repulsión, la
+atracción, el giro acotado π×1.5, el lead 0.20 — el rebote solo entra a <40u de un plano, donde
+el vuelo viejo molía. La cadena puntuada, el golpe, la cadencia Frontiers, la cámara v6.50, el
+homing y toda su cadena, spindash/dropdash/peel/comunes/ritual final: cero cambios.
+
+PALANCA NUEVA: sonicom_lsa_bounce (1 = rebotes; 0 = apagar la capa en vivo y quedarse en la
+v6.51 exacta).
+
+COMPILACIÓN: SourcePawn 1.12.0.7265 — LIMPIA (code 2,138,632 bytes; el único warning es el
+CreateDialog deprecado de halflife.inc del SDK, preexistente).

@@ -1,0 +1,109 @@
+CAMBIOS 3.77.128 / sonic.inc v6.53 -> v6.54-OM — LA CURA DEL PEGADO (la autopsia con las leaks del L4D2)
+================================================================================================
+Reporte del owner en vivo: "Sigue aun sin funcionar se queda pegado en las paredes. y aveces en el
+piso puedes indagar eso? quizas sufra el mismo problema que tenia el spin o la embestida de metal
+sonic".
+
+LA PISTA ERA SUYA Y ERA CORRECTA — el MISMO patrón del spin v6.43: la velocidad escrita es comida
+por la respuesta del motor en el tick de contacto. Pero esta vez el comedero es del PROPIO engine
+y está documentado en las leaks del L4D2 que subió el owner (github.com/3kh0/left-4-dead-2 —
+se descargaron game/shared/gamemovement.cpp (5.783 líneas) y public/const.h).
+
+LA AUTOPSIA (dos causas distintas, las dos confirmadas en código)
+=================================================================
+[1] EL PISO — LA BOMBA (del engine): un PLAYER con MOVETYPE_FLY en L4D2 NO usa FullFlyMove
+    (¡NO EXISTE en este engine! — el "case MOVETYPE_FLY" del PlayerMove() despacha a
+    FullTossMove, física de PROYECTIL, gamemovement.cpp l.5373). Y al tocar un plano,
+    PerformFlyCollisionResolution (l.5399+) hace esto con el collide DEFAULT que tiene un player:
+
+        // stop if on ground
+        if (pm.plane.normal[2] > GetMinGroundNormalZ())   // 0.7: piso, RAMPA, ESCALERA
+        {
+            ...
+            if (vel < (30 * 30) || (player->GetMoveCollide() != MOVECOLLIDE_FLY_BOUNCE))
+            {
+                SetGroundEntity( &pm );
+                mv->m_vecVelocity.Init();      // ← EL MOTOR CERA LA VELOCIDAD COMPLETA
+            }
+        }
+
+    Para un player DEFAULT esa condición es SIEMPRE cierta: TODO plano más plano que 45°
+    (piso, rampa, escalera, terreno inclinado) CERA la velocidad COMPLETA al toque. El vuelo
+    imprime 1500 -> toca el piso -> CERO -> re-imprime -> toca -> CERO: PEGADO AL PISO, el
+    ping-pong perfecto ("aveces en el piso").
+
+[2] LA PARED — LA MITAD NUESTRA: el riel v6.53 proyectaba el CAMPO (vSum) contra el plano,
+    pero lo que se IMPRIME es heading + giro acotado — y el heading VIEJO, apuntando al muro,
+    sobrevivía varios frames al clamp de giro (2.5 rad/s = ~7°/frame). El motor pelaba la
+    componente que entraba cada tick (ClipVelocity) y el hull quedaba FLUSH contra el muro
+    ("se queda pegado en las paredes"). La mitad del engine: en rampas/terrenos inclinados
+    el floor-kill de [1] también dispara al volar bajo.
+
+LA CURA (3 piezas, todas bajo sonicom_lsa_wall)
+===============================================
+[1] MOVECOLLIDE_FLY_BOUNCE DURANTE EL VUELO (la cura del engine, UNA línea): al activar el
+    LSA se pone m_MoveCollide = 1 (¡el enum de ESTE L4D2 es DEFAULT=0, BOUNCE=1, CUSTOM=2,
+    SLIDE=3, verificado en public/const.h l.164-174 — ¡NO el orden del SDK base donde
+    BOUNCE=2!): el floor-kill SOLO aplica a velocidad < 900 uu/s, que el vuelo (1500+) jamás
+    toca — el toque pasa a clip suave, NUNCA cero total. En superficies normales (fricción
+    1.0) el backoff 2.0−1.0 = el mismo clip de siempre; en hielo (0.1) = 1.9 = rebote pinball
+    (estilo Sonic). El valor viejo se GUARDA y se RESTAURA al salir (LSAEnd — el único funnel
+    de salida: Cancel también embucha ahí).
+[2] LA PROYECCIÓN DE LA VELOCIDAD FINAL (la cura nuestra): el bucle de 13 rayos ahora
+    colecta TODOS los planos cercanos (hits ≤64u, hasta 3 normales distintas, dedup por
+    dot>0.95) y DESPUÉS del rebote/giro se proyecta la VELOCIDAD que se va a IMPRIMIR contra
+    cada uno (vel −= n·(vel·n)·1.15 si entra): la velocidad impresa NUNCA entra a un plano
+    cercano — el motor no tiene nada que pelar ni que cazar, NO HAY TOQUE. Esto cierra el
+    hueco del heading viejo: da igual de dónde venga el rumbo, lo que sale por el
+    TeleportEntity ya no entra a ningún plano cercano.
+[3] EL NUDGE DE 5u DE SILVERS (la receta del l4d_tank_rock_bounce que subió el owner — su
+    plugin lo usaba para despegar la roca del muro): si el plano más cercano está a <20u
+    (hull YA en contacto), la posición se despega 5u por la normal EN EL MISMO TeleportEntity
+    que imprime la velocidad — rompe el SetGroundEntity del piso y el flush del muro.
+    Con guardia de trace: si el nudge metería el hull en otro sólido (bolsillo), no se hace —
+    ese caso es del desvío/skip de la v6.51.
+
+LA ARQUITECTURA ANTI-PEGADO COMPLETA (la fuerza primero, la emergencia después)
+===============================================================================
+  1. LA PROYECCIÓN (64u): la velocidad nunca entra — no hay toque.
+  2. FLY_BOUNCE (si aún así tocas a velocidad de vuelo): clip suave, nunca cero.
+  3. EL NUDGE (20u): si ya estás en contacto, despegue de 5u por la normal.
+  4. EL REBOTE v6.52 (40u): esquinas head-on — el banco pinball.
+  5. DETECTOR/DESVÍO/SKIP v6.51 (0.4s): lo imposible (bolsillos) — la cadena sigue.
+
+QUE SE VE EN JUEGO
+==================
+La bola ya no se pega: al acercarse a un piso o rampa deja de "aterrizar" (el engine ya no
+le cera la velocidad — se desliza o rebota suave) y en las paredes el rumbo impreso ya nunca
+entra al plano — desliza el carril del riel a distancia en vez de moler el muro. Si por una
+esquina llega a rozar, el nudge la despega al instante.
+
+LOS CAMBIOS, ARCHIVO POR ARCHIVO
+================================
+include/sonic.inc (v6.53 -> v6.54-OM, ~+120 líneas):
+  - 5 constantes nuevas (WALL_PLANE_R 64 / WALL_PLANES 3 / WALL_NUDGE 20 / WALL_NUDGE_U 5 /
+    MOVECOLLIDE_BOUNCE 1 — el enum L4D2, NO el del SDK base).
+  - 2 globals nuevos (g_iSonicLSAOldCollide + g_bSonicLSACollideSaved).
+  - Sonic_LSA_Ability4: guarda el m_MoveCollide y pone FLY_BOUNCE (bajo el convar).
+  - Sonic_LSAEnd: lo devuelve al salir (único funnel — Cancel embucha ahí).
+  - El bucle de 13 rayos: colecta los planos cercanos (normal + dedup, ≤64u, hasta 3).
+  - TRAS el rebote y ANTES del TeleportEntity: la PROYECCIÓN de la velocidad final contra
+    todos los planos cercanos + el NUDGE de 5u si hay contacto (<20u), en el MISMO write.
+  - Descripción del convar sonicom_lsa_wall actualizada.
+
+Sonic_ability_manager.sp (3.77.127 -> 3.77.128):
+  - Solo el número de versión + la nota del changelog (el flujo del manager NO cambia).
+
+QUE NO CAMBIA NADA
+==================
+El riel v6.53 COMPLETO (modo muro, detección doble, proyección del campo, giro rápido), el
+rebote v6.52, la doctrina del commit 80/1500, la atracción (y su ventana de desvío), la cadena
+puntuada, el golpe, la cadencia Frontiers, la cámara v6.50, el homing y toda su cadena,
+spindash/dropdash/peel/comunes/ritual final: cero cambios.
+
+NOTA PARA EL FUTURO: el vuelo del homing (C) también usa MOVETYPE_FLY en el player — si
+algún día se pega igual, la cura [1] (m_MoveCollide=1 durante su vuelo) aplica igual. Hoy no
+se toca (el owner no lo ha reportado ahí).
+
+COMPILACIÓN: SourcePawn 1.12.0.7265 — LIMPIA (code 2,143,292 bytes; el único warning es el
+CreateDialog deprecado de halflife.inc del SDK, preexistente).

@@ -1,0 +1,106 @@
+CAMBIOS 3.77.127 / sonic.inc v6.52 -> v6.53-OM — LA DOCTRINA DEL RIEL (los diagramas del owner)
+================================================================================================
+Reporte del owner tras probar la v6.52 en vivo: "el rebote no es suficiente.. creo que en si lo
+que deberiamos hacer como hace el srb con el rebote es que cuando detecte una pared el impulso
+hacia adelante sea detenido y solo este la fuerza que hace que impulse a tratar de evitar el
+obtaculo (osea el movimiento.. la 2 obcion seria dare un poco mas de fuerza al cambiar de
+direccion para que no tarde tanto tiempo en cambiar la direccion hacia el objetivo la 3 opcion
+parecida a la 1 es que una fuerza (mayor a la de impulso neutralize que este toque la pared"
++ "cuando los raycast detecten la pared ejerseran una fuerza contraria a la pared para guiar al
+ataque a que este no la toque... los otros taycast de las otras direcciones ejemplo abajo? piso?
+no derecha? pared? no izquierda pared? no. arriba salida? si... al detectar la pared los cast
+aumentaran su detecion (hasta el doble de su deteccion normal. para detectar si consige alguna
+pared o piso o objeto que este estorbando y estos le daran el impuso si este detecta que si
+existe una salida" + 2 diagramas.
+
+LOS DIAGRAMAS (leídos con visión)
+=================================
+[1] La bola con los 13 rayos radiando, el muro a la izquierda (el rayo largo lo toca), el
+    objetivo a la derecha: "este busca la zona mas corta para poder rodear el muro. con el
+    sistema de raycast que serviría para que este empuje a sonic a una direccion que le ayude
+    a salir del muro" — los rayos ENCUENTRAN la salida y EMPUJAN hacia ella.
+[2] EL RIEL: la esquina del muro, el objetivo ("obietiv") al otro lado, y la "trayectoria de
+    fuerza guiada por la pared" — un CARRIL de deslizamiento: la fuerza contraria del muro
+    neutraliza la componente que choca, la tangencial desliza la bola hasta el objetivo SIN
+    TOCARLO. El muro como RIEL, no como obstáculo.
+
+LA IDEA CENTRAL
+===============
+Es la INVERSIÓN EXACTA de la causa raíz que la autopsia v6.51 había encontrado: la repulsión
+tope 0.2 del tracerock PERDÍA contra la atracción 1.0 y la red neta empujaba HACIA DENTRO del
+muro (la molienda). La doctrina del riel la invierte: CERCA DEL MURO, EL MURO MANDA — la fuerza
+contraria no empataría el impulso: lo VENCE.
+
+LAS 4 PIEZAS (las 3 opciones del owner + la detección doble, que son complementarias)
+=====================================================================================
+[1] MODO MURO (WALL_NEAR 150): el primer rayo que toque algo a menos de 150u lo arma. Por
+    frame y SIN ESTADO: se re-arma solo cada frame (el frente suele detectar primero; si se
+    desliza tangencial, el rayo lateral lo mantiene armado).
+[2] LA DETECCIÓN DOBLE (WALL_RANGE 2.0 — textual del owner): en modo muro el horizonte de
+    TODOS los rayos se DOBLA. En modo commit (base 80) pasan a ver 160; en ciego (1500) a 3000.
+    Efecto doble: los obstáculos al doble de distancia empiezan a empujar ANTES, y el cono
+    ABIERTO — la única dirección sin empuje — ES la salida ("abajo? piso? no... arriba salida?
+    sí"): así el campo "busca la zona mas corta para rodear el muro" del diagrama 1.
+[3] EL RIEL (las opciones 1+3 del owner, que son la misma idea en dos fuerzas):
+    se captura la NORMAL del plano más cercano en el propio bucle de los 13 rayos
+    (TR_GetPlaneNormal) y DESPUÉS de sumar la atracción, la componente del campo que ENTRA al
+    plano se CANCELA COMPLETA y un margen del 15% (WALL_MARGIN) añade empuje hacia AFUERA:
+    "el impulso hacia adelante sea detenido y solo este la fuerza que hace que impulse a
+    tratar de evitar el obstaculo" + "una fuerza mayor a la de impulso neutralice que este
+    toque la pared" — no empatar: VENCER, que no toque. La componente TANGENCIAL sobrevive
+    intacta: esa es la "fuerza que ayuda" del diagrama 2, el carril de deslizamiento hacia el
+    objetivo sin tocar el muro.
+    La matemática: vSum' = vSum − n·(vSum·n)·(1+margen), solo si (vSum·n) < 0 (lo que ya
+    aleja, libre). La proyección mata la componente normal; el margen invierte su sentido.
+[4] EL GIRO RÁPIDO (WALL_TURN 2.5 — la opción 2 del owner): en modo muro el giro acelera
+    1.5 -> 2.5 rad/s: "un poco mas de fuerza al cambiar de direccion para que no tarde tanto
+    tiempo en cambiar la direccion hacia el objetivo".
+
+LA ARQUITECTURA ANTI-ATASCO COMPLETA (5 capas — la FUERZA primero, la emergencia después)
+=========================================================================================
+  1. EL RIEL (150u, fuerza): nunca debería llegar a tocar — el campo se proyecta contra el
+     plano y desliza el carril. La salida la encuentra la detección doble.
+  2. EL REBOTE v6.52 (40u, emergencia especular): si algo se cuela hasta 40u, reflejo
+     especular pre-emptivo al 85% de velocidad.
+  3. EL DETECTOR v6.51 (0.4s): la molienda lenta que ni el riel ni el rebote curan
+     (deslizarse plano contra el muro sin componente normal).
+  4. EL DESVÍO (24 sondas + empujón): el run más limpio.
+  5. EL SKIP (lo imposible): la cadena sigue con el siguiente objetivo.
+EL RIEL TAMBIÉN PROTEGE AL DESVÍO: durante la ventana de desvío, la fuerza del rodeo pasa
+por el riel (no puede rozar el muro tampoco).
+
+QUE SE VE EN JUEGO
+==================
+Sonic vuela hacia un objetivo y hay un pilar en el camino: a 150u del pilar el campo se
+vuelve "paranoico" (detección doble), la fuerza que iba directo al objetivo se le cancela la
+parte que chocaría y la bola se pone a DESLIZAR el carril paralelo al muro — como el riel del
+diagrama 2 — y sale al otro lado hacia el objetivo SIN tocarlo. El cambio de dirección es
+más rápido (giro 2.5). El rebote ya casi no actúa: queda como emergencia para lo que se cuele
+hasta 40u.
+
+LOS CAMBIOS, ARCHIVO POR ARCHIVO
+================================
+include/sonic.inc (v6.52 -> v6.53-OM, ~+100 líneas):
+  - 4 constantes nuevas (WALL_NEAR 150 / WALL_RANGE 2.0 / WALL_TURN 2.5 / WALL_MARGIN 0.15).
+  - Convar nuevo sonicom_lsa_wall (1; 0 = la v6.52 exacta, sin riel).
+  - EL CAMPO DE 13 RAYOS reescrito: cada rayo captura el plano más cercano (normal + distancia)
+    y el MODO MURO (hit < 150u) dobla el horizonte de TODOS los rayos (detección doble).
+  - EL RIEL tras la atracción: proyección del campo contra la normal del muro + margen.
+  - El GIRO acelera en modo muro (1.5 -> 2.5 rad/s).
+
+Sonic_ability_manager.sp (3.77.126 -> 3.77.127):
+  - Solo el número de versión + la nota del changelog (el flujo del manager NO cambia).
+
+QUE NO CAMBIA NADA
+==================
+La doctrina del commit (80/1500 por LOS — el riel solo vive en los frames de modo muro), la
+atracción 0.5->1.0 (y su ventana de desvío ×1.5), el rebote v6.52, la cadena puntuada, el
+golpe, la cadencia Frontiers, la cámara v6.50, el homing y toda su cadena,
+spindash/dropdash/peel/comunes/ritual final: cero cambios.
+
+PALANCA NUEVA: sonicom_lsa_wall (1 = el riel; 0 = apagarlo en vivo y quedarse en la v6.52
+exacta). Para comparar en vivo: sonicom_lsa_bounce apaga el rebote, sonicom_lsa_wall apaga el
+riel — cada capa se prueba por separado.
+
+COMPILACIÓN: SourcePawn 1.12.0.7265 — LIMPIA (code 2,140,112 bytes; el único warning es el
+CreateDialog deprecado de halflife.inc del SDK, preexistente).
