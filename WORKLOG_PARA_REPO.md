@@ -511,3 +511,25 @@ Repo: https://github.com/AmyRose21/scripting — HEAD `9eb8a86` (el owner ya hab
 **Stage Summary:**
 
 SIN cambios de código en esta entrega (pedido = registro de la guía). El hallazgo clave para la re-implementación del LSA: el LSA REAL de SRB2 es una CADENA DE OBJETIVOS (busca el siguiente target tras cada golpe, el timer por golpe CRECE con la racha y solo termina cuando no hay más objetivos) — la v6.46 revertida tenía el vuelo del tracerock pero NO la cadena de targets; ese es el trozo grande que falta. Además: vuelo acrobático con predicción de interceptación, hover que jamás toca el suelo, clasificador anti-atasco de targets y limpieza total de flags en TODAS las salidas. Todo documentado en `LSA_SRB2_REFERENCE.md` con el mapa de traducción a SourcePawn/L4D2 listo para cuando el owner pida la re-implementación.
+
+---
+
+Task ID: 63
+Agent: ZCode (z.ai agent mode) — modelo zgo/glm-5.3
+Task: Guía #2 del LSA: el owner subió `l4d_tracerock.sp` ("la 2, la versión mejorada de ese rastreo... trae ese código necesario de rastreo") — el plugin L4D2 del rastreo. Análisis completo + registro, sin cambios de código (misma naturaleza que el Task 62).
+Repo: https://github.com/AmyRose21/scripting — HEAD `218a2e0` (el owner ya había subido el Task 62 completo; sync limpio con fast-forward tras verificar igualdad byte a byte de los 4 archivos).
+
+**Work Log (2026-12-12):**
+
+1. Fetch del repo (el shell cwd se había reseteado a /home/z/my-project — primera vez que pasa al inicio de un turno; los comandos git deben correr desde repo-scripting/ — registrado en LEARNING): nuevo commit `218a2e0` "yea" = EXACTAMENTE la entrega del Task 62 (LSA_SRB2_REFERENCE.md byte a byte idéntico). Verificación + descarte de edits locales idénticos + fast-forward limpio.
+2. Lectura completa de `l4d_tracerock.sp` (724 líneas, old-Pawn): "tank' trace rock" de Pan Xiaohai — la roca del tank teledirigida. Arquitectura: ability_throw arma el modo → tank_rock creado → 1.1s de retraso → SDKHook_Think → TraceMissile cada think con FrameDuration de OnGameFrame (clamp 0.01–0.1).
+3. La receta desglosada: selección de objetivo por ÁNGULO (GetEnemy, cono 4 rad, no distancia ni LOS), lead de 1 solo frame, test de LOS, EL CAMPO DE 13 RAYOS (5 ortogonales + 8 diagonales ±30/±45, MASK_SOLID, supervivientes transparentes), LA DOCTRINA DEL COMMIT (base 80 con línea de vista / 1500 sin ella), fuerzas (repulsión −0.2×(base−d)/base, atracción 0.5×(1000−min(d,500))/500 = 0.5→1.0 al acercarse), giro acotado π×duration×1.5 rad/s, gravedad 0.01 + TeleportEntity de la velocidad, aviso a la víctima 1×/s (hint + beep).
+4. Bugs del autor confirmados y documentados: las 8 diagonales dividen su repulsión por su PROPIA distancia ((base−d)/d — explota cerca del muro; nuestro port v6.47 ya los había normalizado a /base, verificado contra la historia git 03783bc), lead de solo 1 frame (débil; el cvar sonicom_lsa_lead 0.20s del port era la forma sana), GetEnemy ignora distancia y LOS.
+5. Verificado contra el v6.47 revertido (git show 03783bc): el port ya se llevó la receta completa (13 rayos, doctrina, giro, lead como cvar, hop failsafe) — este archivo ES la fuente de ese vuelo. El trozo que falta para el LSA real sigue siendo la CADENA DE OBJETIVOS del Task 62 (guía #1).
+6. Creado `TRACEROCK_L4D_REFERENCE.md` (inglés, repo root): receta paso a paso, el toolbelt reusable (familia de filtros DontHit*, CalRay, IfTwoPosVisible, tríos de láser de debug, patrón think+FrameDuration), tabla de constantes, notas honestas de bugs, y el MAPA DE COMPOSICIÓN §5: tabla pieza por pieza v6.46/47 revertido vs guía #1 vs guía #2 — guía #1 decide QUIÉN y CUÁNDO (la cadena), guía #2 decide CÓMO VOLAR (el campo de rayos). El vuelo ya está probado en nuestro suite; el trabajo nuevo es la cadena.
+7. Memoria actualizada: LEARNING.md (header Task 63 + historia + sección 5quater con la esencia en 3 líneas + lecciones del cwd), CACHE_suite_code.md (header HEAD 218a2e0 + guía #2 en sección 7).
+8. ZIP solo con lo nuevo/modificado: TRACEROCK_L4D_REFERENCE.md (nuevo), LEARNING.md, CACHE_suite_code.md, WORKLOG_PARA_REPO.md.
+
+**Stage Summary:**
+
+SIN cambios de código (pedido = registro de la guía #2). El owner ahora entregó ambas piezas del LSA: la ARQUITECTURA (guía #1, Task 62: la cadena de objetivos estilo SRB2 con búsqueda puntuada y timer que crece con la racha) y el VUELO (guía #2, este task: el campo de 13 rayos + doctrina del commit + giro acotado, ya en SourcePawn y ya probado en el suite por el v6.47 revertido). El mapa de composición completo para la re-implementación está en `TRACEROCK_L4D_REFERENCE.md` §5. Cuando el owner diga "hazlo", la receta es: cadena de la guía #1 (nuevo) + vuelo de la guía #2 (receta ya validada), con los bugs del autor corregidos (/d y lead de 1 frame) y la búsqueda puntuada de la guía #1 para elegir objetivo en vez del GetEnemy por ángulo puro.

@@ -1,30 +1,41 @@
 # LEARNING.md — memory of hits, errors and knowledge (Sonic suite / L4D2 listen server)
 
-Last updated: 2026-12-12 (Task 62). Repo: https://github.com/AmyRose21/scripting (clone at
-`/home/z/my-project/repo-scripting`, HEAD `9eb8a86` — **the owner committed Task 61 themselves**
-("ewe", 2026-12-12: the tank combo is LIVE as manager v3.77.122 + sonic.inc v6.48). Environment:
-L4D2 listen server `127.0.0.1:27015`, SourceMod 1.12, the owner is the host. NOTE: the sandbox is
-recycled between sessions — re-clone if `/home/z/my-project/repo-scripting` is missing and
-re-download the compiler (newest `sourcemod-1.12.0-gitXXXX-linux.tar.gz` from
-https://sm.alliedmods.net/smdrop/1.12/, use `addons/sourcemod/scripting/spcomp64`).
+Last updated: 2026-12-12 (Task 63). Repo: https://github.com/AmyRose21/scripting (clone at
+`/home/z/my-project/repo-scripting`, HEAD `218a2e0` — **the owner committed Task 62 themselves**
+("yea", 2026-12-12: `LSA_SRB2_REFERENCE.md` is in the repo). Environment: L4D2 listen server
+`127.0.0.1:27015`, SourceMod 1.12, the owner is the host. NOTE: the sandbox is recycled between
+sessions — re-clone if `/home/z/my-project/repo-scripting` is missing and re-download the compiler
+(newest `sourcemod-1.12.0-gitXXXX-linux.tar.gz` from https://sm.alliedmods.net/smdrop/1.12/, use
+`addons/sourcemod/scripting/spcomp64`). The shell cwd also resets to `/home/z/my-project` at the
+start of a turn — `git` commands must run from `repo-scripting/` or with `-C`.
 
 ## 1. Task history in short
 
-* **Task 62 (this delivery): NO code change — the SRB2 LSA reference.** The owner uploaded
-  "Nueva carpeta (7).rar" (12 Lua files, 6,772 lines of an SRB2 "Modern Amy" mod) with: "te
-  servira como una especie de Guia de como se hace" — the Light Speed Attack as made in SRB2,
-  to guide the LSA re-implementation. Fully analyzed and broken down in **`LSA_SRB2_REFERENCE.md`**
-  (new file in this repo and the zip; extraction kept at `/home/z/my-project/work/lsa_srb2/`).
-  Headline findings: the real LSA is a TARGET-CHAIN (search the next target after every hit;
-  per-hit timer grows with the streak; ends only when no target is found — our reverted v6.46
-  had the tracerock flight but NOT this), the flight to each enemy is an acrobatic FSM
-  (predict-intercept steering + wall/pit/hazard states), the hover rule (never touch the floor),
-  and the 4-verb target classifier (destroy/kill/interact/skip) is their anti-stall doctrine.
-  Full breakdown + constants + the SRB2→SourcePawn translation map: `LSA_SRB2_REFERENCE.md`.
-* The owner committed Task 61 as `9eb8a86` ("ewe", 2026-12-12) — the tank combo is LIVE. Task
-  61's working tree and the push were identical, so syncing was a clean fast-forward. LESSON:
-  after delivering a zip, the next session may find the delivery already committed — diff
-  against origin/main BEFORE editing anything.
+* **Task 63 (this delivery): NO code change — guide #2, the tracerock tracking reference.** The
+  owner uploaded `l4d_tracerock.sp` (724 lines, "tank' trace rock" by Pan Xiaohai — "la 2, la
+  versión mejorada de ese rastreo... trae ese código necesario de rastreo"): the L4D2 plugin
+  whose tracking system was the source of the reverted v6.47 port. Fully analyzed and broken down
+  in **`TRACEROCK_L4D_REFERENCE.md`** (new file; source kept at `upload/l4d_tracerock.sp`).
+  Essence: the recipe = angle-based target pick + 1-frame lead + THE 13-RAY OBSTACLE FIELD
+  (5 orthogonal + 8 diagonals, MASK_SOLID, survivors transparent) + THE COMMIT DOCTRINE (with
+  LOS the obstacle horizon drops 1500→80 so the chase dominates; blind, surround at all costs) +
+  repulsion/attraction forces (0.2 / 0.5, attraction 0.5→1.0 closer) + turn clamp π×1.5 rad/s +
+  gravity 0.01 + velocity written via TeleportEntity every think. The author's 8 diagonals
+  divide their repulsion by their OWN distance (`(base−d)/d` — explodes near walls; our v6.47
+  port normalized them to /base, confirmed again by this read). Guide #1 (SRB2) = the brain
+  (target-chain), guide #2 (this) = the flight (ray field); the composition map for the LSA
+  re-implementation is `TRACEROCK_L4D_REFERENCE.md` §5 — the reverted v6.47 already proved the
+  flight works in our suite, the new work is the chain.
+* **Task 62: NO code change — the SRB2 LSA reference** ("Nueva carpeta (7).rar", 12 Lua files,
+  6,772 lines, "Modern Amy" SRB2 mod). Broken down in `LSA_SRB2_REFERENCE.md`. Headline: the
+  real LSA is a TARGET-CHAIN (search the next target after every hit; per-hit timer grows with
+  the streak; ends only when no target is found), the flight to each enemy is an acrobatic FSM
+  (predict-intercept + wall/pit/hazard states), hover never touches the floor, and the 4-verb
+  target classifier (destroy/kill/interact/skip) is their anti-stall doctrine.
+* The owner committed Task 62 as `218a2e0` ("yea", 2026-12-12) and Task 61 as `9eb8a86` ("ewe",
+  2026-12-12 — the tank combo LIVE). Both times the delivery zip and the push were identical, so
+  syncing was a clean fast-forward. LESSON: after delivering a zip, the next session may find the
+  delivery already committed — diff against origin/main BEFORE editing anything.
 
 * **THE OWNER REVERTED TASK 60 AND THE LSA — commit `b843478` "ewe" (2026-12-11 18:06), discovered by
   Task 61:** manager 3.77.125 -> **3.77.119** (the whole `OM_NETWATCH` section OUT, -467 lines),
@@ -184,6 +195,27 @@ LSA; the essence in three lines:
 3. **Never touch the floor** (MF_NOGRAVITY + a 32u hover clamp validated with P_CheckPosition)
    and **every exit cleans ALL the flags** (their noclip bug note: half-cleaned flags = falling
    through floors afterwards — same doctrine as our Sonic_CancelHoming funnel).
+
+## 5quater. Task 63 — the tracerock tracking reference (guide #2, where the flight lives)
+
+The owner's second guide is **`TRACEROCK_L4D_REFERENCE.md`** — the complete breakdown of
+`l4d_tracerock.sp` (Pan Xiaohai), the L4D2 plugin the reverted v6.47 ported the LSA flight from.
+Read it before any LSA flight work; the essence in three lines:
+
+1. **The flight is the 13-ray obstacle field + the commit doctrine**: 5 orthogonal + 8 diagonal
+   rays (MASK_SOLID, the victims are transparent so the missile never dodges what it wants to
+   hit) repel with `−0.2×(base−d)/base`, the attraction to the predicted target pulls at
+   `0.5→1.0` (closer = stronger), and the LOS flip (`base 80` visible vs `base 1500` blind) makes
+   the flight COMMIT when it sees the target and SURROUND walls when it doesn't.
+2. **Curves, never snaps**: the correction per think is clamped to `π×duration×1.5` rad/s and
+   ADDED to the current heading; velocity is written directly (TeleportEntity, gravity 0.01) —
+   the same "smooth steering" rule as SRB2's LSA_SteerAngle.
+3. **Bugs to not re-import**: the 8 diagonals divide their repulsion by their OWN distance
+   (`(base−d)/d`, explodes near walls — our v6.47 port normalized all 13 to /base) and the lead
+   is only 1 frame (our port's `sonicom_lsa_lead` 0.20 s is the sane form; SRB2 clamps
+   lead_tics to 24). Target picking by angle alone is weaker than the scored search of guide #1
+   (§2) — for the LSA: guide #1 picks WHO, guide #2 flies THERE. Composition map:
+   `TRACEROCK_L4D_REFERENCE.md` §5.
 
 ## 6. OM_NetWatch — what it logs and how to read it
 
