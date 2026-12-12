@@ -821,7 +821,7 @@
 //   algo lo piso, se RE-DISPARA en el acto en R y L. La eva corre
 //   ENTERA y encima de cualquier estado (peelout incluido: al acabar
 //   la FSM devuelve la animación que toque).
-#define SONIC_OM_VERSION "v6.48-OM"   // v6.48: EL COMBO DEL TANK (pedido del owner 2026-12-11: "cambio del homing ahora el homing no aturdira (no colocara en stagger al tank) si no lo levantara del suelo y lo empujara. la fuerza de impulso sera regular y el empuje igual. porque? simple para que el homing tenga la posibilidad de usar el ataque multiple... al detectar que el tank esta en el aire se aplicara el multi y no se podra reaplicar hasta que el homing cumpla su jornada de enfriamiento osea en pocas palabras solo sera un combo por homing (pasa el cd) y vuelve a tener 1 combo para usar. osea otro combo contra tank"). IMPLEMENTACIÓN: [1] EL IMPACTO DEL HOMING VS TANK YA NO ATURDE — fuera el SIStagger_Auto del impacto (el stagger de L4D_StaggerPlayer): el homing ahora lo LEVANTA DEL SUELO y lo EMPUJA con fuerzas REGULARES (nuevos sonicom_homtank_lift 450 uu/s + sonicom_homtank_push 380 uu/s, la dirección = Sonic -> tank, física pura). [2] LA PUERTA DEL COMBO = 1 COMBO POR CD DEL HOMING (regla del owner textual): la puerta NO mira si es la 1ª activación del homing o ya lo usó varias veces — solo que el homing cumpla SU jornada de enfriamiento (la activación que abre el combo arma la puerta hasta SU fin de CD; pasa el CD = vuelve a haber 1 combo). [3] CON LA PUERTA ABIERTA el impacto vs tank queda REEMPLAZADO por EL LANZAMIENTO: el daño del golpe 1 NO cae en el suelo — llega EN EL AIRE; nueva fase 5 (TANKWAIT) de la FSM de la cadena: el vuelo espera, re-afirmando el retroceso (doctrina v6.12), y al DETECTAR AL TANK EN EL AIRE (SONIC_HOMTANK_WAIT_T 0.22s para que la elevación lo suba de verdad) cae el GOLPE 1 de siempre (daño + OM_Stun = ESTATUA SUSPENDIDA) + LA MONEDA del v6.45 (zigzag o vórtice) + la regla del FINISH — la secuencia aérea completa, ahora abierta por el propio homing (refactor: Sonic_HomChainOpen = golpe 1 + tirada, compartido por el camino aéreo de siempre y el nuevo camino del tank; Sonic_HomTankGateArm = la puerta; Sonic_HomTankComboTryStart = el lanzamiento). [4] LA PUERTA SE GASTA CUANDO EL MULTI SE APLICA (el golpe 1 en el aire): si el tank nunca despega (un techo, otro plugin lo clavó), salida limpia en SONIC_HOMTANK_FAILSAFE_T 0.85s SIN consumir el combo — la puerta sigue abierta para el próximo homing. [5] UN TANK YA EN EL AIRE al impacto abre por el camino aéreo de siempre (sonicom_homchain_air) pero TAMBIÉN respeta la puerta del combo (un combo es un combo). [6] SIN COMBO DISPONIBLE (el CD corriendo): el homing vs tank = el daño de siempre (nunca lo ejecuta: lo deja en 1 HP) + EL LANZAMIENTO (lift + push, SIN stagger — el stagger del tank se fue para SIEMPRE del homing) + el flujo normal (rebote + ventana de cadena). CONVARS NUEVOS: sonicom_homtank (1 = el combo; 0 = el impacto v6.45 EXACTO: stagger + empuje 800/+400) + sonicom_homtank_lift (450) + sonicom_homtank_push (380). CERO cambios en: el especial aéreo vs especiales/witch (zigzag v6.44 y vórtice v6.45 intactos — mismo disparador de siempre), spindash de suelo / dropdash / peel / homing normal vs especiales / ritual final / comunes / convars sonicom_homchain* y sonicom_homspin*.   // v6.45: LAS DOS VARIANTES DEL ESPECIAL AÉREO — SPIN SLASH vs MULTI ATAQUE (aclaración del owner, 2026-12-11: "el spin slash y el coso de los multi ataques son 2 ataques diferentes que pueden ejecutarse de manera al azar con un 50% de posibilidad. Es decir, que ambos no comparten secuencia — son 2 variantes diferentes del mismo ataque"): al abrir el especial aéreo del homing (el impacto del C contra un especial/witch EN EL AIRE) se TIRA LA MONEDA y sale UNA de las DOS secuencias, nunca mezcladas — (A) MULTI ATAQUE, el ZIGZAG del v6.44 ("golpea, retrocede, se lanza otra vez y así en varias direcciones": golpe 1 -> rebote recto -> embestida auto-guiada -> slash -> rebote en ABANICO +40°/-80°/+120°... -> embestida -> ... hasta sonicom_homchain_hits, golpea por DISTANCIA al llegar la embestida); (B) SPIN SLASH, el VÓRTICE de Frontiers de los dibujos 2/3 (SIN rebotes: Sonic engancha directo y ORBITA a la estatua suspendida girando en círculo — la posición se IMPRIME por tick como en el pegado del final, la física no participa y un muro no puede comerse la órbita — avanzando sonicom_homspin_turn° por slash: 6x60° = la vuelta COMPLETA alrededor, cada slash nace desde OTRO costado de la estatua y las estelas de la bola dibujan el remolino azul del dibujo 3, golpea por TIEMPO cada SONIC_HOMSPIN_SLASH_T 0.15s hasta sonicom_homspin_hits). AMBAS comparten SOLO el disparador, el golpe 1 (el impacto propio del homing: daño + OM_Stun = la estatua suspendida en el aire, el juggling gratis del v6.4), la regla del FINISH (tras CADA golpe se mira la vida: ≤ sonicom_homfinish_hp del máximo o letal -> el RITUAL COMPLETO del 3er toque del spindash con su pegado y FinalThrow) y la salida (el rebote clásico del homing -500/+450 + la ventana de cadena C-C-C). La bola sigue VIVA en ambas (invulnerable + estelas). CONVARS NUEVOS: sonicom_homspin_chance (0.5 = el 50/50 pedido; 1.0 = siempre spin slash; 0.0 = siempre zigzag) + sonicom_homspin_hits (6) + sonicom_homspin_turn (60°) + sonicom_homspin_radius (70u) + sonicom_homspin_dmg (0 = hereda sonicom_homchain_dmg -> sonicom_spin_damage). CERO cambios en el zigzag v6.44 (secuencia, convars sonicom_homchain* intactos), spindash de suelo / dropdash / peel / homing normal / ritual final / comunes.   // v6.44: EL ATAQUE MÚLTIPLE AÉREO — LA CADENA DEL HOMING (pedido del owner con 3 dibujos: "quiero añadir un movimiento súper especial para los objetivos en el aire... al usar el homing... atacará al infectado múltiples veces, osea golpea, retrocede, se lanza otra vez y así en varias direcciones... si llega a una cantidad de vida suficiente para ejecutarlo (10% de vida o que la vida sea suficientemente baja para matarlo) ejecutará el finish 3 del spindash... si notas, no da giros alrededor, sino giros golpeándolo" — dibujo 1: las líneas del ataque radiando del especial en abanico; dibujo 2: el tank con su "ataque inicial" + "spin slash de sonic frontiers"; dibujo 3: la captura de Frontiers, el jefe suspendido dentro del remolino azul mientras Sonic lo cadena-golpea). IMPLEMENTACIÓN: cuando el IMPACTO del homing (C) marca un especial/witch EN EL AIRE (sonicom_homchain_air 1; el pedido es para objetivos aéreos — 0 lo abre también contra suelo), el impacto normal queda REEMPLAZADO por la cadena: golpe 1 = el impacto propio (daño + OM_Stun — el objetivo queda ESTATUA SUSPENDIDA en el aire: un congelado no integra velocidad, v6.4 — el juggling sale gratis y el "vórtice" del dibujo 3 es el objetivo clavado en el aire) -> rebote recto hacia ATRÁS ("golpea, retrocede") -> embestida auto-guiada a la estatua (el mismo auto-guiado del vuelo del homing, a sonicom_homchain_speed) -> SPIN SLASH (daño + re-stun + FX + pulso de la bola) -> rebote en OTRA dirección (el ABANICO del dibujo 1: recto, +40°, -80°, +120°...) -> embestida -> ... hasta sonicom_homchain_hits spin slashes (default 4) tras el inicial. EL FINISH (regla del owner textual): tras CADA golpe se mira la vida del objetivo — si cayó a ≤ sonicom_homfinish_hp del máximo (default 0.10 = 10%) O ya es tan baja que el golpe del final la mata (hp <= finishDmg), se ejecuta el RITUAL COMPLETO del 3er toque del spindash: daño final + stun final (4.5s) + SONIC_SND_FINAL + drill + PEGADO a la cara sonicom_spin_locktime s (la fase 3 de la cadena: copia literal del consumidor del roll — SetPos(víctima+35z) + vel cero, corre en el PreThink del homing porque la fase ROLL nunca corre durante el vuelo) + Sonic_OM_FinalThrow con TODO su teatro (ragdoll falso volando + explosión + rebote -450/+500 + ventana de re-afirmación v6.12 + EndRoll: bola fuera, avatar visible, CD final del spindash). Sin finisher: la cadena cierra con el rebote clásico del impacto del homing (-500/+450) y abre la ventana de cadena (el C-C-C de siempre). La bola sigue VIVA toda la secuencia (invulnerable + estelas: el zigzag dibuja el remolino azul) y el vuelo sigue en MOVETYPE_FLY (segmentos rectos — el pinball de Frontiers; el rebote se RE-AFIRMA por tick durante su fase de 0.24s — doctrina v6.12/v6.43: la geometría del abanico no puede depender de que nada se coma el impulso). SALIDAS: víctima muerta/inválida entre fases = cierre limpio (en pleno pegado, el ritual sale igual que en el roll — explosión + rebote, sin ragdoll); incap/agarre/muerte/cancel del homing = Sonic_CancelHoming limpia la cadena (misma red de siempre); ResetSlot/OM_Cancel resetean estado + CD. Tank: daño de la bola de tank (sonicom_spin_damage_tank), witch: x2 (OM_AbilityDamage, la tabla de la bola) — y el finisher PUEDE ejecutar al tank (el homing normal lo deja a 1 HP a propósito: el golpe de gracia lo pone "otra habilidad" — esta es esa habilidad). CONVARS: sonicom_homchain (1) + sonicom_homchain_air (1) + sonicom_homchain_hits (4) + sonicom_homchain_dmg (0 = hereda sonicom_spin_damage) + sonicom_homchain_bounce (400) + sonicom_homchain_lift (130) + sonicom_homchain_speed (1200) + sonicom_homchain_cd (10) + sonicom_homfinish_hp (0.10). CERO cambios en spindash de suelo / dropdash / peel / homing normal (sin objetivo aéreo pesado: impacto de siempre) / ritual final original / comunes.   // v6.43: ASEGURADO EL REBOTE EN ARCO DE LOS GOLPES 1-2 (reporte del owner sobre la v6.42: "no todo el tiempo lo hace... no todo el tiempo sonic es levantado en arco sino que sigue recto a pesar de que si impacto contra el enemigo"). AUTOPSIA: el rebote nace con TeleportEntity DENTRO del callback del Touch (SDKHook_Touch = en mitad de la simulacion de movimiento del tick) y cuando el toque pilla el casco de Sonic SOLAPADO A PROFUNDIDAD contra el enemigo (contacto frontal a 600-1000 uu/s, el toque dispara con los cascos interpenetrados hasta 20-33u), el propio movimiento restante de ESE MISMO TICK se come el impulso (ClipVelocity contra el plano del casco enemigo + friccion de suelo con FL_ONGROUND aun encendido); el v6.42 solo SILENCIABA el control de la bola (nada re-imprimia el vector), a los 0.12s Sonic seguia clavado en el suelo, la ventana cerraba por FL_ONGROUND y la bola re-enganchaba hacia ADELANTE: "sigue recto". Intermittente porque depende de la profundidad del solape en el instante del toque: a veces el contacto es de rozon y el rebote sale limpio, a veces entra a fondo y muere. ES LITERALMENTE EL MISMO BUG que tuvo el rebote del golpe final (informe 6: "a veces no hace el retroceso", curado en v6.12) y la cura es la misma receta: VENTANA DE RE-AFIRMACION ACTIVA — el vector del rebote queda GUARDADO (g_vSonicSpinBncDir) y durante la zona de despegue (los primeros 0.12s, bt < BncMin) CADA PreThink comprueba la horizontal: si cayo bajo la mitad del power, RE-IMPRIME el vector completo (hasta ~4 re-impresos a 30Hz — el solape se depenetra unos uu por tick y el rebote acaba saliendo). Despegue sano (horizontal ~420): no se toca NADA, la gravedad dibuja el arco de siempre. Pasados los 0.12s la re-afirmacion se APAGA sola: en pleno vuelo un muro de verdad puede comerse la horizontal y el motor ya la recortara otra vez (doctrina v6.12 literal). FIX acompanante: el camino COMBO peel->Z (Sonic_OM_Spindash) ahora resetea g_fSonicSpinLastHit como los otros dos caminos a ROLL ya hacian (windup->roll y dive->roll en PhaseThink) — sin eso, el primer golpe de una tanda por combo podia tragarse en silencio el filtro de 0.5s de la tanda anterior. CERO cambios en ritual final / dropdash / comunes / convars sonicom_spin_bounce* (defaults 1/420/340 intactos).   // v6.42: EL REBOTE EN ARCO DE LOS GOLPES 1-2 DEL SPINDASH (pedido del owner con dibujo: "cuando sonic impacte en un objetivo — un especial, witch o un infectado de peso — pueda hacer un rebote en arco hacia atras... despues de impactar este hace un rebote y retroceso hacia atras"; regla de aplicacion: "solo aplicara para los 2 hit los primeros 2 el 3 seguira igual ese no cambia") — al marcar tanda contra un especial o una witch con el golpe 1 o el 2, Sonic sale REBOTADO hacia atras EN ARCO (fDir*-420 uu/s horizontal + 340 de lift, vuelo BALISTICO puro — la gravedad dibuja el arco del dibujo), como el clasico al picar un enemigo con pinchos. La bola NO se corta: Sonic sigue EN bola (invulnerable, loop sonando, estelas vivas — la bola y sus trails van parentados y el arco dibuja la estela azul en el aire) y el control forzado de la bola CALLA durante la ventana (Sonic_OM_PreThink: fuera velocidad forzada) para reanudarse al ATERRIZAR (FL_ONGROUND tras 0.12s de vuelo minimo; tope de seguridad 0.90s para ledges) retomando el rumbo por la VISTA con la velocidad de la bola (en linea recta el rumbo por velocidad apuntaria hacia ATRAS — acaba de llegar rebotando — y la bola saldria disparada al reves). El filtro global de 0.5s entre golpes ya ponia el ritmo de la tanda; el arco le pone el teatro: golpe -> rebote -> re-enganche -> golpe -> rebote -> re-enganche -> FINAL. EL GOLPE 3 (maxhits) SIN CAMBIO: ritual completo intacto (pegado a la cara + drill + ragdoll falso + FinalThrow con su rebote propio -450/+500 y su ventana de re-afirmacion v6.12). La regla respeta cualquier maxhits del server: solo los golpes NO-final dentro de los 2 primeros rebotan (maxhits=2: solo el 1 rebota; maxhits=1: ninguno, la tanda entera es final). Comunes SIN cambio (ni marcan tanda ni rebotan — siguen reventando al roce). Ventana cerrada en TODOS los exits de la bola (EndRoll/OM_Cancel/ResetSlot: un spindash nuevo jamas hereda el silencio de velocidad de un rebote muerto). Convars: sonicom_spin_bounce (1) + sonicom_spin_bounce_power (420) + sonicom_spin_bounce_lift (340). CERO cambios en dropdash/peel/combo/homing/ritual final/daño/stun.   // v6.41: FIX DEL "SONIC INVISIBLE HASTA PARAR" (reporte del owner: "cuando estoy en spindash ok todo esta bn... al finalizar [la duración] tiene que hacer invisible la bola y hacer visible el cuerpo de sonic... si estoy en movimiento todavia sonic sigue invisible hasta que este se detenga por completo") — AUTOPSIA: el restore del fin de bola era EVENT-DRIVEN de una sola vez (ShowAvatarAfterBall + re-afirmado a 0.15s) y ADEMAS forzaba animState=-1, que hacia que la FSM re-disparara SetAnimation sobre el prop EN LA MISMA VENTANA que el un-hide RENDER_NONE->RENDER_NORMAL: en un avatar parentado viajando a la velocidad de la bola, el cliente de L4D2 entierra el modelo y solo lo reconstruye en el PROXIMO cambio de secuencia — que llega exactamente cuando el jugador se detiene del todo (run->walk->idle dispara SetAnimation). FIX en 3 capas: [1] FUERA el reset animState=-1 del restore (la FSM de anim le siguio corriendo al avatar OCULTO durante toda la bola: la secuencia en curso YA es la del estado actual — el prop reaparece corriendo/andando/plantado según esté, sin reinicio de secuencia compitiendo con el un-hide); [2] T_SonicBallRestore (0.15s) gana el REFRESCO DIFERIDO: re-afirma modo+color y RE-DISPARA la secuencia ACTUAL de R+L YA visibles (la misma cura del self-heal del Dodge: el cliente reconstruye el prop limpio, sin carrera contra el rendermode); [3] SELF-HEAL per-tick en T_SonicAvatarThink (el patron del re-afirmado del cuerpo, INVERSO): sin bola (fase != ROLL, bola muerta, sin homing) el avatar R+L DEBE verse — si el modo no es RENDER_NORMAL o el alpha < 255 se corrige EN EL ACTO via Sonic_VisibilityHeal (modo+color+re-fire de secuencia). Cubre tambien homing/burst (mismo ShowAvatarAfterBall), resets del motor y pisadas de plugins externos; cero pulsos de pausa, cero re-montajes, cero convars. CERO cambios en dropdash/peel/combo/homing.   // v6.40: FIX DEL DROPDASH AÉREO (reporte del owner: "la habilidad de dropdash de sonic cuando activa la habilidad en el aire es lanzado abruptamente hacia abajo en vez de solamente activar la habilidad unicamente") — el puerto v6.0 metía en la activación aérea una PICOADA FORZADA (vel z = -700 de golpe + freno horizontal del 65% via TeleportEntity) que el GMod original NO tiene: en el lua (noodles_om_pills_survivors_sonic.lua l.1880-1893) activar en el aire SOLO arma la bola (DropDash_Diving_alt + OM_airmovement_disabled_float) y deja que la GRAVEDAD haga la caída — momentum intacto, arco balístico natural. FUERA el TeleportEntity de la activación: caída natural conservando el momentum (el "aire deshabilitado" ya vivía en el manager — OM_AirSteer salta cualquier fase != SPIN_NONE; aterrizaje -> ROLL de siempre en PhaseThink; invulnerabilidad bola/picoada intacta; sin burst del salvavidas v5.4 al aterrizar el dive). CERO cambios en spindash de suelo / combo peel->spin / homing.   // v6.39: LAS PAREDES ROMPIBLES (manager 3.77.113, pedido del owner 2026-10-23: "sabes la pared de los infectados no?... quiero que permitas que los ataques puedan derribar ese tipo de paredes de los infectados, ya que no tendria sentido que los infectados pudieran derribar eso y Kolossos... o Amy... o Knuckles no puedan romperlos") — Sonic_SmashBreakables(attacker, center, radius, dmg): el dano de habilidades REVIENTA las paredes rompibles del juego (func_breakable / func_breakable_surf / func_physbox / func_physbox_multiplayer — las barricadas, tablas y cristales que los comunes/tank atraviesan) con la REGLA v3.77.85 (SNAPSHOT de refs primero, SDKHooks_TakeDamage FUERA del FindEntityByClassname: la entidad rota libera su edicto al instante), validacion m_takedamage>=2 + m_iHealth>0 (nunca decorativas ni ya rotas) + Sonic_IsBreakableWall(classname) para clasificar. Lo llaman: Kolossos M1 + avalancha (v2.7), Amy barrido del martillo + martillo lanzado OM, Knuckles dash + GroundSmash. Los PROPS con fisica NO se tocan (Amy los lanza, Knuckles los empuja: ese gameplay queda intacto).   // v6.38: EL PIN GMod — Sonic_RagPhysPin + Sonic_RagPhysGet: SetPosition/GetPosition/SetVelocityInstantaneous del IPhysicsObject RAIZ por SDKCall_Raw (indices del mismo vphysics_interface.h l4d2: 46/48/51 win +shift lin), la receta literal del killer Lua de Kolossos para el agarre (el hueso ancla en la mano por tick con velocidad a CERO y el resto del cuerpo cuelga por fisica — JAMAS SetParent: el vphysics despierto contra un padre que se mueve acumula velocidad fantasma y el doble sale disparado).   // v6.37: LA BARRA AL CHAT — paleta colors.inc [AZUL survivor lleno/medio — su color / bajo {green}=AMARILLO aviso / SIN ANILLOS! {red}] vía g_iSBarChatColor + throttle sbar_chat_interval/_refresh (la captura del owner mató el rich text del hint: los <font> salen literales en L4D2) | v6.36: LA BARRA DE ANILLOS — pedido del owner 2026-10-15 ("ese mismo tipo de barra debería salir para sonic y todos aquellos que lo usan (silver para su vuelo sonic para su evasión)"): el Dodgemeter (los anillos, su EVA) vive en BARRA GRÁFICA con el motor común SBar del manager 3.77.81 (Sonic_PlayerIs + Sonic_BarState; el hint "Anillos: x/y" se RETIRA — la barra lo reemplaza en vivo)   // v6.35: AMPLIFICADOR + RAGDOLLS PARAMETRIZADOS — (1) Sonic_SpawnFlingRagdollEx(victim, dir, speed, liftMul, tumble): la velocidad del doble DEJA de venir fija de sonicom_ragblast — cada habilidad pone SU fuerza (contras de Amy/Rouge/Knuckles); la vanilla SpawnFlingRagdoll la envuelve con los números de siempre (CERO cambio en spindash); (2) Sonic_DeadFlingCopy(victim, dir, speed, becomeRag): la receta Rouge/Amy del CADaver VOLANDO generalizada al suite (copia prop_ragdoll + impulso por hueso + limpieza 3s — la usan los counters cuando MATAN); (3) el dano directo del suite (bola, embestida, poderes del supertank) pasa por OM_AbilityDamage = amplificador hibrido del OM_Stun v2.2 (x2 + % vs jefes, pedido del owner)   // v6.34: ENVOLTURA PUBLICA Sonic_PhysSetVel — el SDKCall SetVelocity(lineal, angular) del motor v6.33 abierto a PROPS físicos (no-ragdoll), con cache propio del m_pPhysicsObject de CBaseEntity y las mismas 4 sondas; lo usa el MARTILLO LANZADO de Amy v105 para su TUMBLE REAL en vuelo (el m_angVelocity del datamap lo mata el vphysics cada tick — misma lección del doble v6.9)   // v6.33: IMPULSO VPHYSICS DIRECTO POR HUESO (SetVelocity por SDKCall al IPhysicsObject de cada hueso leido del datamap — la receta GMod literal; la onda v6.11 queda de fallback) — fix del "doble que nace y cae en seco"   // v6.32: PATCH DE BALANCE (spin +35% en TODAS sus fases 121.5/141.75, peel cd -8s 17/37) + FIX DEL AGARRE del carry (salto heredado + hueco bloqueado)   // v6.31: ADOPCION EN EL MONTAJE + reemplazo limpio del avatar (manager 3.77.40: fin del barrido en caliente). v6.30: ESTATUA SI + TANK NO ATURDE A SONIC   // v6.19: TRAILS A MATERIAL NATIVO (default) — análisis del pack de materiales ORIGINALES del OM subido por el owner (2026-10-08): los .vmt del sonicball son legítimos (UnlitGeneric $translucent $vertexcolor/$vertexalpha, VTF 7.2 RGBA8888) pero diseniados para el renderer del SpriteTrail de GMod: bluetrail.vtf = barra vertical nucleo-blanco/halo-azul (perfil transversal), bluestartrail2.vtf = 98% TRANSPARENTE con destellos sueltos (la 'capa ancha' es casi aire), blue2/Sonicred = chips 2x2 shared_t/t2. En los TE beams del L4D2 la textura se mapea al reves (U a lo largo del beam) = look bugeado (reporte del owner); el laserbeam radial nativo es inmune a la orientación. NATIVO default con la geometria 3-capas GMod completa (halo 70->40 + nucleo 40->1 + magenta 40->1, aditivas como alla) y el peel gana los 2 pies ROJOS nativos. FIX descargas: Sonic_AddMatToDownloads ahora encola el $basetexture REAL (blue.vmt->bluetrail.vtf etc.; el v6.17 encolaba un blue.vtf INEXISTENTE = damero en clientes). sonicom_trails_mat default 0 (1 = auténtico opt-in). v6.18: FIX DE VISIBILIDAD REAL DE LOS TRAILS — reporte del owner: "ni el nativo ni ese parecen ser visibles". Diagnostico: el env_spritetrail NO renderiza en L4D2 (entidad de la familia HL2/TF2: el cliente de L4D2 no dibuja su estela — invisible con CUALQUIER material, nativo o auténtico; y el parent YA estaba bien puesto: los trails de la bola iban a la BOLA, no al cuerpo invisible — no era eso). Migración al mecanismo que este MISMO server ya demuestra a diario: los TE del motor — TE_SetupBeamFollow (el del trail de colores del speed, Speed_sonic) y TE_SetupBeamPoints (el del laser de Tails). Motor de slots con UN latido global de 0.2s: re-envia cada BeamFollow a life*0.8 (estela continua sin apilar brillo aditivo) y estira las polylineas encadenadas de los pies. BOLA: las 3 capas del GMod en BeamFollow (Width=cabecera EndWidth=cola: blue_2ndlayer 70->40 blanca + blue 40->1 blanca + blue 40->1 MAGENTA). PEEL: blue2 16->1 sobre el AVATAR con split dueño/demas (el beam del dueño sigue su copia L, el de los demas la R — lección del speed v5.20: un beam sobre el survivor RENDER_NONE "sale del aire") + las 2 Sonicred de los pies como encadenadas con offset lateral +-8u (el BeamFollow no tiene offset: única forma de tener DOS estelas de pies). MARTILLO DE AMY (v100-OM): su trail pasa al mismo motor (mismo look 25->2 / 0.3s / blanco). TODO el diseño de materiales v6.17 INTACTO: FileExists -> auténticos, fallback laserbeam nativo, palancas sonicom_trails / sonicom_trails_mat. v6.17: TRAILS CON MATERIALES AUTÉNTICOS DEL GMOD (pedido del owner: verifico que tiene los .vmt del sonicball y pidió ver si los usabamos — NO los usabamos: el v6.6 tradujo el look a laserbeam.vmt nativo). Ahora el spindash usa las TRES capas EXACTAS del fadeeiie del sonic.lua (L1921-1964): blue_2ndlayer.vmt ancha 70->40 blanca + blue.vmt 40->0 blanca + blue.vmt 40->0 con tinte MAGENTA (255,0,255); el peel usa blue2.vmt 16->1 en el cuerpo + los DOS trails de pies ROJOS Sonicred.vmt 6->1 (alla en attachments 2/3 del puppet L1232-1258; aquí offsets fijos +-8u al tobillo, el env_spritetrail no sigue huesos — aproximación documentada). Detección por FileExists al estilo star_stun del OM_Stun (ve los VPK montados): sin los archivos TODO cae al laserbeam nativo del v6.6, CERO dependencia. Palanca: sonicom_trails_mat 1 (0 = forzar nativo).
+#define SONIC_OM_VERSION "v6.50-OM"   // v6.50: LA CÁMARA DEL LSA (pedido del owner 2026-12-12: "lo de la camara tambien lo adaptaste? si revisas hay algo especial que se usa con la camara... esta son las leak filtradas del left quizas aqui esten lo que maneja la camara que es que esta es especial en el srb para que haga un efecte especial y no este siempre pegada al personaje durante el LSA si no que bueno el codigo te dara la respuesta"). LO QUE FALTABA DE LA GUÍA #1 §10: la cámara especial del SRB2 que NO está pegada al personaje durante el LSA — "the camera SLOWS (cam_speed 0.03999, restored to the saved value after) and PULLS OUT (camerascale eases to 35000, back to FRACUNIT after)". EL MECANISMO, RESPUESTA DE LAS LEAKS DEL L4D2 (github.com/3kh0/left-4-dead-2, las que subió el owner): game/client/view.cpp 687-701 — cuando el viewentity != jugador, el cliente renderiza DESDE el origin+angles DE ESA ENTIDAD (VectorCopy GetAbsOrigin/GetAbsAngles a la vista) y game/server/player.cpp 9325-9333 — SetViewEntity guarda m_hViewEntity y llama engine->SetView, replicado al cliente por netprop (player.cpp 8505 SendPropEHandle) — o sea: SetClientViewEntity (nativo de sdktools_engine, ya incluido por el sdktools del manager) ES la cámara especial del juego, sin tocar cvars de cliente. LA IMPLEMENTACIÓN: [1] AL ACTIVAR nace la cámara EN EL OJO del jugador (info_target + FL_EDICT_ALWAYS para que SIEMPRE se transmita — si el cliente no la recibe, ve==NULL y la vista cae a 1a persona sola, el fallback nativo del propio view.cpp) y SetClientViewEntity; [2] CADA FRAME del vuelo la cámara SIGUE LA BOLA con RETRASO (lerp 0.08 = el cam_speed LENTO del SRB2, cinematográfica) hacia la posición de PERSECUCIÓN (150u ATRÁS del rumbo + 40 de alto = el camerascale PULL-OUT; naciendo en el ojo, la transición ES el ease del SRB2), mirando un poco hacia donde VA la bola (lead 0.12s) — y se RE-AFIRMA la vista cada frame (doctrina v6.12); [3] EL FOV se abre a 110 durante el vuelo (el patrón Metal de su embestida: m_iFOV+m_iFOVStart, re-afirmado por frame) y el VIEWMODEL se esconde (patrón AvatarHide: m_bDrawViewmodel, guardado el valor previo y restaurado EXACTO); [4] AL SALIR (TODA salida del funnel — la cámara se restaura PRIMERO): vista de vuelta al jugador (engine->SetView al propio edict), entidad muerta, viewmodel y FOV de antes (0 = el juego recalcula el default). PALANCA NUEVA: sonicom_lsa_cam (1 = la cámara de persecución; 0 = primera persona de la v6.49 exacta). CERO cambios en: el vuelo de 13 rayos, la cadena puntuada, el golpe, TODA la red de salidas (la cámara entra por el MISMO funnel), el homing y toda su cadena, spindash/dropdash/peel/comunes/ritual final.   // v6.49: LA HABILIDAD 4 — EL LIGHT SPEED ATTACK (pedido del owner 2026-12-12: "esa habilidad sera la 4... antes queria que esa habilidad fuera un combo como el de homing pero mejor hacerla como un 4 movimiento (ya que de ejemplo tenemos a colosos que en si el tiene su bloqueo). armaremos la 4 habilidad de sonic exactamente usando esas 2 recetas"). LA HABILIDAD 4 DE SONIC ES EL LSA — un MOVIMIENTO PROPIO con su slot (la tecla B, como el bloqueo de Kolossos tiene la suya), NO un combo del homing: se activa directo con la B, con su propio CD (sonicom_lsa_cd), sin gastar la ventana de cadena del homing ni su CD. LAS DOS RECETAS DEL OWNER, EXACTAS: [GUÍA #1 — LSA_SRB2_REFERENCE.md, LA CADENA] tras CADA golpe se busca el SIGUIENTE objetivo con la BÚSQUEDA PUNTUADA del Smart LSA de SRB2 (score = cercanía + bonus frontal 45° + racha en los especiales + jefe; cono 90° delante o <200u en cualquier dirección; LOS obligatoria; el rango CRES +100 por golpe de la cadena cap 6 — la búsqueda puntuada que Sonic_ScanHomingTarget nunca tuvo: el homing solo mira el más cercano en cono), el TIMER POR GOLPE se re-arma y CRECE con la racha (2.5s + 0.25/golpe, cap 4.5s — la cadencia Frontiers: la cadena vive mientras golpee), el COMBO (cap 10) alimenta la VELOCIDAD del vuelo (+40 uu/s por golpe) y la prioridad de los especiales (+90/golpe de score), los comunes son LOS ANILLOS del LSA (línea de comunes = la línea de aros: +120 de score por común vecino a 250u — el Light Speed Dash de SRB2 dentro de una horda) y el tank es el JEFE (+150+combo*40). LA CADENA TERMINA SOLO CUANDO NO HAY OBJETIVO o el timer de un salto se agota (más el failsafe total 12s y el tope sonicom_lsa_maxhits 12, 0 = el SRB2 puro sin tope) — nunca toca el suelo (MOVETYPE_FLY + la bola invisible del homing v6.5 F de siempre). [GUÍA #2 — TRACEROCK_L4D_REFERENCE.md, EL VUELO] el vuelo a cada objetivo es el RASTREO del l4d_tracerock de Pan Xiaohai: el CAMPO DE 13 RAYOS (5 ortogonales frente/arriba/abajo/izq/der + 8 diagonales ±30/±45, MASK_SOLID, los infectados TRANSPARENTES — nunca se esquiva a quien se va a golpear), la DOCTRINA DEL COMMIT (con LOS el horizonte cae 1500->80: la caza domina y solo los muros pegados empujan; sin LOS: rodear el obstáculo a toda costa), las FUERZAS (repulsión -0.2*(base-d)/base en contra de cada rayo + atracción 0.5*(1000-min(d,500))/500 que CRECE al acercarse 0.5->1.0), el GIRO ACOTADO (pi*dt*1.5 rad/s: curvas suaves, nunca snaps — el dt por frame del patrón FrameDuration del tracerock, clamp 0.01-0.1) y el LEAD por convar (sonicom_lsa_lead 0.20s — apunta a donde el objetivo VA a estar; el original solo 1 frame, la forma sana del port v6.47). LOS 2 BUGS DEL ORIGINAL CORREGIDOS como el v6.47: las 13 repulsiones dividen TODAS por base (el autor dividía las 8 diagonales por su PROPIA distancia y explotaba cerca del muro) y el lead es convar. EL GOLPE por objetivo = la receta del golpe 1 de la cadena de siempre (OM_Stun = ESTATUA en especiales / Sonic_WitchStun + WitchFlight_CheckDead en witch / daño puro en comunes, tabla Sonic_HomChainDmgFor: tank -> sonicom_spin_damage_tank, witch x2) + SONIC_SND_HIT + Sonic_SpawnHitFx + el pulso de la bola + la ESTELA POR CADENA (guía #1: GOLD 0-2 -> YELLOW 3-5 -> SUPERGOLD 6+ = cian {150,200,255} -> oro {255,215,0} -> blanco-oro {255,245,210}). LA SALIDA limpia TODO (guía #1 §9, la doctrina de las flags): MOVETYPE_WALK + collision 5 + bola fuera + avatar visible + el saltito de salida (momentum + lift 250) + T_SonicRestorePhysics; y TODA la red de salidas del suite ya la mata (incap/agarre/muerte/cambio de personaje/spawn/putinserver/OM_Cancel/ResetSlot via Sonic_LSACancel — sin survivors del estado). CONVARS NUEVOS: sonicom_lsa (1) + sonicom_lsa_cd (12) + sonicom_lsa_speed (1500, crece +40/golpe cap 10) + sonicom_lsa_dmg (0 = hereda sonicom_spin_damage) + sonicom_lsa_range (1000, crece +100/golpe cap 6) + sonicom_lsa_maxhits (12; 0 = sin tope) + sonicom_lsa_lead (0.20). CERO cambios en: el homing y TODA su cadena (zigzag v6.44/vórtice v6.45/combo del tank v6.48 intactos — el LSA no toca NADA del homing: es un movimiento aparte), spindash/dropdash/peel/comunes/ritual final; el LSA solo se bloquea mientras el homing vuela (y viceversa) porque comparten el cuerpo.   // v6.48: EL COMBO DEL TANK (pedido del owner 2026-12-11: "cambio del homing ahora el homing no aturdira (no colocara en stagger al tank) si no lo levantara del suelo y lo empujara. la fuerza de impulso sera regular y el empuje igual. porque? simple para que el homing tenga la posibilidad de usar el ataque multiple... al detectar que el tank esta en el aire se aplicara el multi y no se podra reaplicar hasta que el homing cumpla su jornada de enfriamiento osea en pocas palabras solo sera un combo por homing (pasa el cd) y vuelve a tener 1 combo para usar. osea otro combo contra tank"). IMPLEMENTACIÓN: [1] EL IMPACTO DEL HOMING VS TANK YA NO ATURDE — fuera el SIStagger_Auto del impacto (el stagger de L4D_StaggerPlayer): el homing ahora lo LEVANTA DEL SUELO y lo EMPUJA con fuerzas REGULARES (nuevos sonicom_homtank_lift 450 uu/s + sonicom_homtank_push 380 uu/s, la dirección = Sonic -> tank, física pura). [2] LA PUERTA DEL COMBO = 1 COMBO POR CD DEL HOMING (regla del owner textual): la puerta NO mira si es la 1ª activación del homing o ya lo usó varias veces — solo que el homing cumpla SU jornada de enfriamiento (la activación que abre el combo arma la puerta hasta SU fin de CD; pasa el CD = vuelve a haber 1 combo). [3] CON LA PUERTA ABIERTA el impacto vs tank queda REEMPLAZADO por EL LANZAMIENTO: el daño del golpe 1 NO cae en el suelo — llega EN EL AIRE; nueva fase 5 (TANKWAIT) de la FSM de la cadena: el vuelo espera, re-afirmando el retroceso (doctrina v6.12), y al DETECTAR AL TANK EN EL AIRE (SONIC_HOMTANK_WAIT_T 0.22s para que la elevación lo suba de verdad) cae el GOLPE 1 de siempre (daño + OM_Stun = ESTATUA SUSPENDIDA) + LA MONEDA del v6.45 (zigzag o vórtice) + la regla del FINISH — la secuencia aérea completa, ahora abierta por el propio homing (refactor: Sonic_HomChainOpen = golpe 1 + tirada, compartido por el camino aéreo de siempre y el nuevo camino del tank; Sonic_HomTankGateArm = la puerta; Sonic_HomTankComboTryStart = el lanzamiento). [4] LA PUERTA SE GASTA CUANDO EL MULTI SE APLICA (el golpe 1 en el aire): si el tank nunca despega (un techo, otro plugin lo clavó), salida limpia en SONIC_HOMTANK_FAILSAFE_T 0.85s SIN consumir el combo — la puerta sigue abierta para el próximo homing. [5] UN TANK YA EN EL AIRE al impacto abre por el camino aéreo de siempre (sonicom_homchain_air) pero TAMBIÉN respeta la puerta del combo (un combo es un combo). [6] SIN COMBO DISPONIBLE (el CD corriendo): el homing vs tank = el daño de siempre (nunca lo ejecuta: lo deja en 1 HP) + EL LANZAMIENTO (lift + push, SIN stagger — el stagger del tank se fue para SIEMPRE del homing) + el flujo normal (rebote + ventana de cadena). CONVARS NUEVOS: sonicom_homtank (1 = el combo; 0 = el impacto v6.45 EXACTO: stagger + empuje 800/+400) + sonicom_homtank_lift (450) + sonicom_homtank_push (380). CERO cambios en: el especial aéreo vs especiales/witch (zigzag v6.44 y vórtice v6.45 intactos — mismo disparador de siempre), spindash de suelo / dropdash / peel / homing normal vs especiales / ritual final / comunes / convars sonicom_homchain* y sonicom_homspin*.   // v6.45: LAS DOS VARIANTES DEL ESPECIAL AÉREO — SPIN SLASH vs MULTI ATAQUE (aclaración del owner, 2026-12-11: "el spin slash y el coso de los multi ataques son 2 ataques diferentes que pueden ejecutarse de manera al azar con un 50% de posibilidad. Es decir, que ambos no comparten secuencia — son 2 variantes diferentes del mismo ataque"): al abrir el especial aéreo del homing (el impacto del C contra un especial/witch EN EL AIRE) se TIRA LA MONEDA y sale UNA de las DOS secuencias, nunca mezcladas — (A) MULTI ATAQUE, el ZIGZAG del v6.44 ("golpea, retrocede, se lanza otra vez y así en varias direcciones": golpe 1 -> rebote recto -> embestida auto-guiada -> slash -> rebote en ABANICO +40°/-80°/+120°... -> embestida -> ... hasta sonicom_homchain_hits, golpea por DISTANCIA al llegar la embestida); (B) SPIN SLASH, el VÓRTICE de Frontiers de los dibujos 2/3 (SIN rebotes: Sonic engancha directo y ORBITA a la estatua suspendida girando en círculo — la posición se IMPRIME por tick como en el pegado del final, la física no participa y un muro no puede comerse la órbita — avanzando sonicom_homspin_turn° por slash: 6x60° = la vuelta COMPLETA alrededor, cada slash nace desde OTRO costado de la estatua y las estelas de la bola dibujan el remolino azul del dibujo 3, golpea por TIEMPO cada SONIC_HOMSPIN_SLASH_T 0.15s hasta sonicom_homspin_hits). AMBAS comparten SOLO el disparador, el golpe 1 (el impacto propio del homing: daño + OM_Stun = la estatua suspendida en el aire, el juggling gratis del v6.4), la regla del FINISH (tras CADA golpe se mira la vida: ≤ sonicom_homfinish_hp del máximo o letal -> el RITUAL COMPLETO del 3er toque del spindash con su pegado y FinalThrow) y la salida (el rebote clásico del homing -500/+450 + la ventana de cadena C-C-C). La bola sigue VIVA en ambas (invulnerable + estelas). CONVARS NUEVOS: sonicom_homspin_chance (0.5 = el 50/50 pedido; 1.0 = siempre spin slash; 0.0 = siempre zigzag) + sonicom_homspin_hits (6) + sonicom_homspin_turn (60°) + sonicom_homspin_radius (70u) + sonicom_homspin_dmg (0 = hereda sonicom_homchain_dmg -> sonicom_spin_damage). CERO cambios en el zigzag v6.44 (secuencia, convars sonicom_homchain* intactos), spindash de suelo / dropdash / peel / homing normal / ritual final / comunes.   // v6.44: EL ATAQUE MÚLTIPLE AÉREO — LA CADENA DEL HOMING (pedido del owner con 3 dibujos: "quiero añadir un movimiento súper especial para los objetivos en el aire... al usar el homing... atacará al infectado múltiples veces, osea golpea, retrocede, se lanza otra vez y así en varias direcciones... si llega a una cantidad de vida suficiente para ejecutarlo (10% de vida o que la vida sea suficientemente baja para matarlo) ejecutará el finish 3 del spindash... si notas, no da giros alrededor, sino giros golpeándolo" — dibujo 1: las líneas del ataque radiando del especial en abanico; dibujo 2: el tank con su "ataque inicial" + "spin slash de sonic frontiers"; dibujo 3: la captura de Frontiers, el jefe suspendido dentro del remolino azul mientras Sonic lo cadena-golpea). IMPLEMENTACIÓN: cuando el IMPACTO del homing (C) marca un especial/witch EN EL AIRE (sonicom_homchain_air 1; el pedido es para objetivos aéreos — 0 lo abre también contra suelo), el impacto normal queda REEMPLAZADO por la cadena: golpe 1 = el impacto propio (daño + OM_Stun — el objetivo queda ESTATUA SUSPENDIDA en el aire: un congelado no integra velocidad, v6.4 — el juggling sale gratis y el "vórtice" del dibujo 3 es el objetivo clavado en el aire) -> rebote recto hacia ATRÁS ("golpea, retrocede") -> embestida auto-guiada a la estatua (el mismo auto-guiado del vuelo del homing, a sonicom_homchain_speed) -> SPIN SLASH (daño + re-stun + FX + pulso de la bola) -> rebote en OTRA dirección (el ABANICO del dibujo 1: recto, +40°, -80°, +120°...) -> embestida -> ... hasta sonicom_homchain_hits spin slashes (default 4) tras el inicial. EL FINISH (regla del owner textual): tras CADA golpe se mira la vida del objetivo — si cayó a ≤ sonicom_homfinish_hp del máximo (default 0.10 = 10%) O ya es tan baja que el golpe del final la mata (hp <= finishDmg), se ejecuta el RITUAL COMPLETO del 3er toque del spindash: daño final + stun final (4.5s) + SONIC_SND_FINAL + drill + PEGADO a la cara sonicom_spin_locktime s (la fase 3 de la cadena: copia literal del consumidor del roll — SetPos(víctima+35z) + vel cero, corre en el PreThink del homing porque la fase ROLL nunca corre durante el vuelo) + Sonic_OM_FinalThrow con TODO su teatro (ragdoll falso volando + explosión + rebote -450/+500 + ventana de re-afirmación v6.12 + EndRoll: bola fuera, avatar visible, CD final del spindash). Sin finisher: la cadena cierra con el rebote clásico del impacto del homing (-500/+450) y abre la ventana de cadena (el C-C-C de siempre). La bola sigue VIVA toda la secuencia (invulnerable + estelas: el zigzag dibuja el remolino azul) y el vuelo sigue en MOVETYPE_FLY (segmentos rectos — el pinball de Frontiers; el rebote se RE-AFIRMA por tick durante su fase de 0.24s — doctrina v6.12/v6.43: la geometría del abanico no puede depender de que nada se coma el impulso). SALIDAS: víctima muerta/inválida entre fases = cierre limpio (en pleno pegado, el ritual sale igual que en el roll — explosión + rebote, sin ragdoll); incap/agarre/muerte/cancel del homing = Sonic_CancelHoming limpia la cadena (misma red de siempre); ResetSlot/OM_Cancel resetean estado + CD. Tank: daño de la bola de tank (sonicom_spin_damage_tank), witch: x2 (OM_AbilityDamage, la tabla de la bola) — y el finisher PUEDE ejecutar al tank (el homing normal lo deja a 1 HP a propósito: el golpe de gracia lo pone "otra habilidad" — esta es esa habilidad). CONVARS: sonicom_homchain (1) + sonicom_homchain_air (1) + sonicom_homchain_hits (4) + sonicom_homchain_dmg (0 = hereda sonicom_spin_damage) + sonicom_homchain_bounce (400) + sonicom_homchain_lift (130) + sonicom_homchain_speed (1200) + sonicom_homchain_cd (10) + sonicom_homfinish_hp (0.10). CERO cambios en spindash de suelo / dropdash / peel / homing normal (sin objetivo aéreo pesado: impacto de siempre) / ritual final original / comunes.   // v6.43: ASEGURADO EL REBOTE EN ARCO DE LOS GOLPES 1-2 (reporte del owner sobre la v6.42: "no todo el tiempo lo hace... no todo el tiempo sonic es levantado en arco sino que sigue recto a pesar de que si impacto contra el enemigo"). AUTOPSIA: el rebote nace con TeleportEntity DENTRO del callback del Touch (SDKHook_Touch = en mitad de la simulacion de movimiento del tick) y cuando el toque pilla el casco de Sonic SOLAPADO A PROFUNDIDAD contra el enemigo (contacto frontal a 600-1000 uu/s, el toque dispara con los cascos interpenetrados hasta 20-33u), el propio movimiento restante de ESE MISMO TICK se come el impulso (ClipVelocity contra el plano del casco enemigo + friccion de suelo con FL_ONGROUND aun encendido); el v6.42 solo SILENCIABA el control de la bola (nada re-imprimia el vector), a los 0.12s Sonic seguia clavado en el suelo, la ventana cerraba por FL_ONGROUND y la bola re-enganchaba hacia ADELANTE: "sigue recto". Intermittente porque depende de la profundidad del solape en el instante del toque: a veces el contacto es de rozon y el rebote sale limpio, a veces entra a fondo y muere. ES LITERALMENTE EL MISMO BUG que tuvo el rebote del golpe final (informe 6: "a veces no hace el retroceso", curado en v6.12) y la cura es la misma receta: VENTANA DE RE-AFIRMACION ACTIVA — el vector del rebote queda GUARDADO (g_vSonicSpinBncDir) y durante la zona de despegue (los primeros 0.12s, bt < BncMin) CADA PreThink comprueba la horizontal: si cayo bajo la mitad del power, RE-IMPRIME el vector completo (hasta ~4 re-impresos a 30Hz — el solape se depenetra unos uu por tick y el rebote acaba saliendo). Despegue sano (horizontal ~420): no se toca NADA, la gravedad dibuja el arco de siempre. Pasados los 0.12s la re-afirmacion se APAGA sola: en pleno vuelo un muro de verdad puede comerse la horizontal y el motor ya la recortara otra vez (doctrina v6.12 literal). FIX acompanante: el camino COMBO peel->Z (Sonic_OM_Spindash) ahora resetea g_fSonicSpinLastHit como los otros dos caminos a ROLL ya hacian (windup->roll y dive->roll en PhaseThink) — sin eso, el primer golpe de una tanda por combo podia tragarse en silencio el filtro de 0.5s de la tanda anterior. CERO cambios en ritual final / dropdash / comunes / convars sonicom_spin_bounce* (defaults 1/420/340 intactos).   // v6.42: EL REBOTE EN ARCO DE LOS GOLPES 1-2 DEL SPINDASH (pedido del owner con dibujo: "cuando sonic impacte en un objetivo — un especial, witch o un infectado de peso — pueda hacer un rebote en arco hacia atras... despues de impactar este hace un rebote y retroceso hacia atras"; regla de aplicacion: "solo aplicara para los 2 hit los primeros 2 el 3 seguira igual ese no cambia") — al marcar tanda contra un especial o una witch con el golpe 1 o el 2, Sonic sale REBOTADO hacia atras EN ARCO (fDir*-420 uu/s horizontal + 340 de lift, vuelo BALISTICO puro — la gravedad dibuja el arco del dibujo), como el clasico al picar un enemigo con pinchos. La bola NO se corta: Sonic sigue EN bola (invulnerable, loop sonando, estelas vivas — la bola y sus trails van parentados y el arco dibuja la estela azul en el aire) y el control forzado de la bola CALLA durante la ventana (Sonic_OM_PreThink: fuera velocidad forzada) para reanudarse al ATERRIZAR (FL_ONGROUND tras 0.12s de vuelo minimo; tope de seguridad 0.90s para ledges) retomando el rumbo por la VISTA con la velocidad de la bola (en linea recta el rumbo por velocidad apuntaria hacia ATRAS — acaba de llegar rebotando — y la bola saldria disparada al reves). El filtro global de 0.5s entre golpes ya ponia el ritmo de la tanda; el arco le pone el teatro: golpe -> rebote -> re-enganche -> golpe -> rebote -> re-enganche -> FINAL. EL GOLPE 3 (maxhits) SIN CAMBIO: ritual completo intacto (pegado a la cara + drill + ragdoll falso + FinalThrow con su rebote propio -450/+500 y su ventana de re-afirmacion v6.12). La regla respeta cualquier maxhits del server: solo los golpes NO-final dentro de los 2 primeros rebotan (maxhits=2: solo el 1 rebota; maxhits=1: ninguno, la tanda entera es final). Comunes SIN cambio (ni marcan tanda ni rebotan — siguen reventando al roce). Ventana cerrada en TODOS los exits de la bola (EndRoll/OM_Cancel/ResetSlot: un spindash nuevo jamas hereda el silencio de velocidad de un rebote muerto). Convars: sonicom_spin_bounce (1) + sonicom_spin_bounce_power (420) + sonicom_spin_bounce_lift (340). CERO cambios en dropdash/peel/combo/homing/ritual final/daño/stun.   // v6.41: FIX DEL "SONIC INVISIBLE HASTA PARAR" (reporte del owner: "cuando estoy en spindash ok todo esta bn... al finalizar [la duración] tiene que hacer invisible la bola y hacer visible el cuerpo de sonic... si estoy en movimiento todavia sonic sigue invisible hasta que este se detenga por completo") — AUTOPSIA: el restore del fin de bola era EVENT-DRIVEN de una sola vez (ShowAvatarAfterBall + re-afirmado a 0.15s) y ADEMAS forzaba animState=-1, que hacia que la FSM re-disparara SetAnimation sobre el prop EN LA MISMA VENTANA que el un-hide RENDER_NONE->RENDER_NORMAL: en un avatar parentado viajando a la velocidad de la bola, el cliente de L4D2 entierra el modelo y solo lo reconstruye en el PROXIMO cambio de secuencia — que llega exactamente cuando el jugador se detiene del todo (run->walk->idle dispara SetAnimation). FIX en 3 capas: [1] FUERA el reset animState=-1 del restore (la FSM de anim le siguio corriendo al avatar OCULTO durante toda la bola: la secuencia en curso YA es la del estado actual — el prop reaparece corriendo/andando/plantado según esté, sin reinicio de secuencia compitiendo con el un-hide); [2] T_SonicBallRestore (0.15s) gana el REFRESCO DIFERIDO: re-afirma modo+color y RE-DISPARA la secuencia ACTUAL de R+L YA visibles (la misma cura del self-heal del Dodge: el cliente reconstruye el prop limpio, sin carrera contra el rendermode); [3] SELF-HEAL per-tick en T_SonicAvatarThink (el patron del re-afirmado del cuerpo, INVERSO): sin bola (fase != ROLL, bola muerta, sin homing) el avatar R+L DEBE verse — si el modo no es RENDER_NORMAL o el alpha < 255 se corrige EN EL ACTO via Sonic_VisibilityHeal (modo+color+re-fire de secuencia). Cubre tambien homing/burst (mismo ShowAvatarAfterBall), resets del motor y pisadas de plugins externos; cero pulsos de pausa, cero re-montajes, cero convars. CERO cambios en dropdash/peel/combo/homing.   // v6.40: FIX DEL DROPDASH AÉREO (reporte del owner: "la habilidad de dropdash de sonic cuando activa la habilidad en el aire es lanzado abruptamente hacia abajo en vez de solamente activar la habilidad unicamente") — el puerto v6.0 metía en la activación aérea una PICOADA FORZADA (vel z = -700 de golpe + freno horizontal del 65% via TeleportEntity) que el GMod original NO tiene: en el lua (noodles_om_pills_survivors_sonic.lua l.1880-1893) activar en el aire SOLO arma la bola (DropDash_Diving_alt + OM_airmovement_disabled_float) y deja que la GRAVEDAD haga la caída — momentum intacto, arco balístico natural. FUERA el TeleportEntity de la activación: caída natural conservando el momentum (el "aire deshabilitado" ya vivía en el manager — OM_AirSteer salta cualquier fase != SPIN_NONE; aterrizaje -> ROLL de siempre en PhaseThink; invulnerabilidad bola/picoada intacta; sin burst del salvavidas v5.4 al aterrizar el dive). CERO cambios en spindash de suelo / combo peel->spin / homing.   // v6.39: LAS PAREDES ROMPIBLES (manager 3.77.113, pedido del owner 2026-10-23: "sabes la pared de los infectados no?... quiero que permitas que los ataques puedan derribar ese tipo de paredes de los infectados, ya que no tendria sentido que los infectados pudieran derribar eso y Kolossos... o Amy... o Knuckles no puedan romperlos") — Sonic_SmashBreakables(attacker, center, radius, dmg): el dano de habilidades REVIENTA las paredes rompibles del juego (func_breakable / func_breakable_surf / func_physbox / func_physbox_multiplayer — las barricadas, tablas y cristales que los comunes/tank atraviesan) con la REGLA v3.77.85 (SNAPSHOT de refs primero, SDKHooks_TakeDamage FUERA del FindEntityByClassname: la entidad rota libera su edicto al instante), validacion m_takedamage>=2 + m_iHealth>0 (nunca decorativas ni ya rotas) + Sonic_IsBreakableWall(classname) para clasificar. Lo llaman: Kolossos M1 + avalancha (v2.7), Amy barrido del martillo + martillo lanzado OM, Knuckles dash + GroundSmash. Los PROPS con fisica NO se tocan (Amy los lanza, Knuckles los empuja: ese gameplay queda intacto).   // v6.38: EL PIN GMod — Sonic_RagPhysPin + Sonic_RagPhysGet: SetPosition/GetPosition/SetVelocityInstantaneous del IPhysicsObject RAIZ por SDKCall_Raw (indices del mismo vphysics_interface.h l4d2: 46/48/51 win +shift lin), la receta literal del killer Lua de Kolossos para el agarre (el hueso ancla en la mano por tick con velocidad a CERO y el resto del cuerpo cuelga por fisica — JAMAS SetParent: el vphysics despierto contra un padre que se mueve acumula velocidad fantasma y el doble sale disparado).   // v6.37: LA BARRA AL CHAT — paleta colors.inc [AZUL survivor lleno/medio — su color / bajo {green}=AMARILLO aviso / SIN ANILLOS! {red}] vía g_iSBarChatColor + throttle sbar_chat_interval/_refresh (la captura del owner mató el rich text del hint: los <font> salen literales en L4D2) | v6.36: LA BARRA DE ANILLOS — pedido del owner 2026-10-15 ("ese mismo tipo de barra debería salir para sonic y todos aquellos que lo usan (silver para su vuelo sonic para su evasión)"): el Dodgemeter (los anillos, su EVA) vive en BARRA GRÁFICA con el motor común SBar del manager 3.77.81 (Sonic_PlayerIs + Sonic_BarState; el hint "Anillos: x/y" se RETIRA — la barra lo reemplaza en vivo)   // v6.35: AMPLIFICADOR + RAGDOLLS PARAMETRIZADOS — (1) Sonic_SpawnFlingRagdollEx(victim, dir, speed, liftMul, tumble): la velocidad del doble DEJA de venir fija de sonicom_ragblast — cada habilidad pone SU fuerza (contras de Amy/Rouge/Knuckles); la vanilla SpawnFlingRagdoll la envuelve con los números de siempre (CERO cambio en spindash); (2) Sonic_DeadFlingCopy(victim, dir, speed, becomeRag): la receta Rouge/Amy del CADaver VOLANDO generalizada al suite (copia prop_ragdoll + impulso por hueso + limpieza 3s — la usan los counters cuando MATAN); (3) el dano directo del suite (bola, embestida, poderes del supertank) pasa por OM_AbilityDamage = amplificador hibrido del OM_Stun v2.2 (x2 + % vs jefes, pedido del owner)   // v6.34: ENVOLTURA PUBLICA Sonic_PhysSetVel — el SDKCall SetVelocity(lineal, angular) del motor v6.33 abierto a PROPS físicos (no-ragdoll), con cache propio del m_pPhysicsObject de CBaseEntity y las mismas 4 sondas; lo usa el MARTILLO LANZADO de Amy v105 para su TUMBLE REAL en vuelo (el m_angVelocity del datamap lo mata el vphysics cada tick — misma lección del doble v6.9)   // v6.33: IMPULSO VPHYSICS DIRECTO POR HUESO (SetVelocity por SDKCall al IPhysicsObject de cada hueso leido del datamap — la receta GMod literal; la onda v6.11 queda de fallback) — fix del "doble que nace y cae en seco"   // v6.32: PATCH DE BALANCE (spin +35% en TODAS sus fases 121.5/141.75, peel cd -8s 17/37) + FIX DEL AGARRE del carry (salto heredado + hueco bloqueado)   // v6.31: ADOPCION EN EL MONTAJE + reemplazo limpio del avatar (manager 3.77.40: fin del barrido en caliente). v6.30: ESTATUA SI + TANK NO ATURDE A SONIC   // v6.19: TRAILS A MATERIAL NATIVO (default) — análisis del pack de materiales ORIGINALES del OM subido por el owner (2026-10-08): los .vmt del sonicball son legítimos (UnlitGeneric $translucent $vertexcolor/$vertexalpha, VTF 7.2 RGBA8888) pero diseniados para el renderer del SpriteTrail de GMod: bluetrail.vtf = barra vertical nucleo-blanco/halo-azul (perfil transversal), bluestartrail2.vtf = 98% TRANSPARENTE con destellos sueltos (la 'capa ancha' es casi aire), blue2/Sonicred = chips 2x2 shared_t/t2. En los TE beams del L4D2 la textura se mapea al reves (U a lo largo del beam) = look bugeado (reporte del owner); el laserbeam radial nativo es inmune a la orientación. NATIVO default con la geometria 3-capas GMod completa (halo 70->40 + nucleo 40->1 + magenta 40->1, aditivas como alla) y el peel gana los 2 pies ROJOS nativos. FIX descargas: Sonic_AddMatToDownloads ahora encola el $basetexture REAL (blue.vmt->bluetrail.vtf etc.; el v6.17 encolaba un blue.vtf INEXISTENTE = damero en clientes). sonicom_trails_mat default 0 (1 = auténtico opt-in). v6.18: FIX DE VISIBILIDAD REAL DE LOS TRAILS — reporte del owner: "ni el nativo ni ese parecen ser visibles". Diagnostico: el env_spritetrail NO renderiza en L4D2 (entidad de la familia HL2/TF2: el cliente de L4D2 no dibuja su estela — invisible con CUALQUIER material, nativo o auténtico; y el parent YA estaba bien puesto: los trails de la bola iban a la BOLA, no al cuerpo invisible — no era eso). Migración al mecanismo que este MISMO server ya demuestra a diario: los TE del motor — TE_SetupBeamFollow (el del trail de colores del speed, Speed_sonic) y TE_SetupBeamPoints (el del laser de Tails). Motor de slots con UN latido global de 0.2s: re-envia cada BeamFollow a life*0.8 (estela continua sin apilar brillo aditivo) y estira las polylineas encadenadas de los pies. BOLA: las 3 capas del GMod en BeamFollow (Width=cabecera EndWidth=cola: blue_2ndlayer 70->40 blanca + blue 40->1 blanca + blue 40->1 MAGENTA). PEEL: blue2 16->1 sobre el AVATAR con split dueño/demas (el beam del dueño sigue su copia L, el de los demas la R — lección del speed v5.20: un beam sobre el survivor RENDER_NONE "sale del aire") + las 2 Sonicred de los pies como encadenadas con offset lateral +-8u (el BeamFollow no tiene offset: única forma de tener DOS estelas de pies). MARTILLO DE AMY (v100-OM): su trail pasa al mismo motor (mismo look 25->2 / 0.3s / blanco). TODO el diseño de materiales v6.17 INTACTO: FileExists -> auténticos, fallback laserbeam nativo, palancas sonicom_trails / sonicom_trails_mat. v6.17: TRAILS CON MATERIALES AUTÉNTICOS DEL GMOD (pedido del owner: verifico que tiene los .vmt del sonicball y pidió ver si los usabamos — NO los usabamos: el v6.6 tradujo el look a laserbeam.vmt nativo). Ahora el spindash usa las TRES capas EXACTAS del fadeeiie del sonic.lua (L1921-1964): blue_2ndlayer.vmt ancha 70->40 blanca + blue.vmt 40->0 blanca + blue.vmt 40->0 con tinte MAGENTA (255,0,255); el peel usa blue2.vmt 16->1 en el cuerpo + los DOS trails de pies ROJOS Sonicred.vmt 6->1 (alla en attachments 2/3 del puppet L1232-1258; aquí offsets fijos +-8u al tobillo, el env_spritetrail no sigue huesos — aproximación documentada). Detección por FileExists al estilo star_stun del OM_Stun (ve los VPK montados): sin los archivos TODO cae al laserbeam nativo del v6.6, CERO dependencia. Palanca: sonicom_trails_mat 1 (0 = forzar nativo).
 
 // =======================
 // RECURSOS (VPK de recursos del owner; mismas rutas que GMod OM)
@@ -1085,6 +1085,96 @@ float g_fSonicHomSpinYaw[MAXPLAYERS + 1];   // ángulo (deg) actual de la órbit
 float g_fSonicHomTankNext[MAXPLAYERS + 1];     // puerta del combo: 1 combo por CD del homing (se re-arma al gastarse)
 float g_fSonicHomTankLaunchAt[MAXPLAYERS + 1]; // el golpe 1 no sale antes de esto (la elevación ya llevó al tank arriba)
 
+// v6.49: LA HABILIDAD 4 — EL LIGHT SPEED ATTACK (LSA). Pedido del owner
+// 2026-12-12: "esa habilidad sera la 4... mejor hacerla como un 4
+// movimiento (ya que de ejemplo tenemos a colosos que en si el tiene
+// su bloqueo). armaremos la 4 habilidad de sonic exactamente usando
+// esas 2 recetas" — las DOS guías que subió: guía #1
+// (LSA_SRB2_REFERENCE.md, el Smart LSA v2.0 de SRB2) = LA CADENA de
+// objetivos (buscar el siguiente tras cada golpe; el timer por golpe
+// CRECE con la racha; termina solo cuando no hay objetivo) + guía #2
+// (TRACEROCK_L4D_REFERENCE.md, el l4d_tracerock de Pan Xiaohai) = EL
+// VUELO (el campo de 13 rayos de evasión + la doctrina del commit +
+// el giro acotado). NO es un combo del homing: es un MOVIMIENTO
+// PROPIO con su slot (la B, como el bloqueo de Kolossos tiene la suya).
+// ---- guía #1: LA CADENA (constantes SRB2 -> segundos L4D2) ----
+#define SONIC_LSA_FIRST_T      2.5    // s de presupuesto para el 1er objetivo (SRB2: 90 tics)
+#define SONIC_LSA_HIT_T_MIN    2.5    // reset del timer POR GOLPE: min(2.5 + combo*0.25, 4.5) — la cadencia Frontiers
+#define SONIC_LSA_HIT_T_STEP   0.25   // (SRB2: min(90 + combo*10, 160) tics)
+#define SONIC_LSA_HIT_T_MAX    4.5
+#define SONIC_LSA_RANGE_BONUS  100.0  // el rango de búsqueda CRECE con la cadena (SRB2: +100/hit)
+#define SONIC_LSA_RANGE_CAP    6      // tope de bonuses (SRB2: min(chain,8))
+#define SONIC_LSA_CONE         0.55   // cono de candidatos (dot; SRB2: 90° de cono) — más ancho que el homing
+#define SONIC_LSA_ANYDIR_R     200.0  // ...salvo MAS CERCA que esto: candidato en cualquier dirección (SRB2: <200u)
+#define SONIC_LSA_FRONT_DOT    0.7071 // dot de los 45° del bonus de alineación (SRB2: +300 si <45°)
+#define SONIC_LSA_FRONT_BONUS  300.0  // bonus de score por alineación frontal (SRB2: +300)
+#define SONIC_LSA_COMBO_BONUS  90.0   // bonus por golpe de racha en especiales (SRB2: combo_hits*90)
+#define SONIC_LSA_TANK_BONUS   150.0  // bonus de jefe (SRB2: +150+combo*40 vs MF_BOSS)
+#define SONIC_LSA_COMBOMAX     10     // cap del combo (SRB2: min(combo+1,10) — alimenta velocidad y score)
+#define SONIC_LSA_CAND_MAX     24     // tope de candidatos por búsqueda (SRB2: 24)
+#define SONIC_LSA_COMBO_SPD    40.0   // +uu/s de vuelo por golpe de combo (SRB2: base 70+combo*10)
+#define SONIC_LSA_HIT_R       100.0  // rango de golpe (SRB2: 150u)
+#define SONIC_LSA_HIT_R_TANK  140.0  // vs jefes (SRB2: 190u)
+#define SONIC_LSA_HARD_T      12.0   // failsafe: el LSA entero jamás vive esto
+#define SONIC_LSA_SPEED_MIN    600.0  // piso del convar de velocidad
+#define SONIC_LSA_LEAD_MAX     0.50   // techo del lead (SRB2: lead_tics clamp 24 ≈ 0.69s)
+#define SONIC_LSA_EXIT_LIFT    250.0  // el saltito de la salida (SRB2: momz+8 + reverse thrust)
+// ---- guía #2: EL VUELO (constantes tracerock, los 2 bugs corregidos) ----
+#define SONIC_LSA_BASE_SEEN    80.0   // doctrina del commit: horizonte de obstáculos CON línea de vista
+#define SONIC_LSA_BASE_BLIND   1500.0 // SIN línea de vista = rodear el muro a toda costa
+#define SONIC_LSA_REPULSION    0.2    // factor1: cada rayo empuja EN CONTRA, inverso a su distancia
+#define SONIC_LSA_ATTRACTION   0.5    // factor2: la atracción al objetivo (0.5 lejos -> 1.0 pegado)
+#define SONIC_LSA_TURN         1.5    // rad/s de giro máximo (tracerock: pi*duration*1.5 — curvas, nunca snaps)
+#define SONIC_LSA_PI           3.14159265359
+#define SONIC_LSA_DT_MIN       0.01   // clamps del dt del vuelo (patrón FrameDuration del tracerock)
+#define SONIC_LSA_DT_MAX       0.1
+bool   g_bSonicLSA[MAXPLAYERS + 1];           // el LSA vive
+int    g_iSonicLSATarget[MAXPLAYERS + 1];     // objetivo ACTUAL de la cadena (EntRef)
+int    g_iSonicLSAHits[MAXPLAYERS + 1];       // golpes aterrizados (tope sonicom_lsa_maxhits)
+int    g_iSonicLSACombo[MAXPLAYERS + 1];      // el combo que CRECE con la cadena (cap 10: velocidad + score)
+float  g_fSonicLSADeadline[MAXPLAYERS + 1];   // presupuesto del objetivo actual (se RE-ARMA por golpe: cadencia Frontiers)
+float  g_fSonicLSAHardEnd[MAXPLAYERS + 1];    // failsafe total del LSA
+float  g_fSonicLSALastFrame[MAXPLAYERS + 1];  // marca del último think (dt del vuelo, frame-rate independiente)
+float  g_fSonicLSANext[MAXPLAYERS + 1];       // CD de la habilidad (se paga al ACTIVAR, como el resto del suite)
+// ---- v6.50: LA CÁMARA DEL LSA (guía #1 §10, confirmada por las leaks del
+// L4D2 del owner — github 3kh0/left-4-dead-2): durante el vuelo la cámara
+// NO vive pegada al personaje — se DESPEGA (persecución detrás del rumbo),
+// se RETRASA (el lerp bajo = el cam_speed 0.03999 del SRB2: sigue lenta,
+// cinematográfica), se ALEJA (el camerascale del SRB2 que easea hacia
+// afuera — acá la posición inicial ES el ojo del jugador y el lerp la
+// lleva hacia atrás) y abre el FOV (el patrón Metal 105 de su embestida).
+// EL MECANISMO (leak game/client/view.cpp 687-701): cuando el viewentity
+// != jugador, el cliente renderiza DESDE el origin+angles DE ESA ENTIDAD
+// (VectorCopy GetAbsOrigin/GetAbsAngles) — SetClientViewEntity es todo lo
+// que hace falta, y m_hViewEntity se replica al cliente (leak
+// player.cpp 8505). Si la entidad muere, ve==NULL y la vista vuelve SOLA
+// a primera persona (fallback nativo del propio view.cpp).
+#define SONIC_LSA_CAM_DIST     150.0  // el pull-out: la cámara ATRÁS del rumbo (camerascale)
+#define SONIC_LSA_CAM_HEIGHT    40.0  // ...y ARRIBA (la persecución del SRB2)
+#define SONIC_LSA_CAM_LERP     0.08   // la cámara LENTA: sigue con retraso (cam_speed 0.03999)
+#define SONIC_LSA_CAM_LEAD     0.12   // la cámara mira un poco hacia DONDE VA la bola
+#define SONIC_LSA_CAM_FOV      110    // la cámara abierta durante el vuelo (Metal: 105 en su dash)
+int    g_iSonicLSACamEnt[MAXPLAYERS + 1];     // EntRef de la cámara de persecución (info_target)
+float  g_vSonicLSACamPos[MAXPLAYERS + 1][3];  // posición ACTUAL de la cámara (el lerp vive acá)
+int    g_bSonicLSACamVM[MAXPLAYERS + 1];       // el m_bDrawViewmodel de ANTES (restaurar EXACTO)
+// la tabla de los 13 rayos de la guía #2: 5 ortogonales + 8 diagonales
+// (offsets en GRADOS sobre el rumbo actual: {pitch, yaw} — tracerock CalRay)
+static const float g_fSonicLSARays[13][2] = {
+    {0.0, 0.0},    // frente
+    {-90.0, 0.0},  // arriba
+    {90.0, 0.0},   // abajo
+    {0.0, 90.0},   // izquierda
+    {0.0, -90.0},  // derecha
+    {30.0, 0.0},   // 8 diagonales: cono frontal alto/bajo + laterales
+    {30.0, 45.0},
+    {0.0, 45.0},
+    {-30.0, 45.0},
+    {-30.0, 0.0},
+    {-30.0, -45.0},
+    {0.0, -45.0},
+    {30.0, -45.0}
+};
+
 // v6.6 (informe 1): efectos visuales + AoE comunes + gracia DoT + agarres
 float g_fSonicDotGraceUntil[MAXPLAYERS + 1];   // (7) 0.3s anti vómito/spit
 float g_fSonicDodgePaidAt[MAXPLAYERS + 1];     // (9) anti doble cobro del dodge
@@ -1202,6 +1292,15 @@ ConVar g_cvSonicHomFinishHp;   // fracción de vida que dispara el finisher (0.1
 ConVar g_cvSonicHomTank;       // v6.48: el combo del tank (0 = el impacto v6.45: stagger)
 ConVar g_cvSonicHomTankLift;   // v6.48: lift del lanzamiento del tank (regular)
 ConVar g_cvSonicHomTankPush;   // v6.48: empuje horizontal del lanzamiento (regular)
+// v6.49: LA HABILIDAD 4 — el LIGHT SPEED ATTACK (guía #1 cadena + guía #2 vuelo)
+ConVar g_cvSonicLSA;           // palanca maestra del movimiento
+ConVar g_cvSonicLSACd;         // CD de la habilidad
+ConVar g_cvSonicLSASpeed;      // uu/s del vuelo (crece con el combo: +40/golpe, cap 10)
+ConVar g_cvSonicLSADmg;        // daño por golpe (0 = hereda sonicom_spin_damage)
+ConVar g_cvSonicLSARange;      // rango base de búsqueda (CRECE con la cadena, guía #1)
+ConVar g_cvSonicLSAMaxHits;    // tope de golpes (0 = sin tope: solo el timer decide, SRB2 puro)
+ConVar g_cvSonicLSALead;       // s de anticipación del objetivo (la forma sana del tracerock)
+ConVar g_cvSonicLSACam;        // v6.50: la cámara de persecución del LSA (0 = primera persona)
 ConVar g_cvSonicSpinRingGain;  // GMod ringgain 10
 ConVar g_cvSonicPeelSpeed;     // uu/s del peel (GMod 1850 -> L4D2 800)
 ConVar g_cvSonicPeelCharge;    // s de carga (GMod 3)
@@ -1372,6 +1471,17 @@ public void Sonic_OnPluginStart()
     g_cvSonicHomTank       = CreateConVar("sonicom_homtank", "1", "Sonic OM v6.48: combo del tank — el homing NO aturde al tank sino que lo LEVANTA del suelo y lo EMPUJA, y al detectarlo en el aire abre el ataque multiple (zigzag o vortice, la moneda del v6.45). UN combo por CD del homing [0 = el impacto v6.45 de siempre: stagger + empuje]", _, true, 0.0, true, 1.0);
     g_cvSonicHomTankLift   = CreateConVar("sonicom_homtank_lift", "450", "Sonic OM v6.48: lift (uu/s) del lanzamiento del tank (fuerza REGULAR pedida por el owner)", _, true, 100.0, true, 1200.0);
     g_cvSonicHomTankPush   = CreateConVar("sonicom_homtank_push", "380", "Sonic OM v6.48: empuje horizontal (uu/s) del lanzamiento del tank (fuerza REGULAR pedida por el owner)", _, true, 50.0, true, 1000.0);
+    // v6.49: LA HABILIDAD 4 — EL LIGHT SPEED ATTACK (la B): la cadena de
+    // objetivos de la guía SRB2 (guía #1) + el vuelo de rastreo del
+    // tracerock (guía #2), como MOVIMIENTO PROPIO (no combo del homing)
+    g_cvSonicLSA           = CreateConVar("sonicom_lsa", "1", "Sonic OM v6.49: LA HABILIDAD 4 (tecla B) — el LIGHT SPEED ATTACK: la cadena de objetivos de la guía SRB2 (buscar el siguiente tras cada golpe, el timer crece con la racha, termina cuando no hay objetivo) + el vuelo de rastreo del tracerock (13 rayos de evasión + doctrina del commit + giro acotado) [0 = off]", _, true, 0.0, true, 1.0);
+    g_cvSonicLSACd         = CreateConVar("sonicom_lsa_cd", "12", "Sonic OM v6.49: cooldown (s) de la habilidad 4 (se paga al ACTIVAR; la cadena entera es una sola activación)", _, true, 0.0, true, 120.0);
+    g_cvSonicLSASpeed      = CreateConVar("sonicom_lsa_speed", "1500", "Sonic OM v6.49: velocidad (uu/s) del vuelo del LSA [crece +40 por golpe de combo, cap 10 — guía #1: base 70+combo*10]", _, true, 300.0, true, 3000.0);
+    g_cvSonicLSADmg        = CreateConVar("sonicom_lsa_dmg", "0", "Sonic OM v6.49: daño por golpe de la cadena [0 = hereda sonicom_spin_damage; el tank usa sonicom_spin_damage_tank y la witch x2, la tabla de siempre]", _, true, 0.0, true, 500.0);
+    g_cvSonicLSARange      = CreateConVar("sonicom_lsa_range", "1000", "Sonic OM v6.49: rango base (u) de búsqueda del siguiente objetivo [CRECE +100 por golpe, cap 6 bonuses — guía #1: 1800+min(chain,8)*100]", _, true, 300.0, true, 2600.0);
+    g_cvSonicLSAMaxHits    = CreateConVar("sonicom_lsa_maxhits", "12", "Sonic OM v6.49: tope de golpes de la cadena [0 = SIN tope: solo el timer por golpe decide, el SRB2 puro]", _, true, 0.0, true, 60.0);
+    g_cvSonicLSALead       = CreateConVar("sonicom_lsa_lead", "0.20", "Sonic OM v6.49: segundos de ANTICIPACIÓN del vuelo (apunta a donde el objetivo VA a estar — guía #1 predict-intercept; el tracerock original solo 1 frame, la forma sana del port v6.47)", _, true, 0.0, true, 1.0);
+    g_cvSonicLSACam        = CreateConVar("sonicom_lsa_cam", "1", "Sonic OM v6.50: LA CÁMARA DEL LSA (guía #1 §10) — durante la cadena la cámara se DESPEGA del personaje (persecución lenta detrás de la bola, se aleja + FOV abierto + viewmodel fuera) y vuelve a la 1a persona al terminar [0 = primera persona de siempre]", _, true, 0.0, true, 1.0);
     g_cvSonicPeelSpeed     = CreateConVar("sonicom_peel_speed", "800", "Sonic OM: velocidad del Peel Out [GMod: 1850 GMod-u -> 800 uu/s L4D2 = el 3.5x aprobado]", _, true, 220.0, true, 1200.0);
     g_cvSonicPeelCharge    = CreateConVar("sonicom_peel_charge", "3.0", "Sonic OM: segundos de carga del Peel Out [GMod: 3]", _, true, 0.1, true, 15.0);
     g_cvSonicPeelDuration  = CreateConVar("sonicom_peel_duration", "8", "Sonic OM: duración de la carrera del Peel Out [GMod: 8]", _, true, 0.5, true, 60.0);
@@ -1594,6 +1704,9 @@ void Sonic_OM_ResetSlot(int client)
     Sonic_HomChainClear(client);
     g_fSonicHomChainNext[client] = 0.0;
     g_fSonicHomTankNext[client] = 0.0;   // v6.48: la puerta del combo del tank re-armada
+    // v6.49: la habilidad 4 (LSA) fuera + CD re-armado
+    Sonic_LSACancel(client);
+    g_fSonicLSANext[client] = 0.0;
     // v6.12: ventana de re-afirmación del rebote final fuera
     g_fSonicBounceAssertUntil[client] = 0.0;
     // v6.11: sin estado de vuelo que resetear (la onda + el vphysics
@@ -1653,6 +1766,7 @@ public void Sonic_Event_PlayerDeath(Event event, const char[] name, bool dontBro
     if (g_iPlayerCharIdx[client] != SONIC_INDEX) return;
 
     Sonic_CancelHoming(client);
+    Sonic_LSACancel(client);   // v6.49: la cadena del LSA muere con el homing
     g_iSonicChainCount[client] = 0;
     g_fSonicChainWindowEnd[client] = 0.0;
     // OM: cortar spin/peel + solter el stack + quitar avatar/bola
@@ -1681,6 +1795,7 @@ public void Sonic_CleanupState(int client)
     if (!Sonic_IsValidClient(client)) return;
     if (g_iPlayerCharIdx[client] != SONIC_INDEX) return;
     Sonic_CancelHoming(client);
+    Sonic_LSACancel(client);   // v6.49: la cadena del LSA muere con el homing
     g_iSonicChainCount[client] = 0;
     g_fSonicChainWindowEnd[client] = 0.0;
     Sonic_OM_Cancel(client);
@@ -1781,6 +1896,7 @@ public void Sonic_Event_PlayerSpawn(Event event, const char[] name, int client)
     if (g_iPlayerCharIdx[client] != SONIC_INDEX) return;
 
     Sonic_CancelHoming(client);
+    Sonic_LSACancel(client);   // v6.49: reset defensivo del LSA
     g_iSonicJumps[client] = 0;
     g_iSonicLastButtons[client] = 0;
     g_iSonicChainCount[client] = 0;
@@ -1807,6 +1923,7 @@ public void Sonic_OnClientPutInServer(int client)
     g_iSonicJumps[client] = 0;
 
     Sonic_CancelHoming(client);
+    Sonic_LSACancel(client);   // v6.49: el LSA no sobrevive al reset total
     Sonic_OM_ResetSlot(client);
     Sonic_KillAvatar(client);
 
@@ -4309,6 +4426,7 @@ void Sonic_OM_Cancel(int client)
     g_fSonicSpinBncUntil[client] = 0.0;   // v6.42: ventana del rebote fuera
     g_fSonicSpinBncMin[client] = 0.0;
     Sonic_HomChainClear(client);   // v6.44: cadena del homing fuera (la victima conserva su stun)
+    Sonic_LSACancel(client);       // v6.49: la cadena del LSA fuera (misma red de salidas)
     // v6.6: fuera el trail del peel y la gracia DoT si quedaba viva
     Sonic_KillPeelTrail(client);
     g_fSonicDotGraceUntil[client] = 0.0;
@@ -7260,9 +7378,21 @@ public void Sonic_PreThink(int client)
     if (bIncap || grabTongue > 0 || grabPounce > 0 || grabJockey > 0 || grabCarry > 0)
     {
         if (g_bSonicHoming[client]) Sonic_CancelHoming(client);
+        if (g_bSonicLSA[client]) Sonic_LSACancel(client);   // v6.49: la cadena del LSA muere con la red de siempre
         if (!bIncap)
             Sonic_GrabDodgePreThink(client, grabTongue, grabPounce, grabJockey, grabCarry);
         Sonic_OM_PreThink(client);
+        return;
+    }
+
+    // ==========================================
+    // v6.49: LA HABILIDAD 4 — EL LIGHT SPEED ATTACK
+    // (guía #1: la cadena + guía #2: el vuelo de rastreo)
+    // ==========================================
+    if (g_bSonicLSA[client])
+    {
+        Sonic_LSAThink(client, now);
+        g_iSonicLastButtons[client] = GetClientButtons(client);
         return;
     }
 
@@ -7601,6 +7731,7 @@ public void HabilidadSonicSuperJump(int client)
     if (!Sonic_IsValidClient(client) || !IsPlayerAlive(client) || (IsFakeClient(client) && !Sonic_IsSoloHost(client))) return;
 
     if (g_bSonicHoming[client]) return;
+    if (g_bSonicLSA[client]) return;   // v6.49: el LSA es la 4 — no se mezcla con el homing
 
     if (GetEntProp(client, Prop_Send, "m_isIncapacitated") > 0) return;
     if (GetEntPropEnt(client, Prop_Send, "m_pounceAttacker") > 0) return;
@@ -8636,6 +8767,716 @@ void Sonic_HomChainEnd(int client, float now)
     EmitSoundToAll("mobius/sfx/spring.mp3", client, SNDCHAN_AUTO, SNDLEVEL_RAIDSIREN, SND_NOFLAGS, 1.4);
 
     CreateTimer(0.35, T_SonicRestorePhysics, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+}
+
+// =====================================================================
+// v6.49: LA HABILIDAD 4 — EL LIGHT SPEED ATTACK (tecla B)
+// =====================================================================
+// Pedido del owner 2026-12-12: "esa habilidad sera la 4... mejor
+// hacerla como un 4 movimiento (ya que de ejemplo tenemos a colosos
+// que en si el tiene su bloqueo). armaremos la 4 habilidad de sonic
+// exactamente usando esas 2 recetas". Las DOS guías del owner son la
+// implementación completa, pieza por pieza:
+//   GUÍA #1 (LSA_SRB2_REFERENCE.md — el Smart LSA v2.0 de SRB2) =
+//     LA CADENA: tras CADA golpe se busca el SIGUIENTE objetivo con la
+//     búsqueda PUNTUADA (cercanía + alineación frontal + jefe + racha;
+//     cono 90° o <200u; LOS obligatoria; el rango CRECE con la cadena),
+//     el timer POR GOLPE se re-arma y CRECE con la racha (cadencia
+//     Frontiers: la cadena vive mientras golpee — termina SOLO cuando
+//     no hay objetivo) y el combo (cap 10) alimenta la velocidad y la
+//     prioridad de los especiales. NUNCA toca el suelo (MOVETYPE_FLY,
+//     el homing lo demuestra a diario).
+//   GUÍA #2 (TRACEROCK_L4D_REFERENCE.md — el l4d_tracerock de Pan
+//     Xiaohai) = EL VUELO: el campo de 13 RAYOS de evasión (5
+//     ortogonales + 8 diagonales, MASK_SOLID, los infectados son
+//     TRANSPARENTES — nunca se esquiva a quien se va a golpear), la
+//     DOCTRINA DEL COMMIT (con línea de vista el horizonte cae 1500->
+//     80: la caza domina; ciego: rodear el muro a toda costa), las
+//     fuerzas (repulsión 0.2 inversa a la distancia / atracción 0.5->
+//     1.0 que crece al acercarse) y el GIRO ACOTADO (pi*1.5 rad/s:
+//     curvas suaves, nunca snaps). Los 2 bugs del original corregidos:
+//     las 13 repulsiones dividen TODAS por base (el original dividía
+//     las diagonales por su propia distancia) y el lead es el convar
+//     (el original solo 1 frame).
+// Es un MOVIMIENTO PROPIO con slot (la B), NO un combo del homing.
+// =====================================================================
+
+// --- helpers de objetivo (posición/velocidad por tipo) ---
+void Sonic_LSAGetVictimPos(int victim, float pos[3])
+{
+    if (victim <= MaxClients) GetClientAbsOrigin(victim, pos);
+    else GetEntPropVector(victim, Prop_Send, "m_vecOrigin", pos);   // el patrón probado del suite (witch/comunes)
+    pos[2] += 40.0;
+}
+
+void Sonic_LSAGetVictimVel(int victim, float vel[3])
+{
+    vel[0] = 0.0; vel[1] = 0.0; vel[2] = 0.0;
+    if (victim > 0 && IsValidEntity(victim))
+        GetEntPropVector(victim, Prop_Data, "m_vecVelocity", vel);
+}
+
+// --- GUÍA #1 §2: LA BÚSQUEDA PUNTUADA (SmartLSA_Search) ---
+// refDir = el rumbo de referencia (la VISTA en la activación, el
+// RUMBO DEL VUELO en los re-enganches de la cadena — en SRB2 el
+// drawangle ES el rumbo). ignore = la víctima recién golpeada.
+int Sonic_LSAScanTarget(int client, const float refDir[3], int ignore)
+{
+    float eyePos[3];
+    GetClientEyePosition(client, eyePos);
+
+    int rangeHits = g_iSonicLSAHits[client];
+    if (rangeHits > SONIC_LSA_RANGE_CAP) rangeHits = SONIC_LSA_RANGE_CAP;
+    float range = g_cvSonicLSARange.FloatValue
+                  + float(rangeHits) * SONIC_LSA_RANGE_BONUS;   // el rango CRECE con la cadena (guía #1)
+
+    // fase 1 (recolectar, cap 24 — SRB2: searchBlockmax 24 candidatos)
+    int   cand[SONIC_LSA_CAND_MAX];
+    float candDist[SONIC_LSA_CAND_MAX];
+    float candPos[SONIC_LSA_CAND_MAX][3];
+    int   candIsTank[SONIC_LSA_CAND_MAX];
+    int   candIsSI[SONIC_LSA_CAND_MAX];
+    int   candIsCommon[SONIC_LSA_CAND_MAX];
+    int   nCand = 0;
+    int   worstSlot = 0;
+
+    // especiales (clientes del equipo 3 vivos y con cuerpo — un ghost
+    // no es golpeable: la cadena se saltaría un eslabón muerto)
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (i == ignore) continue;
+        if (!IsClientInGame(i) || !IsPlayerAlive(i)) continue;
+        if (GetClientTeam(i) != TEAM_INFECTED) continue;
+        if (GetEntProp(i, Prop_Send, "m_isGhost") > 0) continue;
+
+        float tPos[3];
+        GetClientAbsOrigin(i, tPos); tPos[2] += 40.0;
+        float d = GetVectorDistance(eyePos, tPos);
+        if (d > range) continue;
+
+        int slot = -1;
+        if (nCand < SONIC_LSA_CAND_MAX) { slot = nCand++; }
+        else
+        {
+            // lista llena: reemplaza al PEOR (más lejano) si somos mejores
+            worstSlot = 0;
+            for (int k = 1; k < SONIC_LSA_CAND_MAX; k++)
+                if (candDist[k] > candDist[worstSlot]) worstSlot = k;
+            if (d >= candDist[worstSlot]) continue;
+            slot = worstSlot;
+        }
+        cand[slot] = i;
+        candDist[slot] = d;
+        candPos[slot] = tPos;
+        candIsTank[slot] = (GetEntProp(i, Prop_Send, "m_zombieClass") == 8) ? 1 : 0;
+        candIsSI[slot] = 1;
+        candIsCommon[slot] = 0;
+    }
+
+    // witch y comunes (entidades) — los comunes SON los anillos del LSA
+    int ent = -1;
+    char cls[16];
+    while ((ent = FindEntityByClassname(ent, "witch")) != -1)
+    {
+        if (ent == ignore || !IsValidEntity(ent)) continue;
+        if (GetEntProp(ent, Prop_Data, "m_iHealth") <= 0) continue;
+
+        float tPos[3];
+        GetEntPropVector(ent, Prop_Data, "m_vecOrigin", tPos); tPos[2] += 40.0;
+        float d = GetVectorDistance(eyePos, tPos);
+        if (d > range) continue;
+
+        int slot = -1;
+        if (nCand < SONIC_LSA_CAND_MAX) slot = nCand++;
+        else
+        {
+            worstSlot = 0;
+            for (int k = 1; k < SONIC_LSA_CAND_MAX; k++)
+                if (candDist[k] > candDist[worstSlot]) worstSlot = k;
+            if (d >= candDist[worstSlot]) continue;
+            slot = worstSlot;
+        }
+        cand[slot] = ent;
+        candDist[slot] = d;
+        candPos[slot] = tPos;
+        candIsTank[slot] = 0;
+        candIsSI[slot] = 0;
+        candIsCommon[slot] = 0;
+    }
+    while ((ent = FindEntityByClassname(ent, "infected")) != -1)
+    {
+        if (ent == ignore || !IsValidEntity(ent)) continue;
+        if (GetEntProp(ent, Prop_Data, "m_iHealth") <= 0) continue;
+        GetEntityClassname(ent, cls, sizeof(cls));
+        if (!StrEqual(cls, "infected")) continue;
+
+        float tPos[3];
+        GetEntPropVector(ent, Prop_Data, "m_vecOrigin", tPos); tPos[2] += 40.0;
+        float d = GetVectorDistance(eyePos, tPos);
+        if (d > range) continue;
+
+        int slot = -1;
+        if (nCand < SONIC_LSA_CAND_MAX) slot = nCand++;
+        else
+        {
+            worstSlot = 0;
+            for (int k = 1; k < SONIC_LSA_CAND_MAX; k++)
+                if (candDist[k] > candDist[worstSlot]) worstSlot = k;
+            if (d >= candDist[worstSlot]) continue;
+            slot = worstSlot;
+        }
+        cand[slot] = ent;
+        candDist[slot] = d;
+        candPos[slot] = tPos;
+        candIsTank[slot] = 0;
+        candIsSI[slot] = 0;
+        candIsCommon[slot] = 1;
+    }
+
+    if (nCand == 0) return -1;
+
+    // fase 2 (puntuar y elegir el máximo — la tabla de la guía #1 §2)
+    int   best = -1;
+    float bestScore = -999999.0;
+    for (int k = 0; k < nCand; k++)
+    {
+        // cono de 90° delante O más cerca que 200u (cualquier dirección)
+        float toCand[3];
+        MakeVectorFromPoints(eyePos, candPos[k], toCand);
+        NormalizeVector(toCand, toCand);
+        float dot = GetVectorDotProduct(refDir, toCand);
+        if (dot < SONIC_LSA_CONE && candDist[k] > SONIC_LSA_ANYDIR_R) continue;
+
+        // LOS obligatoria (SRB2: P_CheckSight)
+        if (!Sonic_HasHomingLos(client, eyePos, candPos[k])) continue;
+
+        float score = range - candDist[k];                       // más cerca = mejor
+        if (dot > SONIC_LSA_FRONT_DOT) score += SONIC_LSA_FRONT_BONUS;  // bonus frontal (45°)
+        if (candIsSI[k])
+            score += SONIC_LSA_COMBO_BONUS * float(g_iSonicLSACombo[client]);  // la racha ata la cadena ofensiva a los especiales
+        if (candIsTank[k])
+            score += SONIC_LSA_TANK_BONUS + 40.0 * float(g_iSonicLSACombo[client]);  // el jefe manda (SRB2: +150+combo*40)
+        if (candIsCommon[k])
+        {
+            // la LÍNEA de anillos tiene prioridad (SRB2: neighbors*120 —
+            // otros comunes candidatos a 250u del candidato)
+            int neighbors = 0;
+            for (int j = 0; j < nCand; j++)
+            {
+                if (j == k || !candIsCommon[j]) continue;
+                if (GetVectorDistance(candPos[k], candPos[j]) < 250.0) neighbors++;
+            }
+            score += 120.0 * float(neighbors);
+        }
+
+        if (score > bestScore) { bestScore = score; best = cand[k]; }
+    }
+    return best;
+}
+
+// --- LA ACTIVACIÓN (la B — el patrón del slot de Kolossos) ---
+void Sonic_LSA_Ability4(int client)
+{
+    // v3.77.79: el host de modo solo es un cliente fake — dejarlo pasar
+    if (!Sonic_IsValidClient(client) || !IsPlayerAlive(client) || (IsFakeClient(client) && !Sonic_IsSoloHost(client))) return;
+    if (!g_cvSonicLSA.BoolValue) return;
+    if (g_bSonicLSA[client]) return;                 // ya está volando la cadena
+    if (g_bSonicHoming[client]) return;              // no se mezcla con el vuelo del homing
+
+    if (GetEntProp(client, Prop_Send, "m_isIncapacitated") > 0) return;
+    if (GetEntPropEnt(client, Prop_Send, "m_pounceAttacker") > 0) return;
+    if (GetEntPropEnt(client, Prop_Send, "m_tongueOwner") > 0) return;
+    if (GetEntPropEnt(client, Prop_Send, "m_jockeyAttacker") > 0) return;
+
+    // OM: la bola/peel bloquean el resto de habilidades (GMod)
+    if (g_iSonicSpinPhase[client] != SONIC_SPIN_NONE) return;
+    if (g_iSonicPeelPhase[client] != 0) return;
+
+    float now = GetEngineTime();
+    if (now < g_fSonicLSANext[client])
+    {
+        PrintCenterText(client, "LSA recargando... (%.1fs)", g_fSonicLSANext[client] - now);
+        return;
+    }
+
+    // la primera búsqueda usa la VISTA (el jugador apunta la cadena)
+    float eyeAng[3], refDir[3];
+    GetClientEyeAngles(client, eyeAng);
+    GetAngleVectors(eyeAng, refDir, NULL_VECTOR, NULL_VECTOR);
+
+    int first = Sonic_LSAScanTarget(client, refDir, 0);
+    if (first == -1)
+    {
+        // sin objetivo NO se paga el CD (la salida del SRB2: nada que
+        // encadenar = nada que hacer)
+        PrintCenterText(client, "[ ] LSA: sin objetivos a la vista...");
+        return;
+    }
+
+    // la activación paga el CD (una cadena entera = una activación)
+    g_fSonicLSANext[client] = now + g_cvSonicLSACd.FloatValue;
+
+    g_bSonicLSA[client] = true;
+    g_iSonicLSATarget[client] = EntIndexToEntRef(first);
+    g_iSonicLSAHits[client] = 0;
+    g_iSonicLSACombo[client] = 0;
+    g_fSonicLSADeadline[client] = now + SONIC_LSA_FIRST_T;
+    g_fSonicLSAHardEnd[client] = now + SONIC_LSA_HARD_T;
+    g_fSonicLSALastFrame[client] = now;
+
+    // el mismo truco del homing v6.5 (F): Sonic invisible, la BOLA vuela
+    Sonic_CreateBall(client);
+    Sonic_ResetFallVelocity(client);
+    SetEntityMoveType(client, MOVETYPE_FLY);
+    SetEntProp(client, Prop_Data, "m_CollisionGroup", 2);
+    SetEntProp(client, Prop_Send, "m_CollisionGroup", 2);
+
+    // v6.50: LA CÁMARA — nace en el ojo del jugador y easea hacia la
+    // persecución (guía #1 §10: cam_speed lenta + camerascale pull-out)
+    Sonic_LSACamStart(client);
+
+    EmitSoundToAll("mobius/sfx/spring.mp3", client, SNDCHAN_AUTO, SNDLEVEL_RAIDSIREN, SND_NOFLAGS, 1.5);
+    PrintCenterText(client, "[**] LIGHT SPEED ATTACK!");
+}
+
+// --- GUÍA #2 §2: EL VUELO DE RASTREO (TraceMissile corregido) ---
+void Sonic_LSAThink(int client, float now)
+{
+    // dt del vuelo (el patrón FrameDuration del tracerock: la
+    // física del giro es frame-rate independiente)
+    float dt = now - g_fSonicLSALastFrame[client];
+    if (dt < SONIC_LSA_DT_MIN) dt = SONIC_LSA_DT_MIN;
+    if (dt > SONIC_LSA_DT_MAX) dt = SONIC_LSA_DT_MAX;
+    g_fSonicLSALastFrame[client] = now;
+
+    // los failsafes de la guía #1 §9: el LSA NUNCA vive para siempre
+    int maxHits = g_cvSonicLSAMaxHits.IntValue;
+    if (now > g_fSonicLSAHardEnd[client]
+        || (maxHits > 0 && g_iSonicLSAHits[client] >= maxHits))
+    {
+        Sonic_LSAEnd(client, true);
+        return;
+    }
+
+    // objetivo válido (muerto/inválido = SIGUIENTE, no cancel — la
+    // doctrina "la cadena sigue mientras haya objetivos", guía #1 §6)
+    int victim = EntRefToEntIndex(g_iSonicLSATarget[client]);
+    bool valid = false;
+    if (victim > 0 && IsValidEntity(victim))
+    {
+        if (victim <= MaxClients)
+        {
+            if (IsClientInGame(victim) && IsPlayerAlive(victim)) valid = true;
+        }
+        else valid = (GetEntProp(victim, Prop_Data, "m_iHealth") > 0);
+    }
+    if (!valid || now > g_fSonicLSADeadline[client])
+    {
+        // re-enganche con el RUMBO DEL VUELO (en SRB2 el drawangle ES el
+        // rumbo — la cadena continúa hacia donde va)
+        float refDir[3], velH[3];
+        GetEntPropVector(client, Prop_Data, "m_vecVelocity", velH);
+        refDir = velH;
+        if (NormalizeVector(refDir, refDir) < 0.1)
+        {
+            float eyeAng[3];
+            GetClientEyeAngles(client, eyeAng);
+            GetAngleVectors(eyeAng, refDir, NULL_VECTOR, NULL_VECTOR);
+        }
+        int next = Sonic_LSAScanTarget(client, refDir, (valid ? victim : 0));
+        if (next == -1 || now > g_fSonicLSADeadline[client])
+        {
+            Sonic_LSAEnd(client, true);
+            return;
+        }
+        // presupuesto fresco: el re-enganche es un salto nuevo de la cadena
+        g_iSonicLSATarget[client] = EntIndexToEntRef(next);
+        victim = next;
+        g_fSonicLSADeadline[client] = now + SONIC_LSA_HIT_T_MIN;
+    }
+
+    // ===== posición, anticipación y línea de vista =====
+    float sPos[3], tPos[3];
+    GetClientAbsOrigin(client, sPos);
+    sPos[2] += 20.0;
+    Sonic_LSAGetVictimPos(victim, tPos);
+
+    float vVel[3];
+    Sonic_LSAGetVictimVel(victim, vVel);
+    float leadT = g_cvSonicLSALead.FloatValue;   // la forma sana del lead (el original: 1 frame)
+    if (leadT > SONIC_LSA_LEAD_MAX) leadT = SONIC_LSA_LEAD_MAX;
+    float pred[3];
+    pred = tPos;
+    pred[0] += vVel[0] * leadT;   // guía #1 §5: apuntar a donde VA a estar
+    pred[1] += vVel[1] * leadT;
+    pred[2] += vVel[2] * leadT;
+
+    float dist = GetVectorDistance(sPos, tPos);
+
+    // DOCTRINA DEL COMMIT (guía #2 §2.6): con LOS la caza domina
+    // (horizonte 80), sin LOS se rodea el obstáculo a toda costa (1500)
+    bool visible = Sonic_HasHomingLos(client, sPos, tPos);
+    float base = visible ? SONIC_LSA_BASE_SEEN : SONIC_LSA_BASE_BLIND;
+
+    // ===== el rumbo actual =====
+    float vel[3], heading[3];
+    GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+    heading = vel;
+    float toPred[3];
+    MakeVectorFromPoints(sPos, pred, toPred);
+    NormalizeVector(toPred, toPred);   // normalizado aquí: es el fallback del rumbo Y del equilibrio
+    if (NormalizeVector(heading, heading) < 0.01)
+        heading = toPred;   // sin velocidad (no debería): rumbo = al objetivo
+
+    float headingAng[3];
+    GetVectorAngles(heading, headingAng);
+
+    // ===== EL CAMPO DE 13 RAYOS (guía #2 §2.5) =====
+    // los infectados son TRANSPARENTES a los rayos (el filtro del
+    // homing: nunca se esquiva a quien se va a golpear)
+    float vSum[3];
+    vSum[0] = 0.0; vSum[1] = 0.0; vSum[2] = 0.0;
+    for (int r = 0; r < 13; r++)
+    {
+        float ang[3];
+        ang[0] = headingAng[0] + g_fSonicLSARays[r][0];
+        ang[1] = headingAng[1] + g_fSonicLSARays[r][1];
+        ang[2] = 0.0;
+        float dir[3];
+        GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
+
+        float d = base;   // sin impacto: el rayo ve lejos, no empuja
+        Handle trace = TR_TraceRayFilterEx(sPos, dir, MASK_SOLID, RayType_Infinite,
+                                           Sonic_TraceFilter_HomingLos, client);
+        if (TR_DidHit(trace))
+        {
+            float hitPos[3];
+            TR_GetEndPosition(hitPos, trace);
+            d = GetVectorDistance(sPos, hitPos);
+        }
+        delete trace;
+        if (d > base) d = base;
+
+        // repulsión EN CONTRA, inversa a la distancia — las 13 dividen
+        // por base (el bug del original corregido, como el port v6.47)
+        float t = -1.0 * SONIC_LSA_REPULSION * (base - d) / base;
+        vSum[0] += dir[0] * t;
+        vSum[1] += dir[1] * t;
+        vSum[2] += dir[2] * t;
+    }
+
+    // ===== LA ATRACCIÓN (crece al acercarse: 0.5 lejos -> 1.0 pegado) =====
+    float distAttr = (dist < 500.0) ? dist : 500.0;
+    float attrT = SONIC_LSA_ATTRACTION * (1000.0 - distAttr) / 500.0;
+    float attrDir[3];
+    attrDir = toPred;
+    NormalizeVector(attrDir, attrDir);
+    vSum[0] += attrDir[0] * attrT;
+    vSum[1] += attrDir[1] * attrT;
+    vSum[2] += attrDir[2] * attrT;
+
+    if (NormalizeVector(vSum, vSum) < 0.001) vSum = toPred;   // equilibrio: al objetivo
+
+    // ===== EL GIRO ACOTADO (curvas, nunca snaps — guía #2 §2.9) =====
+    float dotH = GetVectorDotProduct(heading, vSum);
+    if (dotH > 1.0) dotH = 1.0;
+    if (dotH < -1.0) dotH = -1.0;
+    float a = ArcCosine(dotH);
+    float amax = SONIC_LSA_PI * dt * SONIC_LSA_TURN;
+    if (a > amax) a = amax;
+    ScaleVector(vSum, a);
+
+    float newDir[3];
+    AddVectors(heading, vSum, newDir);
+    if (NormalizeVector(newDir, newDir) < 0.01) newDir = heading;
+
+    // la velocidad CRECE con el combo (guía #1 §5: base 70+combo*10)
+    float flightSpeed = g_cvSonicLSASpeed.FloatValue;
+    if (flightSpeed < SONIC_LSA_SPEED_MIN) flightSpeed = SONIC_LSA_SPEED_MIN;
+    flightSpeed += SONIC_LSA_COMBO_SPD * float(g_iSonicLSACombo[client]);
+    ScaleVector(newDir, flightSpeed);
+    TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, newDir);
+
+    // v6.50: la persecución — la cámara sigue la bola con retraso
+    // (el cam_speed 0.03999 de la guía #1 §10, ya movido Sonic)
+    Sonic_LSACamThink(client);
+
+    // ===== EL GOLPE (distancia 3D — guía #1 §5: radii + hit_range) =====
+    float hitR = SONIC_LSA_HIT_R;
+    if (victim <= MaxClients && GetEntProp(victim, Prop_Send, "m_zombieClass") == 8)
+        hitR = SONIC_LSA_HIT_R_TANK;
+
+    if (dist <= hitR)
+        Sonic_LSAChainHit(client, victim, tPos, now);
+}
+
+// --- GUÍA #1 §6: EL GOLPE Y LA CADENA (ExecuteLSAChain) ---
+void Sonic_LSAChainHit(int client, int victim, const float hitPos[3], float now)
+{
+    // el daño de la tabla de siempre (tank -> bola de tank, witch x2)
+    float dmg = g_cvSonicLSADmg.FloatValue;
+    if (dmg <= 0.0) dmg = g_cvSonicSpinDamage.FloatValue;   // 0 = hereda la bola
+    float fdmg = Sonic_HomChainDmgFor(victim, dmg);
+
+    if (victim <= MaxClients)
+    {
+        // la ESTATUA de siempre (OM_Stun por golpe — un congelado no
+        // integra velocidad: el juggling sale gratis, v6.4)
+        OM_Stun(victim, g_cvSonicSpinStun.FloatValue, client, fdmg,
+                DMG_CLUB, g_cvSonicSpinStunStack.BoolValue);
+    }
+    else
+    {
+        char cls[16];
+        GetEntityClassname(victim, cls, sizeof(cls));
+        OM_AbilityDamage(victim, client, fdmg, DMG_CLUB);
+        if (StrEqual(cls, "witch"))
+        {
+            WitchFlight_CheckDead(victim);
+            Sonic_WitchStun(victim, g_cvSonicSpinStun.FloatValue);
+        }
+    }
+
+    Sonic_ResetFallVelocity(client);
+    EmitSoundToAll(SONIC_SND_HIT, client, SNDCHAN_AUTO, SNDLEVEL_NORMAL);
+    Sonic_SpawnHitFx(hitPos);
+    Sonic_HomChainBallPulse(client);
+
+    // la CADENCIA FRONTIERS: el combo crece (cap 10) y el timer por
+    // golpe se RE-ARMA más largo cuanto más larga la racha
+    g_iSonicLSACombo[client]++;
+    if (g_iSonicLSACombo[client] > SONIC_LSA_COMBOMAX) g_iSonicLSACombo[client] = SONIC_LSA_COMBOMAX;
+    g_iSonicLSAHits[client]++;
+    float tHit = SONIC_LSA_HIT_T_MIN + SONIC_LSA_HIT_T_STEP * float(g_iSonicLSACombo[client]);
+    if (tHit > SONIC_LSA_HIT_T_MAX) tHit = SONIC_LSA_HIT_T_MAX;
+    g_fSonicLSADeadline[client] = now + tHit;
+
+    // la estela por cadena, EXACTA de la guía #1 §4: GOLD (0-2) ->
+    // YELLOW (3-5) -> SUPERGOLD (6+)
+    int trailColor[4] = {255, 215, 0, 200};
+    if (g_iSonicLSACombo[client] >= 6)      { trailColor[0] = 255; trailColor[1] = 250; trailColor[2] = 210; }
+    else if (g_iSonicLSACombo[client] >= 3) { trailColor[0] = 255; trailColor[1] = 235; trailColor[2] = 120; }
+    TE_SetupBeamFollow(client, g_iSonicBeamSprite, 0, 0.5, 7.0, 7.0, 0, trailColor);
+    TE_SendToAll();
+
+    PrintCenterText(client, "[*] LSA x%d!", g_iSonicLSAHits[client]);
+
+    // EL SIGUIENTE (la doctrina): buscar el próximo objetivo IGNORANDO
+    // al recién golpeado — la cadena vive mientras haya objetivos
+    float refDir[3], velH[3];
+    GetEntPropVector(client, Prop_Data, "m_vecVelocity", velH);
+    refDir = velH;
+    if (NormalizeVector(refDir, refDir) < 0.1)
+    {
+        float eyeAng[3];
+        GetClientEyeAngles(client, eyeAng);
+        GetAngleVectors(eyeAng, refDir, NULL_VECTOR, NULL_VECTOR);
+    }
+    int next = Sonic_LSAScanTarget(client, refDir, victim);
+    if (next == -1)
+    {
+        Sonic_LSAEnd(client, true);
+        return;
+    }
+    g_iSonicLSATarget[client] = EntIndexToEntRef(next);
+    // cerebro fresco por salto (guía #1 §6: ai = nil) — el campo de
+    // rayos es sin estado, solo se renueva el presupuesto
+}
+
+// --- GUÍA #1 §9: LA SALIDA (TODA salida limpia TODO) ---
+void Sonic_LSAEnd(int client, bool natural)
+{
+    if (!g_bSonicLSA[client]) return;
+
+    // v6.50: LA CÁMARA se restaura PRIMERO — la vista vuelve a la
+    // 1a persona antes de tocar el cuerpo (el "restored to the saved
+    // value after" de la guía #1 §10)
+    Sonic_LSACamEnd(client);
+
+    g_bSonicLSA[client] = false;
+    g_iSonicLSATarget[client] = -1;
+    g_fSonicLSADeadline[client] = 0.0;
+    g_fSonicLSAHardEnd[client] = 0.0;
+
+    if (IsClientInGame(client))
+    {
+        SetEntityMoveType(client, MOVETYPE_WALK);
+        SetEntProp(client, Prop_Data, "m_CollisionGroup", 5);
+        SetEntProp(client, Prop_Send, "m_CollisionGroup", 5);
+
+        if (IsPlayerAlive(client))
+        {
+            // el saltito de salida del SRB2 (S_PLAY_FALL + momz+8):
+            // conserva el momentum + lift suave para caer de pie
+            float vel[3];
+            GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+            if (vel[2] < SONIC_LSA_EXIT_LIFT) vel[2] = SONIC_LSA_EXIT_LIFT;
+            TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
+        }
+
+        if (g_iSonicBall[client] != 0
+            && g_iSonicSpinPhase[client] == SONIC_SPIN_NONE
+            && IsPlayerAlive(client))
+        {
+            Sonic_KillBall(client);
+            Sonic_ShowAvatarAfterBall(client);
+        }
+    }
+
+    if (natural)
+    {
+        EmitSoundToAll("mobius/sfx/spring.mp3", client, SNDCHAN_AUTO, SNDLEVEL_RAIDSIREN, SND_NOFLAGS, 1.2);
+        PrintCenterText(client, "[!] LSA COMPLETADO — x%d golpes", g_iSonicLSAHits[client]);
+        CreateTimer(0.35, T_SonicRestorePhysics, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+    }
+}
+
+// el funnel de salidas externas (incap/agarre/muerte/cambio de
+// personaje/OM_Cancel/ResetSlot — la red de siempre del homing)
+void Sonic_LSACancel(int client)
+{
+    if (!g_bSonicLSA[client]) return;
+    Sonic_LSAEnd(client, false);
+}
+
+// =====================================================================
+// v6.50: LA CÁMARA DEL LSA (guía #1 §10 + las leaks del L4D2)
+// =====================================================================
+// La receta SRB2: durante el LSA la cámara se ralentiza (cam_speed
+// 0.03999) y se aleja (camerascale EASEA hacia afuera; restaurado al
+// valor guardado al salir). La traducción L4D2 usa el mecanismo que
+// el propio juego usa para mirar desde otra entidad (leak
+// game/client/view.cpp 687-701: si viewentity != jugador, la vista
+// renderiza desde el origin+angles DE ESA ENTIDAD): un info_target
+// que se teletransporta CADA FRAME detrás de la bola (persecución)
+// con un lerp BAJO (la cámara sigue con RETRASO — la cámara lenta
+// del SRB2), naciendo EN EL OJO del jugador (la transición de
+// "camerascale eases": se aleja suavemente desde la 1a persona) +
+// FOV abierto (patrón Metal) + viewmodel fuera (patrón AvatarHide).
+// Al salir (TODA salida del funnel) se restaura TODO: vista al
+// jugador, entidad muerta, viewmodel y FOV exactos de antes.
+// =====================================================================
+
+// el arranque: nace EN EL OJO del jugador y easea hacia afuera
+void Sonic_LSACamStart(int client)
+{
+    // 0 = primera persona de siempre (la v6.49 exacta)
+    if (!g_cvSonicLSACam.BoolValue) return;
+
+    // el viewmodel NO se dibuja frente a la cámara de persecución
+    // (patrón AvatarHide: Prop_Send m_bDrawViewmodel directo)
+    g_bSonicLSACamVM[client] = GetEntProp(client, Prop_Send, "m_bDrawViewmodel");
+    if (g_bSonicLSACamVM[client] != 0)
+        SetEntProp(client, Prop_Send, "m_bDrawViewmodel", 0);
+
+    // la cámara: un info_target siempre transmitido (FL_EDICT_ALWAYS —
+    // si el cliente no la recibe, ve==NULL y la vista cae a 1a persona)
+    int cam = CreateEntityByName("info_target");
+    if (cam == -1) return;
+    DispatchSpawn(cam);
+    SetEdictFlags(cam, GetEdictFlags(cam) | FL_EDICT_ALWAYS);
+
+    // nace EXACTAMENTE donde mira el jugador: el pull-out es un ease
+    // (la primera persona que se va abriendo hacia la persecución)
+    float eyePos[3], eyeAng[3];
+    GetClientEyePosition(client, eyePos);
+    GetClientEyeAngles(client, eyeAng);
+    TeleportEntity(cam, eyePos, eyeAng, NULL_VECTOR);
+
+    g_vSonicLSACamPos[client] = eyePos;
+    g_iSonicLSACamEnt[client] = EntIndexToEntRef(cam);
+
+    // el FOV abierto de la velocidad (patrón Metal: se re-afirma por
+    // frame por si el juego lo resetea al cambiar de arma)
+    SetEntProp(client, Prop_Send, "m_iFOV", SONIC_LSA_CAM_FOV);
+    SetEntProp(client, Prop_Send, "m_iFOVStart", SONIC_LSA_CAM_FOV);
+
+    SetClientViewEntity(client, cam);
+}
+
+// el think de la cámara (tras mover a Sonic): persecución LENTA detrás
+// del rumbo, mirando un poco hacia donde va la bola
+void Sonic_LSACamThink(int client)
+{
+    if (g_iSonicLSACamEnt[client] == 0) return;   // primera persona
+    int cam = EntRefToEntIndex(g_iSonicLSACamEnt[client]);
+    if (cam <= 0 || !IsValidEntity(cam)) return;
+
+    // el rumbo del vuelo = adonde queda "detrás"
+    float vel[3], dir[3];
+    GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+    dir = vel;
+    if (NormalizeVector(dir, dir) < 0.01)
+    {
+        float eyeAng[3];
+        GetClientEyeAngles(client, eyeAng);
+        GetAngleVectors(eyeAng, dir, NULL_VECTOR, NULL_VECTOR);
+    }
+
+    // el pull-out: ATRÁS del rumbo y ARRIBA (la posición deseada de
+    // la persecución — el camerascale del SRB2)
+    float sPos[3];
+    GetClientAbsOrigin(client, sPos);
+    sPos[2] += 20.0;   // el centro de la bola
+    float want[3];
+    want[0] = sPos[0] - dir[0] * SONIC_LSA_CAM_DIST;
+    want[1] = sPos[1] - dir[1] * SONIC_LSA_CAM_DIST;
+    want[2] = sPos[2] + SONIC_LSA_CAM_HEIGHT;
+
+    // LA CÁMARA LENTA (cam_speed 0.03999): sigue con retraso — el
+    // lerp bajo hace el arrastre cinematográfico de la persecución
+    g_vSonicLSACamPos[client][0] += (want[0] - g_vSonicLSACamPos[client][0]) * SONIC_LSA_CAM_LERP;
+    g_vSonicLSACamPos[client][1] += (want[1] - g_vSonicLSACamPos[client][1]) * SONIC_LSA_CAM_LERP;
+    g_vSonicLSACamPos[client][2] += (want[2] - g_vSonicLSACamPos[client][2]) * SONIC_LSA_CAM_LERP;
+
+    // mira a la bola, un poco hacia DONDE VA (el lead de la cámara)
+    float look[3], camDir[3], camAng[3];
+    look[0] = sPos[0] + vel[0] * SONIC_LSA_CAM_LEAD;
+    look[1] = sPos[1] + vel[1] * SONIC_LSA_CAM_LEAD;
+    look[2] = sPos[2] + vel[2] * SONIC_LSA_CAM_LEAD;
+    MakeVectorFromPoints(g_vSonicLSACamPos[client], look, camDir);
+    GetVectorAngles(camDir, camAng);
+
+    TeleportEntity(cam, g_vSonicLSACamPos[client], camAng, NULL_VECTOR);
+
+    // re-afirmar cada frame (doctrina v6.12): si algo más tocó la
+    // vista, la persecución la recupera en el próximo frame
+    SetClientViewEntity(client, cam);
+    SetEntProp(client, Prop_Send, "m_iFOV", SONIC_LSA_CAM_FOV);
+    SetEntProp(client, Prop_Send, "m_iFOVStart", SONIC_LSA_CAM_FOV);
+}
+
+// la salida: restaura TODO (vista, entidad, viewmodel, FOV) — el
+// "restored to the saved value after" de la guía #1 §10
+void Sonic_LSACamEnd(int client)
+{
+    // nunca hubo cámara (sonicom_lsa_cam 0 = la primera persona de la
+    // v6.49): NADA que restaurar — y menos escribir un viewmodel viejo
+    if (g_iSonicLSACamEnt[client] == 0) return;
+
+    int cam = EntRefToEntIndex(g_iSonicLSACamEnt[client]);
+    if (cam > 0 && IsValidEntity(cam))
+        AcceptEntityInput(cam, "Kill");
+    g_iSonicLSACamEnt[client] = 0;
+
+    g_vSonicLSACamPos[client][0] = 0.0;
+    g_vSonicLSACamPos[client][1] = 0.0;
+    g_vSonicLSACamPos[client][2] = 0.0;
+
+    if (IsClientInGame(client))
+    {
+        // la vista vuelve al jugador (leak player.cpp 9329: engine->SetView
+        // al propio edict — viewentity == player = primera persona)
+        SetClientViewEntity(client, client);
+
+        // el viewmodel de ANTES, exacto (patrón AvatarHide de restaurar)
+        SetEntProp(client, Prop_Send, "m_bDrawViewmodel", g_bSonicLSACamVM[client]);
+
+        // FOV: 0 = el juego recalcula el default (patrón Metal)
+        SetEntProp(client, Prop_Send, "m_iFOV", 0);
+        SetEntProp(client, Prop_Send, "m_iFOVStart", 0);
+    }
+    g_bSonicLSACamVM[client] = 1;
 }
 
 // =======================

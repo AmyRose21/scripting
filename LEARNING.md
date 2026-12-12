@@ -1,31 +1,64 @@
 # LEARNING.md — memory of hits, errors and knowledge (Sonic suite / L4D2 listen server)
 
-Last updated: 2026-12-12 (Task 63). Repo: https://github.com/AmyRose21/scripting (clone at
-`/home/z/my-project/repo-scripting`, HEAD `218a2e0` — **the owner committed Task 62 themselves**
-("yea", 2026-12-12: `LSA_SRB2_REFERENCE.md` is in the repo). Environment: L4D2 listen server
+Last updated: 2026-12-12 (Task 65). Repo: https://github.com/AmyRose21/scripting (clone at
+`/home/z/my-project/repo-scripting`, HEAD `218a2e0` — Tasks 63/64 still uncommitted in the working
+tree; this delivery is manager **v3.77.124** + **sonic.inc v6.50-OM**: THE LSA CHASE CAMERA,
+answered by the owner's L4D2 leaks). Environment: L4D2 listen server
 `127.0.0.1:27015`, SourceMod 1.12, the owner is the host. NOTE: the sandbox is recycled between
 sessions — re-clone if `/home/z/my-project/repo-scripting` is missing and re-download the compiler
 (newest `sourcemod-1.12.0-gitXXXX-linux.tar.gz` from https://sm.alliedmods.net/smdrop/1.12/, use
-`addons/sourcemod/scripting/spcomp64`). The shell cwd also resets to `/home/z/my-project` at the
-start of a turn — `git` commands must run from `repo-scripting/` or with `-C`.
+`addons/sourcemod/scripting/spcomp64`; the current one survived at
+`/tmp/my-project/work/ref/addons/sourcemod/scripting/spcomp64`). The shell cwd also resets to
+`/home/z/my-project` at the start of a turn — `git` commands must run from `repo-scripting/` or
+with `-C`.
 
 ## 1. Task history in short
 
-* **Task 63 (this delivery): NO code change — guide #2, the tracerock tracking reference.** The
-  owner uploaded `l4d_tracerock.sp` (724 lines, "tank' trace rock" by Pan Xiaohai — "la 2, la
-  versión mejorada de ese rastreo... trae ese código necesario de rastreo"): the L4D2 plugin
-  whose tracking system was the source of the reverted v6.47 port. Fully analyzed and broken down
-  in **`TRACEROCK_L4D_REFERENCE.md`** (new file; source kept at `upload/l4d_tracerock.sp`).
-  Essence: the recipe = angle-based target pick + 1-frame lead + THE 13-RAY OBSTACLE FIELD
-  (5 orthogonal + 8 diagonals, MASK_SOLID, survivors transparent) + THE COMMIT DOCTRINE (with
-  LOS the obstacle horizon drops 1500→80 so the chase dominates; blind, surround at all costs) +
-  repulsion/attraction forces (0.2 / 0.5, attraction 0.5→1.0 closer) + turn clamp π×1.5 rad/s +
-  gravity 0.01 + velocity written via TeleportEntity every think. The author's 8 diagonals
-  divide their repulsion by their OWN distance (`(base−d)/d` — explodes near walls; our v6.47
-  port normalized them to /base, confirmed again by this read). Guide #1 (SRB2) = the brain
-  (target-chain), guide #2 (this) = the flight (ray field); the composition map for the LSA
-  re-implementation is `TRACEROCK_L4D_REFERENCE.md` §5 — the reverted v6.47 already proved the
-  flight works in our suite, the new work is the chain.
+* **Task 65 (this delivery): LA CÁMARA DEL LSA — the SRB2 §10 camera, answered by the owner's L4D2
+  leaks.** Pedido: "lo de la camara tambien lo adaptaste? si revisas hay algo especial que se usa
+  con la camara... [github.com/3kh0/left-4-dead-2] esta son las leak filtradas del left quizas
+  aqui esten lo que maneja la camara que es que esta es especial en el srb para que haga un
+  efecte especial y no este siempre pegada al personaje durante el LSA". What was missing: guide
+  #1 §10 — "the camera SLOWS (cam_speed 0.03999) and PULLS OUT (camerascale eases)". THE LEAK
+  ANSWER (downloaded `game/client/view.cpp` + `game/server/player.cpp` to
+  `/home/z/my-project/work/l4d2_leak/`): **the client renders from the VIEW ENTITY's origin+angles
+  when it is not the player** (view.cpp 687-701, VectorCopy GetAbsOrigin/GetAbsAngles) and
+  `SetViewEntity` = m_hViewEntity + `engine->SetView`, replicated to the client via netprop
+  (player.cpp 8505) — i.e. **`SetClientViewEntity` (sdktools_engine) is the game's own special
+  camera, 100% server-side** (my old guide note "client cvars are off-limits server-side" was
+  incomplete — fixed in the guide). If the cam entity dies, `ve==NULL` and the view falls back to
+  first person ALONE (native fallback). IMPLEMENTED as sonic.inc **v6.50-OM** (~+175 lines) +
+  manager 3.77.124: `Sonic_LSACamStart` (info_target + `FL_EDICT_ALWAYS` transmission, born AT the
+  player's eye = the camerascale ease-out, viewmodel hidden with AvatarHide's m_bDrawViewmodel
+  save/restore, FOV 110 Metal-style), `Sonic_LSACamThink` (per-frame: lerp 0.08 = the SLOW camera
+  trailing 150u behind + 40 up, looking at ball+vel×0.12, view+FOV re-asserted each frame),
+  `Sonic_LSACamEnd` (FIRST in every funnel exit: view back to player + ent killed + viewmodel
+  restored EXACT + FOV 0; early-return guard when the cam never existed — a stale-viewmodel bug
+  caught in review). Convar `sonicom_lsa_cam` (1; 0 = the v6.49 first person). Compile clean
+  (code 2,131,496 bytes). Recipe details: `CAMBIOS_377124_LSA_Camara.txt` + §5quinquies below.
+* **Task 64: LA HABILIDAD 4 DE SONIC = EL LIGHT SPEED ATTACK** (pedido del owner: "esa habilidad
+  sera la 4 antes queria que esa habilidad fuera un combo como el de homing pero
+  mejor hacerla como un 4 movimiento (ya que de ejemplo tenemos a colosos que en si el tiene su
+  bloqueo.) armaremos la 4 habilidad de sonic exactamente usando esas 2 recetas" — the GO for
+  the LSA re-implementation, as its own slotted ability, NOT a homing combo). DELIVERED:
+  sonic.inc **v6.48 -> v6.49-OM** (+665 lines) + manager **3.77.122 -> 3.77.123**. The B key
+  (bind b sm_sjs_ability4 — the Kolossos-block slot) now routes SONIC_INDEX to
+  `Sonic_LSA_Ability4`. The recipe = guide #1 (the CHAIN: scored search with streak/boss/
+  ring-line bonuses + LOS + range growing with the chain; per-hit timer min(2.5+combo*0.25,4.5)s
+  Frontiers cadence; combo cap 10 feeding speed +40/hit and SI priority; commons ARE the rings
+  with +120/neighbor; ends only when no target) + guide #2 (the FLIGHT: 13-ray field, commit
+  doctrine base 80/1500 by LOS, repulsion −0.2×(base−d)/base all 13 by /base, attraction
+  0.5→1.0, turn clamp π×dt×1.5, lead convar 0.20s). Full design + integration + convars:
+  `CAMBIOS_377123_LSA_Habilidad4.txt` and section 5quinquies below. Compile clean (SM 1.12.0.7265,
+  code 2,126,372 bytes; only the pre-existing SDK CreateDialog warning). LESSON
+  (interpretation): my first read of the message ("the anti-Tank ability becomes the 4") was
+  wrong — "esas 2 recetas" pinned it to the LSA; corrected in-flight. When the owner says
+  "esa habilidad", the referent is the thing the LAST delivered docs were about.
+* **Task 63: NO code change — guide #2, the tracerock tracking reference.** The owner uploaded
+  `l4d_tracerock.sp` (724 lines, "tank' trace rock" by Pan Xiaohai): the L4D2 source of the
+  tracking flight the reverted v6.47 ported. Broken down in `TRACEROCK_L4D_REFERENCE.md`
+  (essence: the 13-ray field + commit doctrine + turn clamp + the author's 2 bugs NOT to
+  re-import: the diagonal `/d` repulsion and the 1-frame lead).
 * **Task 62: NO code change — the SRB2 LSA reference** ("Nueva carpeta (7).rar", 12 Lua files,
   6,772 lines, "Modern Amy" SRB2 mod). Broken down in `LSA_SRB2_REFERENCE.md`. Headline: the
   real LSA is a TARGET-CHAIN (search the next target after every hit; per-hit timer grows with
@@ -216,6 +249,44 @@ Read it before any LSA flight work; the essence in three lines:
    lead_tics to 24). Target picking by angle alone is weaker than the scored search of guide #1
    (§2) — for the LSA: guide #1 picks WHO, guide #2 flies THERE. Composition map:
    `TRACEROCK_L4D_REFERENCE.md` §5.
+
+## 5quinquies. Task 64 — the LSA as Sonic's ability 4 (v6.49, live recipe)
+
+The GO came 2026-12-12 ("esa habilidad sera la 4... armaremos la 4 habilidad de sonic
+exactamente usando esas 2 recetas") and the LSA was built: **manager 3.77.123 + sonic.inc
+v6.49-OM**. The B key routes SONIC_INDEX → `Sonic_LSA_Ability4` (activation: Kolossos-slot
+guards + own CD `sonicom_lsa_cd` 12s paid at cast; no target = no cost). Where everything
+lives (sonic.inc): the v6.49 constants + the 13-ray table after the homtank block (~1088);
+7 convars `sonicom_lsa*` in Sonic_OnPluginStart; the LSA section after `Sonic_HomChainEnd`
+(~8749): `Sonic_LSAGetVictimPos/Vel`, `Sonic_LSAScanTarget` (guide #1 §2: cap 24 candidates,
+cone 90°/200u + LOS + score = closeness + front 300 + SI streak 90×combo + tank 150+40×combo
++ common-ring-line 120×neighbors; range grows +100/hit cap 6), `Sonic_LSAThink` (guide #2:
+dt-clamped FrameDuration pattern, lead convar, LOS doctrine base 80/1500, 13 rays all /base,
+attraction 0.5→1.0, turn π×dt×1.5, speed 1500+40×combo, hit at 100u/140u tank), 
+`Sonic_LSAChainHit` (golpe-1 recipe: OM_Stun statue / witch stun / common pop, FX + trail
+GOLD→YELLOW→SUPERGOLD by combo, Frontiers timer reset min(2.5+0.25×combo,4.5), then scan-next
+IGNORING the victim just hit), `Sonic_LSAEnd/Cancel` (full cleanup + the whole suite exit
+funnel: grabs/incap/death/char-change/spawn/putinserver/OM_Cancel/ResetSlot). Mutual exclusion
+with the homing flight only (shared body); the homing, its chain and the tank combo are
+UNTOUCHED. Failsafes: 12s hard cap + `sonicom_lsa_maxhits` (12; 0 = the pure SRB2 timer-only).
+The next session's first read for any LSA tuning: `CAMBIOS_377123_LSA_Habilidad4.txt`.
+
+**v6.50 (Task 65) — THE CHASE CAMERA (guide #1 §10 + the owner's L4D2 leaks):** during the
+flight the camera DETACHES — `Sonic_LSACamStart/Think/End` at the end of the LSA section.
+Mechanism (leak-confirmed, the game's own): `SetClientViewEntity` on an `info_target` with
+`SetEdictFlags FL_EDICT_ALWAYS` (always transmit; if the client misses it, `ve==NULL` in
+view.cpp and the view falls back to first person alone). Born AT the player's eye (the ease =
+the pull-out transition), then lerped 0.08/frame toward 150u behind the flight heading +40 up
+(THE SLOW CAMERA, cam_speed 0.03999), looking at ball+vel×0.12; FOV 110 (m_iFOV+m_iFOVStart,
+Metal pattern, re-asserted per frame); viewmodel hidden with AvatarHide's
+`m_bDrawViewmodel` save/restore. `Sonic_LSACamEnd` runs FIRST in every funnel exit (view back
+to the player + Kill ent + exact viewmodel + FOV 0) and early-returns when the cam never
+existed (`sonicom_lsa_cam 0` = the v6.49 first person). LESSON: the suite's camera
+toolbox = SetClientViewEntity (detached view) + m_iFOV/m_iFOVStart (zoom) +
+m_bDrawViewmodel (viewmodel) — all server-side netprops, no client cvars; the L4D2 leaks
+(github 3kh0, kept at `/home/z/my-project/work/l4d2_leak/`) are the definitive reference when
+doubt hits (view.cpp 687-701 = the view-entity render; player.cpp 9325 = SetViewEntity;
+player.cpp 8505 = m_hViewEntity replicated).
 
 ## 6. OM_NetWatch — what it logs and how to read it
 

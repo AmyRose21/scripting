@@ -199,7 +199,7 @@ What the owner's v6.46 LSA was vs what this reference actually does (for the re-
 | SPIN_SLASH vortex (radius+65, 40ANG1, dmg every 12 steps) | our v6.45 vortex orbit (`sonicom_homspin_*`) — same design, already delivered |
 | `LSATargetAction` 4-verb classifier | we have no classifier: the L4D2 equivalents (witch/common/special/tank) are already covered by type checks, but the "interact/skip don't stall the chain" doctrine is worth copying (e.g., a stunned/invulnerable target should `skip`, not eat the timer) |
 | full-flag cleanup on EVERY exit | our `Sonic_CancelHoming` already funnels every exit — keep that doctrine |
-| cam_speed/camerascale | L4D2: nothing equivalent done by us (client cvars are off-limits server-side) |
+| cam_speed/camerascale | DONE in v6.50 (Task 65, 2026-12-12): the LSA chase camera — `SetClientViewEntity` (server-side view entity; the L4D2 leaks of the owner confirm the client renders from the view entity's origin+angles, view.cpp 687-701) + an info_target lerped SLOWLY behind the ball (cam_speed) starting at the player's eye (camerascale ease-out), FOV 110 + viewmodel hidden, all restored on every exit. My original note said "client cvars are off-limits server-side" — WRONG: the view-entity path is 100% server-side. Convar `sonicom_lsa_cam` (0 = first person) |
 
 The two big things this reference teaches for the LSA re-implementation: **[1] the chain is a
 TARGET-CHAIN, not a fixed hit count** (search the next target after every hit; the timer per hit

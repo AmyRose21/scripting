@@ -1,0 +1,117 @@
+CAMBIOS 3.77.124 / sonic.inc v6.49 -> v6.50-OM — LA CÁMARA DEL LSA
+=============================================================
+Pedido del owner (2026-12-12): "lo de la camara tambien lo adaptaste? si revisas hay algo
+especial que se usa con la camara... [github 3kh0/left-4-dead-2] esta son las leak filtradas
+del left quizas aqui esten lo que maneja la camara que es que esta es especial en el srb para
+que haga un efecte especial y no este siempre pegada al personaje durante el LSA si no que
+bueno el codigo te dara la respuesta."
+
+QUE FALTABA
+===========
+La guía #1 (LSA_SRB2_REFERENCE.md) sección 10 — "Camera & presentation" — describe la cámara
+especial del LSA de SRB2, y no la había adaptado:
+
+    "During the LSA the camera SLOWS (cam_speed 0.03999, restored to the saved value after)
+     and PULLS OUT (camerascale eases to 35000, back to FRACUNIT after)."
+
+O sea: durante el LSA la cámara NO vive pegada al personaje — se ALEJA y sigue LENTA
+(cinematográfica), y al salir vuelve exactamente a como estaba.
+
+LA RESPUESTA DE LAS LEAKS DEL L4D2 (el código que subió el owner)
+=================================================================
+Leídas las leaks (github.com/3kh0/left-4-dead-2, archivos game/client/view.cpp y
+game/server/player.cpp). EL mecanismo que usa el propio juego:
+
+  [1] game/client/view.cpp 687-701 — CViewRender::Render: el jugador calcula su vista
+      normal (CalcView) PERO si el VIEWENTITY es DISTINTO del jugador, la vista se
+      REEMPLAZA por el origin+angles DE ESA ENTIDAD:
+          int viewentity = render->GetViewEntity();
+          if ( !g_nKillCamMode && (pPlayer->entindex() != viewentity) ) {
+              C_BaseEntity *ve = cl_entitylist->GetEnt( viewentity );
+              if ( ve ) { VectorCopy( ve->GetAbsOrigin(), view.origin );
+                          VectorCopy( ve->GetAbsAngles(), view.angles ); } }
+      -> una entidad = UNA CÁMARA LIBRE: posición Y ángulos completos, sin tocar cvars
+         de cliente.
+  [2] game/server/player.cpp 9325-9333 — CBasePlayer::SetViewEntity: guarda m_hViewEntity
+      y llama engine->SetView(edict, viewent->edict()); con NULL vuelve al propio edict
+      (primera persona). Y player.cpp 8505: m_hViewEntity es SendPropEHandle — SE REPLICA
+      al cliente (la vista es predicha, no hay "snap").
+  [3] EL FALLBACK NATIVO: si la entidad de vista muere, ve==NULL en el view.cpp y la
+      vista vuelve SOLA a la del jugador — nunca se queda rota.
+
+En SourceMod eso es el nativo SetClientViewEntity (sdktools_engine, ya incluido por el
+sdktools del manager). Mi nota anterior en la guía ("client cvars are off-limits
+server-side") estaba incompleta: la vista-por-entidad es 100% SERVER-SIDE — corregida
+en la propia guía.
+
+LA IMPLEMENTACIÓN (todo en sonic.inc, sección del LSA, tras Sonic_LSACancel)
+===========================================================================
+Tres funciones nuevas + la palanca sonicom_lsa_cam (1 default; 0 = la primera persona de
+la v6.49 exacta):
+
+  Sonic_LSACamStart(client) — al ACTIVAR la cadena:
+    - guarda el m_bDrawViewmodel actual y lo esconde (la cámara de persecución no lleva
+      arma en primera persona — patrón AvatarHide del suite);
+    - crea un info_target SIEMPRE transmitido (SetEdictFlags FL_EDICT_ALWAYS — si el
+      cliente no lo recibe, la vista cae a primera persona sola: el fallback nativo);
+    - la cámara NACE EN EL OJO DEL JUGADOR con sus ángulos exactos: el pull-out del SRB2
+      es un EASE — la primera persona se va abriendo hacia la persecución suavemente;
+    - FOV abierto 110 + SetClientViewEntity.
+
+  Sonic_LSACamThink(client) — CADA FRAME del vuelo (tras mover a Sonic):
+    - la posición deseada: 150u ATRÁS del rumbo del vuelo + 40 de alto (la persecución
+      detrás de la BOLA — el camerascale/pull-out del SRB2);
+    - LA CÁMARA LENTA: la posición se LERPEA al 8% por frame (g_vSonicLSACamPos) — la
+      cámara sigue con RETRASO, el arrastre cinematográfico del cam_speed 0.03999;
+    - la mira: la bola + su velocidad × 0.12s (la cámara mira un poco hacia donde VA);
+    - TeleportEntity de la cámara + re-afirmación de la vista y el FOV cada frame
+      (doctrina v6.12 — si el juego u otro sistema tocó algo, el próximo frame lo recupera).
+
+  Sonic_LSACamEnd(client) — PRIMERO en TODA salida del funnel (incap/agarre/muerte/cambio
+    de personaje/spawn/putinserver/OM_Cancel/ResetSlot/fin natural de la cadena):
+    - la vista vuelve al jugador (engine->SetView al propio edict = primera persona);
+    - la entidad de cámara muere (Kill);
+    - el viewmodel se restaura EXACTO como estaba antes (el valor guardado);
+    - FOV a 0 = el juego recalcula el default (patrón Metal);
+    - guard de early-return: si nunca hubo cámara (sonicom_lsa_cam 0) NO toca nada
+      (bug cazado en la revisión: habría escrito un viewmodel viejo).
+
+QUE SE VE EN JUEGO
+==================
+Aprietas B -> la vista se abre suavemente desde tus ojos hacia atrás -> VES a la bola de
+Sonic volar en tercera persona: la persecución que la sigue lenta por detrás mientras la
+bola encadena objetivos con sus estelas GOLD->YELLOW->SUPERGOLD, el FOV abierto vendiendo
+la velocidad -> al terminar la cadena la vista vuelve a tu primera persona con tu arma
+exactamente como estaba. Es la cámara del LSA de SRB2 dentro de L4D2, con el mecanismo
+que usa el propio juego para mirar desde otra entidad.
+
+LOS CAMBIOS, ARCHIVO POR ARCHIVO
+================================
+include/sonic.inc (v6.49 -> v6.50-OM, ~+175 líneas):
+  - Bloque de constantes de cámara + globals (g_iSonicLSACamEnt EntRef,
+    g_vSonicLSACamPos el lerp, g_bSonicLSACamVM el viewmodel guardado) en el bloque LSA.
+  - Convar sonicom_lsa_cam (1) en Sonic_OnPluginStart.
+  - Las 3 funciones (CamStart/CamThink/CamEnd) al final de la sección LSA.
+  - Integración: Sonic_LSACamStart en Sonic_LSA_Ability4 (antes del sonido de entrada),
+    Sonic_LSACamThink al final del vuelo de Sonic_LSAThink (antes del chequeo de golpe),
+    Sonic_LSACamEnd PRIMERO en Sonic_LSAEnd.
+
+Sonic_ability_manager.sp (3.77.123 -> 3.77.124):
+  - Solo el número de versión + la nota del changelog (el flujo del manager NO cambia:
+    todo vive en sonic.inc).
+
+LSA_SRB2_REFERENCE.md (la guía #1):
+  - La línea del mapa de traducción "cam_speed/camerascale" corregida: antes decía que
+    no había equivalente server-side; ahora documenta la implementación v6.50 con la
+    referencia exacta de las leaks.
+
+QUE NO CAMBIA NADA
+==================
+La cadena del LSA completa (búsqueda puntuada, vuelo de 13 rayos, golpe, cadencia
+Frontiers, salida) INTACTA — la cámara es una capa encima que entra y sale por el MISMO
+funnel de salidas. El homing y toda su cadena, spindash/dropdash/peel/comunes/ritual
+final: cero cambios. Los 8 convars sonicom_lsa* de la v6.49 siguen igual + el nuevo
+sonicom_lsa_cam.
+
+COMPILACIÓN: SourcePawn 1.12.0.7265 — LIMPIA (code 2,131,496 bytes; el único warning es el
+CreateDialog deprecado de halflife.inc del SDK, preexistente).

@@ -49,7 +49,7 @@ Architecture: `ability_use` ("ability_throw") arms one-shot mode → `OnEntityCr
 8. **Attraction:** `factor2 × (1000 − min(dist,500))/500` with factor2 = 0.5 → 0.5 far, 1.0 close
    — the pull toward the predicted enemy position GROWS as the distance shrinks.
 9. **Sum + steer:** add the 13 repulsions + the attraction, normalize → desired heading. Turn-rate
-   limit: `amax = π × duration × 1.5` (≈1.5 rad/s) — the angle to the desired heading is clamped
+   limit: `amax = π × duration × 1.5` (π×1.5 ≈ 4.7 rad/s) — the angle to the desired heading is clamped
    to amax, the turn vector is ADDED to the current heading, renormalized, rescaled to speed.
    Result: **smooth pursuit curves, never snap turns** (the same rule as SRB2's LSA_SteerAngle).
 10. **Apply:** `SetEntityGravity(ent, 0.01)` + `TeleportEntity(ent, NULL_VECTOR, NULL_VECTOR, vel)`

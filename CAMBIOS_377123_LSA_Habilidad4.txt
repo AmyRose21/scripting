@@ -1,0 +1,104 @@
+CAMBIOS 3.77.123 / sonic.inc v6.48 -> v6.49-OM — LA HABILIDAD 4 DE SONIC: EL LIGHT SPEED ATTACK
+=====================================================================================
+Pedido del owner (2026-12-12): "esa habilidad sera la 4 antes queria que esa habilidad fuera
+un combo como el de homing pero mejor hacerla como un 4 movimiento (ya que de ejemplo tenemos
+a colosos que en si el tiene su bloqueo.) armaremos la 4 habilidad de sonic exactamente usando
+esas 2 recetas."
+
+Traducción: el LSA (el de las DOS guías que subió en los Task 62 y 63) NO es un combo del
+homing (como lo era el v6.46 revertido) — es LA HABILIDAD 4 DE SONIC, un movimiento propio
+con su slot: la tecla B, igual que Kolossos tiene su bloqueo en la B.
+
+QUE ES
+======
+Aprietas B -> la cadena arranca hacia el mejor objetivo delante (búsqueda PUNTUADA) -> Sonic
+se vuelve la bola (invisible + estelas, el truco del homing de siempre) y VUELA RASTREANDO
+(curvas rodeando muros, comprometiéndose cuando te ve) -> GOLPE (daño + estatua OM_Stun +
+FX + estela) -> busca el SIGUIENTE objetivo IGNORANDO al recién golpeado -> vuelve a volar
+-> ... la cadena VIVE mientras siga golpeando (el timer por golpe crece con la racha: la
+cadencia Frontiers) -> termina sola cuando no queda ningún objetivo (o el timer de un salto
+se agota). Los comunes SON los anillos del LSA: una horda es una línea de aros para
+atravesar a velocidad luz.
+
+LAS DOS RECETAS DEL OWNER, EXACTAS
+===================================
+GUÍA #1 = LSA_SRB2_REFERENCE.md (el Smart LSA v2.0 de SRB2, "Modern Amy") = LA CADENA:
+  [a] La búsqueda PUNTUADA (SmartLSA_Search, sección 2 de la guía): score = cercanía +
+      bonus frontal de 45° (+300) + racha en los especiales (+90 por golpe de combo, cap 10)
+      + jefe (+150 + combo*40 para el tank) + LÍNEA de comunes (+120 por común vecino a 250u
+      — la prioridad de la línea de aros del Light Speed Dash); candidatos en el cono de
+      90° delante O a menos de 200u en cualquier dirección; LOS obligatoria; rango que
+      CRES +100 por golpe de la cadena (cap 6 bonuses). El homing (Sonic_ScanHomingTarget)
+      nunca tuvo nada de esto: solo el más cercano en cono.
+  [b] El TIMER POR GOLPE que crece con la racha (ExecuteLSAChain, sección 6): 2.5s para el
+      primer objetivo; tras cada golpe se re-arma a min(2.5 + combo*0.25, 4.5)s — la cadena
+      vive mientras golpee (90 tics -> min(90+combo*10,160) tics en SRB2).
+  [c] El COMBO (cap 10) alimenta la VELOCIDAD del vuelo (+40 uu/s por golpe — SRB2:
+      base_speed = 70 + combo*10) y la prioridad de los especiales en la búsqueda.
+  [d] Termina SOLO cuando no hay objetivo. Más los failsafes: 12s de vida total, tope de
+      golpes sonicom_lsa_maxhits (12 default; 0 = el SRB2 puro, sin tope).
+
+GUÍA #2 = TRACEROCK_L4D_REFERENCE.md (el l4d_tracerock de Pan Xiaohai) = EL VUELO:
+  [a] EL CAMPO DE 13 RAYOS: frente/arriba/abajo/izq/der + 8 diagonales (±30 pitch, ±45 yaw)
+      trazan MASK_SOLID desde el rumbo actual; los infectados son TRANSPARENTES a los rayos
+      (el filtro del homing de siempre: nunca se esquiva a quien se va a golpear).
+  [b] LA DOCTRINA DEL COMMIT: con línea de vista al objetivo el horizonte de obstáculos
+      cae 1500 -> 80 (solo los muros pegados empujan: la caza domina); sin línea de vista
+      cada muro a 1500u empuja (rodear el obstáculo a toda costa).
+  [c] LAS FUERZAS: cada rayo empuja EN CONTRA con -0.2*(base-d)/base (inversa a su
+      distancia); la atracción al objetivo PREDICHO (posición + velocidad*lead) tira con
+      0.5*(1000-min(d,500))/500 = 0.5 lejos -> 1.0 pegado.
+  [d] EL GIRO ACOTADO: la corrección por frame se clampa a pi*dt*1.5 rad/s y se SUMA al
+      rumbo actual — curvas suaves, nunca quiebres en snap. El dt por frame (clamp
+      0.01-0.1s) es el patrón FrameDuration del tracerock: física frame-rate independiente.
+  [e] LOS 2 BUGS DEL ORIGINAL CORREGIDOS (como el port v6.47): las 13 repulsiones dividen
+      TODAS por base (el autor dividía las 8 diagonales por su PROPIA distancia y la fuerza
+      explotaba cerca del muro) y el lead es el convar sonicom_lsa_lead 0.20s (el original
+      solo anticipaba 1 frame).
+
+EL GOLPE (por objetivo) = la receta del golpe 1 de la cadena de siempre: especiales ->
+OM_Stun (la estatua suspendida); witch -> OM_AbilityDamage + Sonic_WitchStun +
+WitchFlight_CheckDead; comunes -> daño puro (revientan); la tabla de daño de siempre
+(Sonic_HomChainDmgFor: tank -> sonicom_spin_damage_tank, witch x2) + SONIC_SND_HIT +
+Sonic_SpawnHitFx + el pulso de la bola + la ESTELA POR CADENA EXACTA de la guía #1 sección
+4: GOLD (combo 0-2) -> YELLOW (3-5) -> SUPERGOLD (6+).
+
+LA SALIDA limpia TODO (guía #1 sección 9, la doctrina de las flags): MOVETYPE_WALK +
+collision group 5 + bola fuera + avatar visible + el saltito de salida (momentum + lift
+250, el S_PLAY_FALL + momz+8 del SRB2) + T_SonicRestorePhysics. Y TODA la red de salidas
+del suite ya mata la cadena: incap/agarre/muerte/cambio de personaje/spawn/putinserver/
+OM_Cancel/ResetSlot -> Sonic_LSACancel.
+
+LOS CAMBIOS, ARCHIVO POR ARCHIVO
+================================
+include/sonic.inc (v6.48 -> v6.49-OM, +665 líneas):
+  - Bloque v6.49 de globals + constantes (las 2 guías traducidas a defines) + la tabla de
+    los 13 rayos, tras el bloque del combo del tank (~linea 1088).
+  - 7 convars nuevos (declarados y creados en Sonic_OnPluginStart): sonicom_lsa (1),
+    sonicom_lsa_cd (12), sonicom_lsa_speed (1500), sonicom_lsa_dmg (0 = hereda la bola),
+    sonicom_lsa_range (1000), sonicom_lsa_maxhits (12; 0 = sin tope), sonicom_lsa_lead (0.20).
+  - LA SECCIÓN LSA nueva (tras Sonic_HomChainEnd, ~linea 8749): Sonic_LSA_Ability4 (la
+    activación), Sonic_LSAScanTarget (la búsqueda puntuada con cap de 24 candidatos),
+    Sonic_LSAThink (el vuelo de 13 rayos + el golpe), Sonic_LSAChainHit (el golpe y el
+    siguiente), Sonic_LSAEnd / Sonic_LSACancel (la salida y el funnel).
+  - Integración: el bloque del LSA en Sonic_PreThink (antes del bloque del homing),
+    cancel en la rama de agarres, guard en HabilidadSonicSuperJump (el homing no arranca
+    en pleno LSA), Sonic_LSACancel en Sonic_OM_Cancel + ResetSlot + los 4 funnels de
+    ciclo de vida (muerte/cambio de personaje/spawn/putinserver).
+
+Sonic_ability_manager.sp (3.77.122 -> 3.77.123):
+  - Command_Ability4: SONIC_INDEX -> Sonic_LSA_Ability4 (la 4 de Sonic YA NO cae al
+    fallback "solo Amy y Rouge").
+  - La fila de binds: SONIC_INDEX entra al club de la B (bind b sm_sjs_ability4, junto a
+    Rouge y Kolossos).
+  - La descripción del comando y el texto del fallback actualizados.
+
+QUE NO CAMBIA NADA
+==================
+El homing y TODA su cadena intactos (zigzag v6.44, vórtice v6.45, combo del tank v6.48 —
+el LSA no toca UNA línea de su flujo); spindash / dropdash / peel / comunes / ritual
+final intactos. El LSA solo se excluye mutuamente con el vuelo del homing (comparten el
+cuerpo: no se puede volar los dos a la vez) y respeta las fases de bola/peel al activar.
+
+COMPILACIÓN: SourcePawn 1.12.0.7265 — LIMPIA (code 2,126,372 bytes; el único warning es el
+CreateDialog deprecado de halflife.inc del SDK, preexistente, no nuestro).
