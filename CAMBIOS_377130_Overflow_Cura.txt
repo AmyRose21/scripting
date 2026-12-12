@@ -1,0 +1,101 @@
+CAMBIOS 3.77.130 / MusicDirector v1.5.2 — LA CURA DEL SEND RELIABLE STREAM OVERFLOW
+=================================================================================================
+Reporte del owner: "hisimos unas mejoras al lsa y todo eso y empezo a salir send reliable stream
+overflow... existe alguna posibilidad de poder des load el plugin y luego aplicarle que carge
+despues de que inicie la pantalla de carga o hacer un clean en la memoria para que pueda cargarse
+como si recien iniciara una partida?"
+
+=================================================================================================
+[0] EL LSA ES INOCENTE (auditoría completa de red)
+=================================================================================================
+Antes de tocar nada se auditó TODO lo que el LSA pone en la red:
+- POR FRAME: TeleportEntity del player/cámara, FOV, viewmodel, hull probes — TODO son deltas de
+  entidades (canal NO confiable, compresión delta normal del motor). La cámara es el netprop
+  m_hViewEntity (no usermessage). CERO mensajes confiables por frame.
+- POR GOLPE: 1 sonido + 1 TE + 1 PrintCenterText, acotado a maxhits (12) por activación —
+  tráfico de evento, no sostenido.
+El LSA no creció en tráfico con las mejoras — vuela MÁS TIEMPO porque ya no se atasca, y con eso
+el tiempo de juego con el MusicDirector en etapa TANK explotó... y ahí estaba la bomba.
+
+=================================================================================================
+[1] LA AUTOPSIA — quién inundaba el canal confiable
+=================================================================================================
+"Send Reliable Stream Overflow" = el canal GARANTIZADO server→cliente (el que no puede perderse:
+stringcmds, stops de música, usermessages) recibe más datos de los que puede drenar y el server
+tumba al cliente. No es memoria acumulada del plugin — es TRÁFICO por segundo.
+
+EL CULPABLE: el "asedio de 1s" del MusicDirector (Timer_ApplyAllFixes, la herencia del
+tank_wave original). Mientras sonaba CUALQUIER música custom, DISPARABA CADA SEGUNDO POR CLIENTE:
+  - 12 stops por nombre (g_TankEvents 9 + horda 2 + evento 1, vía SDKCall Music::StopPlaying)
+  - el truco del boomer: 3 ClientCommand ("music_dynamic_play/stop" — stringcmds CONFiables)
+    + 2 EmitSound (pukricide ×2)
+  = ~17 MENSAJES CONFiableS / cliente / segundo, durante batallas de tank que duran MINUTOS.
+
+Y LA CHISPA: mi propio precache v1.5.1 (el fix del spam del log). Antes de la v1.5.1, el juego
+re-emitía su tema del tank cada segundo (mientras viviera el tank) y esas emisiones FALLABAN
+gratis ("not precached" = cero datos en la red). Con la v1.5.1 empezaron a TRANSMITIRSE de
+verdad... y el asedio las paraba 1 SEGUNDO DESPUÉS. La guerra (juego re-emite ↔ asedio para)
+ponía tráfico confiable por AMBOS lados, sin fin, mientras durara la batalla. El desborde no
+era el LSA ni la memoria: era la guerra de música hecha visible.
+
+=================================================================================================
+[2] LA CURA (MusicDirector v1.5.1 -> v1.5.2)
+=================================================================================================
+[1] LA ETAPA MANDA EN EL HOOK: durante una etapa EXCLUSIVA (tank/escape/LMS), la música nativa
+    de etapa (tank/horda/evento) se bloquea EN EL PROPIO HOOK DE SONIDO (Plugin_Handled =
+    CERO bytes en el canal confiable — no "se transmite y luego se para"). El bloqueo per-cliente
+    de la v1.4 se mantiene para quien NO oye custom.
+[2] LA DIETA DEL ASEDIO: el asedio pasa de eterno-1s a BURST de 4 ticks al armar la etapa
+    (matando lo que ya estuviera sonando) + un mantenimiento de 1 tick cada 10s. El watchdog del
+    tank (cierre cuando ya no quedan tanks) y el soltar-del-timer siguen corriendo cada 1s.
+[3] RE-ARME DIRIGIDO POR EVENTOS: si el juego vuelve a intentar su música, el HOOK lo ve y
+    re-arma un burst de 4 ticks (para la música dinámica CLIENTE, que el hook no ve y solo el
+    asedio la para). El asedio ya no vive encendido: solo despierta cuando hay algo que matar.
+[4] El timer del asedio ahora es TIMER_FLAG_NO_MAPCHANGE (no sobrevive al cambio de mapa).
+
+TRÁFICO EN RÉGIMEN: antes ~17 msg/s/cliente todo el battle → ahora 0 en batalla sana (el hook
+mata las emisiones en la fuente) y 1 tick de mantenimiento cada 10s.
+
+El precache v1.5.1 SE QUEDA (el spam del log sigue muerto) — las emisiones nativas ya no viajan:
+mueren en el hook.
+
+=================================================================================================
+[3] TU PREGUNTA, RESPUESTA DIRECTA (unload/reload y el "clean de memoria")
+=================================================================================================
+- "¿Descargar el plugin y que cargue después de la pantalla de carga?" — los plugins ya cargan
+  ANTES de que cualquier cliente entre (arranque del server / cambio de mapa): el orden que
+  pides ya existe. Y un reload A MITAD DE PARTIDA es justo lo que NO hay que hacer: un plugin
+  que se recarga con clientes conectados re-envía precaches/actualizaciones de tablas por el
+  canal CONFIABLE — más tráfico del mismo tipo que causa el overflow.
+- "¿Un clean en la memoria como si recién iniciara una partida?" — el stream confiable NO es
+  memoria del server que se pueda limpiar: es el canal de LA CONEXIÓN de cada cliente. Un
+  cliente que ya cayó con el overflow se cura RECONECTANDO (al reconectar el canal nace limpio).
+  Para el estado del SUITE sí existe el clean: NUEVO COMANDO sm_omreinit (barrido de avatares
+  huéfanos + props de FX muertos + estado de pausa fresco) — el "como una partida nueva" sin
+  recargar nada.
+- Si vuelve a salir el overflow DESPUÉS de esta versión: dímelo con el momento exacto (¿en
+  batalla de tank? ¿al conectar?) — con la v1.5.2 el tráfico confiable del suite es ~0 en
+  batalla, así que si reaparece la fuente es otra y la cazo con ese dato.
+
+=================================================================================================
+[4] LOS CAMBIOS, ARCHIVO POR ARCHIVO
+=================================================================================================
+MusicDirector.sp (v1.5.1 -> v1.5.2, +49 líneas):
+  - MD_VERSION 1.5.2 + changelog completo en el propio define.
+  - El hook: bloqueo por exclusividad de etapa (LA ETAPA MANDA) + re-arma del burst.
+  - Timer_ApplyAllFixes: LA DIETA (burst 4 ticks + mantenimiento 1/10s, guardia fullSiege).
+  - StartSpamTimer: abre en burst; timer con TIMER_FLAG_NO_MAPCHANGE.
+  - NUEVOS: g_iSpamBurst / g_iSpamTick / MD_ArmSiegeBurst().
+Sonic_ability_manager.sp (v3.77.129 -> v3.77.130):
+  - NUEVO COMANDO sm_omreinit (ADMFLAG_GENERIC): OM_SweepOrphanAvatars + SC_Pause_RoundReset
+    + tips honestos en la respuesta.
+  - Versión + nota.
+sonic.inc: SIN CAMBIOS (v6.55-OM intacta — el LSA está inocente y perfecto como está).
+
+COMPILACIÓN: SourcePawn 1.12.0.7265 — LIMPIA en ambos (MusicDirector 63,484 bytes; manager
+2,146,036 bytes; único warning = el CreateDialog deprecado de halflife.inc del SDK).
+
+INSTALACIÓN: reemplazar l4d_MusicDirector.smx y Sonic_ability_manager.smx. Sin convars nuevos.
+NOTA DE RECUPERACIÓN: el sandbox de trabajo se recicló entre sesiones y el repo volvió al
+estado del git — los fuentes v6.55/1.5.1/3.77.129 se RECUPERARON del zip entregado (por eso
+los deliverables siempre van a download/): esta entrega parte exactamente de lo que probaste.
