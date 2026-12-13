@@ -770,25 +770,3 @@ Task: El owner pegó el log real de las 19:57 con DOS problemas de la .132 en vi
 **Stage Summary:**
 
 EL LOG REAL DEL OWNER destapó los DOS bugs de mi .132: (1) el vigía re-portado nació ROTO — g_cvNetWatch sin CreateConVar (handle 0) = excepción cada segundo que además abortaba el OnGameFrame entero; (2) la puerta por spawn abría TEMPRANO porque en un listen server el player_spawn dispara antes de que el cliente cargue — HUD/SBar le seguían hablando al canal sin drenar en pleno Bink. La .133: convar creado + guards null; la puerta se abre con el PRIMER USERCMD del mapa (la señal real de drain — solo manda input quien ya cargó), fakes excluidos, menús pendientes abiertos ahí, apertura por spawn eliminada.
-
-
----
-
-Task ID: 75
-Agent: ZCode (z.ai agent mode) — modelo zgo/glm-5.3
-Task: El owner reporta que el "send reliable stream overflow" SIGUE tras la .133, y propone la cura él mismo: "apagar los datos de los demás cuando nadie esté usando otros personajes o funciones para ahorrar datos".
-
-**Work Log (2026-12-13):**
-
-1. Auditoría post-.133: usermessages ya todos enjaulados (T_OMStatusHUD y T_SBarThink pasan por la puerta g_bOMSpawned; SBar_Paint(false) en canal chat solo borra cache — cero envío). El productor restante NO era un usermessage.
-2. Medida de la causa raíz REAL: 279 entradas de Precache + 51 AddFileToDownloadsTable de los 14 personajes en CADA mapa. Las string tables y la download table viajan al cliente por el MISMO canal fiable que no drena durante la carga (el engine las serializa por ese canal al montar el mapa).
-3. La idea del owner = la cura correcta. Diseño de la DIETA: om_char_diet (1 default): floor mínimo (Sonic=salts, OM_Stun=golpea a todos, Eggman-raíz=assets stock) + personajes ocupados (cookie/recuerdo); el resto se cocina al ELEGIRLO (FireCharSignal -> OM_CharDietEnsure -> *_OnMapStart del char).
-4. Verificación de seguridad de la cocina a mitad de mapa: los *_OnMapStart son idempotentes (Kolossos: delete timer + re-create; flags de modelo re-evaluados; el patrón es canon del suite — Rouge v10/Blaze v2.11/Silver v2.0 re-crean timers en cada arranque).
-5. Correcciones durante el parcheo: Eggman_raiz_OnMapStart no existe (la raíz se llama Eggman_OnMapStart en Eggman_raiz.inc) → floor corregido; g_fNWMapStart forward-ref rompía compilación → log de dieta simplificado; el reset de g_bCharPrecached se movió ANTES de RebuildCharOccupancyFromPlayers (Rebuild dispara FireCharSignal y cocinaría con flags viejos → doble cocción).
-6. Compilación: 0 errores / 1 warning pre-existente (CreateDialog deprecated). Code 2.157.476 B, smx 752.563 B.
-7. Verificaciones 14/14 + orden reset->rebuild->floor + 13 cases del switch.
-8. Memoria: LEARNING §Task 75 + WORKLOG + CAMBIOS + índice regenerado + zip solo-modificados.
-
-**Stage Summary:**
-
-La .133 enjauló los usermessages pero la mesa seguía puesta para 16 invitados: 279 precaches + 51 downloads de TODOS los chars volaban por el canal del host en cada mapa. LA DIETA (idea del owner, confirmada por la medición): solo floor + chars usados; el resto se cocina al elegirlo. om_char_diet 1 por defecto, 0 = clásico.
