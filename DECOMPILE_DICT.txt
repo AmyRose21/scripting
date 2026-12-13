@@ -35,3 +35,34 @@ Sonic_ability_manager.smx  v4.00.0-omcore  disk 748354 B  image 4221662 B (zlib@
   symbols (OM_FlowTick, convar names, banner). .smx is compressed: decompress
   first (Task 75 recipe) — raw grep on the .smx always counts 0.
 
+
+
+== Task 81 — om_cvar_census.smx v1.0.0 (the live registration census) ==
+  disk 5,747 B  image 16,408 B (zlib@456)  code 7,716 B
+  sha256 713fb1037addaf3cd905badacdb555e95ed27b28fc0c337cee642d79624b8f23
+  Built with the SAME spcomp64 1.12.0.7265 as every suite build; 0 errors / 1
+  pre-existing SDK warning (halflife.inc:655).
+  Markers IN (x1 each, image): 'OM CVAR CENSUS', 'om_census_version', 'sm_omcensus',
+  'om_cvar_census.txt', 'VEREDICTO DEL MOTOR', 'Carga de configs: cfg/sourcemod'.
+  Markers OUT (x0, no old-suite bleed): '4.02.00-trio', '3.77.13', 'sonicom_lsa',
+  'OM_FlowTick', 'g_bOMSpawned'. Auditor: scripts/census_audit.py.
+  NOTE: this one was compiled FROM MY OWN SOURCE this task — no decompilation needed;
+  the entry exists so future chats can verify the deployed binary matches v1.0.0.
+
+== Task 82 — om_reliable_governor.smx v1.0.0 (EL CERROJO, the reliable governor) ==
+  disk 8,544 B  image 32,667 B (zlib@482)  code 13,684 B  data 10,036 B
+  sha256 c2b06bc394d65bf261049c4f860532ab509c5a832a55de0ddc57c67e27264520
+  Built with the SAME spcomp64 1.12.0.7265 as every suite build; 0 errors / 1
+  pre-existing SDK warning (halflife.inc:655). Compiled FROM MY OWN SOURCE — the
+  entry exists so future chats can verify the deployed binary matches v1.0.0.
+  Key offsets (image): 'OM Reliable Governor' x3 (0x3f84 myinfo / 0x55d8 / 0x5a82),
+  'om_gov_version' 0x5600, 'om_gov_visual' 0x56c8, 'om_gov_chat' 0x5720,
+  'om_gov_burst' 0x5784, 'om_gov_dedup' 0x57e4, 'om_gov_freeze' 0x584c,
+  'om_gov_pure0' 0x58bc, 'om_gov_log' 0x590c, 'sm_govver' 0x594c,
+  'om_reliable_governor' x2 (0x5964 cfg / 0x66c1), 'OM_GovHook' 0x637d,
+  'GovBlock' x2, 'sv_pure' x5; hook-name table at 0x3ea8-0x3ef8
+  (TextMsg/SayText/SayText2/HintText/KeyHintText/VGUIMenu/HudMsg/Shake/Fade/
+  GameTitle/VoiceSubtitle).
+  Markers OUT (x0, fully standalone): '4.02.00-trio', '3.77.13', 'sonicom_',
+  'OM_FlowTick', 'g_bOMSpawned', 'OM_Send_Clnt', 'Sonic_', 'sm_omflow',
+  'om_flow_budget'. Auditor: scripts/gov_audit.py (28 IN / 9 OUT, exit 1 on fail).

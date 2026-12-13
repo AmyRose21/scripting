@@ -1,8 +1,9 @@
-# Function index of the Sonic suite sources as of Task 79 (manager v4.00.0-omcore +
-# sonic.inc v6.57-OM PRISTINE — Task 78 wrap reverted, helpers back for Amy & co).
-# Regenerated: manager (v4 core: switches + flow meter; gate deleted) + sonic.inc
-# (pristine, same lines as Task 77). Other files carried over from Task 78 index.
-# Context: CACHE_suite_code.md + LEARNING.md §5sexdecies.
+# Function index of the Sonic suite sources as of Task 81 (manager v4.02.00-trio [NOT
+# re-indexed this task — the manager .sp was not touched; the v4.00.0-omcore lines below
+# are line-shifted vs the 2,689-line trio file, regenerate before line-trusting them] +
+# sonic.inc v6.57-OM PRISTINE + NEW om_cvar_census.sp v1.0.0 at the end).
+# Other files carried over from Task 78 index.
+# Context: CACHE_suite_code.md + LEARNING.md §5sexdecies/§5septendecies.
 # Format: <file>:<line>  <function>   (line = definition line)
 
 Sonic_ability_manager.sp:3636  Sonic_AnyRealClient
@@ -1719,3 +1720,24 @@ MusicDirector.sp:1240 StartSpamTimer (NO_MAPCHANGE + burst, v1.5.3)
 MusicDirector.sp:1259 Siege_Rearm (event-driven re-arm, v1.5.3)
 MusicDirector.sp:1275 Timer_ApplyAllFixes (watchdog/release every 1s; network pass behind fireNow)
 MusicDirector.sp:1365 MD_StopNativeByName (the 12 stops by name — only fires during burst/maintenance now)
+
+
+om_cvar_census.sp:23   OnPluginStart      (registers sm_omcensus ADMFLAG_CONFIG + om_census_version)
+om_cvar_census.sp:29   Cmd_OmCensus       (walks the engine ConCommandBase list; totals/flags/suite
+                                          families/plugins/cfg load; dump to data/om_cvar_census.txt)
+om_cvar_census.sp:112  CountCfgFiles      (counts cfg/sourcemod/*.cfg files + command lines)
+
+om_reliable_governor.sp:53  g_sGovMsgs (const table: 11 usermessage names)
+om_reliable_governor.sp:59  g_iGovClsOf (const table: class per message)
+om_reliable_governor.sp:110  OnPluginStart
+om_reliable_governor.sp:151  OnPluginEnd  (unhooks the 11 intercepts)
+om_reliable_governor.sp:163  GovReadCvars
+om_reliable_governor.sp:172  CvarGov_Visual/Chat/Burst/Dedup/Freeze (cache setters, 172-176)
+om_reliable_governor.sp:178  OnMapStart  (reset all + sv_pure hygiene)
+om_reliable_governor.sp:196  OnClientPutInServer
+om_reliable_governor.sp:201  OnClientDisconnect
+om_reliable_governor.sp:206  GovResetClient
+om_reliable_governor.sp:224  OnPlayerRunCmd  (drain heartbeat: stamps g_fGovLastCmd)
+om_reliable_governor.sp:233  OM_GovHook  (THE intercept: gate -> budget -> burst -> dedup)
+om_reliable_governor.sp:311  GovBlock  (counters + 10s rate-limited passive log)
+om_reliable_governor.sp:329  Cmd_GovVer  (sm_govver status report)

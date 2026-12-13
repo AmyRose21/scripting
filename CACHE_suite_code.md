@@ -1,19 +1,23 @@
 # SUITE CODE CACHE — safety cache (what each file does and how it connects)
 
-Last updated: 2026-12-13 (Task 79) · repo HEAD `88a43e7` (the owner's mass revert to the Task 70
-base) + Task 77 applied on top (manager v3.77.138 LA PUERTA send gate + sonic.inc v6.57-OM camera
-cure + MusicDirector v1.5.3) + THIS DELIVERY (Task 79, THE RECONSTRUCTION): manager **v4.00.0-omcore** — sonic.inc back
-PRISTINE v6.57-OM (Task 78 wrap reverted; the shared helpers are Amy/Knuckles/Rouge motor),
-the Task 77 send gate DELETED (reliable sends fire when they fire — the owner ordered them
-back), per-character switches om_char_<key> x14 + om_master (ALL OFF as delivered) and THE
-FLOW METER (HookUserMessage x12 channels, BfGetNumBytesLeft, sm_omflow/sm_omflowtop,
-om_flow_budget). Binary-audited (scripts/omcore_verify.py): meter IN, gate+sonicoff OUT. MusicDirector **v1.5.3** unchanged this task. KEY ENGINE FACT
-(owner's finding, Task 77): in stock SourceMod EVERY usermessage
+Last updated: 2026-12-13 (Task 82) · repo HEAD `bac327c` (single-commit re-init by the owner;
+git history only lives in the ledgers). CURRENT BASE: manager **v4.02.00-trio** (Task 80 — the
+TRIO: sonic + Amy + Metal + supports, char menu back, LA PUERTA send gate re-applied complete,
+flow meter in, zero comments in the .sp, 2,689 lines; UNTOUCHED again this task). PREVIOUS
+DELIVERY (Task 81, CVAR CENSUS): the owner's cvar-registration overflow theory verified against
+the REAL engine source: registration touches ZERO network (no count limit exists); the reliable
+stream (192 KB/channel, net_chan.cpp:1916) is filled only by real reliable messages; INC cvars
+are all created flagless. Trio registers **207 cvars + 60 commands** at runtime; the full
+23-include suite was **516+71** in the INCs
+alone. Task 81's standalone diagnostic: `om_cvar_census.sp/.smx` v1.0.0 (`sm_omcensus`) — see §8.
+THIS DELIVERY (Task 82, EL CERROJO): `om_reliable_governor.sp/.smx` v1.0.0 — the definitive
+wire-level reliable-channel lock for the WHOLE server (see §10). KEY ENGINE FACT (owner's
+finding, Task 77): in stock SourceMod EVERY usermessage
 is reliable (Print*/HintText/KeyHintText/SayText2/VGUIMenu hard-code USERMSG_RELIABLE in
 core/HalfLife2.cpp) — only TE_*, EmitSound and entity deltas are unreliable. Full task context in
-LEARNING.md §5quindecies. Function index: `CACHE_function_index.txt` (regenerated for the manager
-+ sonic.inc; other files' lines unchanged from the Task 77 index). Anything not listed here has
-not been read: read it before editing it.
+LEARNING.md §5quindecies/§5sexdecies/§5septendecies/§5octodecies. Function index:
+`CACHE_function_index.txt` (manager + sonic.inc + census + governor). Anything
+not listed here has not been read: read it before editing it.
 
 ## 0bis. THE SONIC-OFF SWITCH (new in Task 78 — where it lives and how to read it)
 
@@ -190,3 +194,60 @@ descriptions survive in LEARNING.md §7. Task 61 rewrote what it needed.)**
   the author's bugs NOT to re-import (the diagonal `/d` repulsion, the 1-frame lead), and the
   composition map: guide #1 (SRB2 chain) picks WHO, this one flies THERE. §5 = the v6.46/47-vs-
   guides piece-by-piece table for the LSA re-implementation.
+
+## 8. `om_cvar_census.sp` v1.0.0 — THE LIVE REGISTRATION CENSUS (Task 81, standalone)
+
+Independent diagnostic plugin (does NOT touch the trio manager). One admin command, zero
+per-frame work (no thinks, no hooks — it only listens for the command).
+
+| Piece | What it does |
+|---|---|
+| `sm_omcensus` (ADMFLAG_CONFIG) | Walks FindFirstConCommand/FindNextConCommand over the WHOLE engine list: totals (cvars vs commands), flag breakdown (NOTIFY/REPLICATED/USERINFO/PROTECTED/ARCHIVE/CHEAT/HIDDEN/DEVONLY/no-flags), SUITE families (sonicom_/amy/metalom_/tails_/sbar_/suite_/sj_/om_/sc_/sm_om/sm_sjs/sm_sc), loaded plugin count, cfg/sourcemod load (files + command lines exec'd per map change) |
+| `CountCfgFiles` | OpenDirectory/ReadLine over cfg/sourcemod/*.cfg — the "read a shitload of commands and write" the owner asked to measure |
+| dump | Full list with [SUITE] markers to `addons/sourcemod/data/om_cvar_census.txt` |
+| `om_census_version` | Version convar (FCVAR_NOTIFY) |
+
+Built spcomp64 1.12.0.7265: 0 err / 1 SDK warning; audit scripts/census_audit.py (image zlib@456,
+16,408 B): 6/6 IN, 5/5 OUT; smx 5,747 B sha256 713fb103...b8f23. The verdict text it prints:
+registration never touches the network; only real reliable messages fill the 192 KB stream.
+
+## 9. Task 81 measured footprints (static, scripts/count_registrations.py)
+
+| Scope | cvars | commands |
+|---|---|---|
+| TRIO v4.02.00 runtime (manager 19 + sonic 74 + Amy 59 + Tails 30 + Speed 7 + SBar 8 + OM_Stun 8 + Metal 2) | 207 | 60 (mgr 19, Speed 17, Amy 13, sonic 5, Tails 3, Metal 3) |
+| FULL 23-include suite, INCs only (Blaze 74, sonic 74, Amy 59, Rouge 52, Kolossos 39, Silver 35, Knuckles 31, Tails 30, Eggman 28, Sally 27, Cream 13 + supports) | 516 | 71 |
+| Whole tree .sp+.inc (incl. non-deployed tests) | 1,449 | 680 (+77 AutoExecConfig) |
+
+## 10. Task 82 — EL CERROJO: om_reliable_governor.sp/.smx v1.0.0 (the definitive overflow lock)
+
+WHY (the owner's order): "solve it definitively, period — tired of watching that thing overload
+for nothing." Post-mortem of the whole war: every previous cure patched a KNOWN producer (camera
+v6.57, MD diet, LA PUERTA in the manager) while unknown producers (other of the 84 plugins,
+future code) stayed ungoverned. The governor moves the fix to THE WIRE: it does not care who
+sends, it caps what may ENTER each client's reliable channel.
+
+| Piece | What it does |
+|---|---|
+| `OM_GovHook` (line 233) | HookUserMessage INTERCEPT (Plugin_Handled = block) on 11 real usermessages: TextMsg, SayText, SayText2, HintText, KeyHintText, VGUIMenu, HudMsg, Shake, Fade, GameTitle, VoiceSubtitle. NOTE: the trio's meter list had a fake name "PrintCenterText" (GetUserMessageId -> INVALID, silently never hooked since Task 79) — the governor hooks the REAL "TextMsg" that PrintCenterText emits. |
+| Drain gate | Per-client `g_fGovLastCmd` stamped in OnPlayerRunCmd (humans only). No usercmd within `om_gov_freeze` (default 2.0 s) = loading OR frozen = EVERY hooked reliable message to that client is BLOCKED. This is the .133 first-usercmd doctrine extended to mid-map freezes (the last uncovered stall). Bots/SourceTV: IsFakeClient -> always pass (their channel is consumed internally, zero network). |
+| Budgets | 1 s rolling window per client: `om_gov_visual` 3072 B/s (HUD/hints/TextMsg) and `om_gov_chat` 4096 B/s (SayText/SayText2). Healthy suite steady state ~1.5-2.5 KB/s (SBar 5 Hz HintText + HUD 2/s KeyHintText + events) — normal play NEVER hits the caps; only pathological producers get cut. 192 KB / 3072 B/s = 64 s of full-stall headroom. |
+| Burst cap | `om_gov_burst` 2048 B per 100 ms on the small-visual class (HintText/KeyHintText/HudMsg/Shake/Fade) — kills per-frame senders instantly; TextMsg is burst-exempt (console reports can be legitimately big). |
+| Dedup | Same msg_id + same size to same client within `om_gov_dedup` (150 ms) = dropped (per-frame re-asserts; below the 200 ms SBar interval and the 500 ms HUD interval, so normal traffic never false-positives). |
+| Broadcasts | playersNum > 1 = PASS ALWAYS (never punish the many for one loading client). playersNum == 1 = full rules (on a solo listen server every message, including PrintToChatAll, is targeted -> governed). |
+| VGUIMenu | Gate-only (no budget/burst/dedup): interactive menus are event-driven; the loading gate already protects the loading window; menu spam isn't the overflow class. |
+| sv_pure hygiene | OnMapStart: if `om_gov_pure0` (default 1) and sv_pure != 0 -> force 0 + one log line. The pure CRC upload travels on the client's reliable stream at map change (engine-level producer no usermessage gate can touch). |
+| Passive log | GovBlock rate-limits to 1 line / 10 s per client ("frenados N mensajes"). NO timers at all (quiet-plugin doctrine): the log is lazy, written at block time. |
+| sm_govver | Install-verify report only (version, hooks active, budgets, per-client drain state + counters). ZERO commands needed to operate. |
+| Defaults | om_gov 1 (master), om_gov_visual 3072, om_gov_chat 4096, om_gov_burst 2048, om_gov_dedup 150, om_gov_freeze 2.0, om_gov_pure0 1, om_gov_log 1 — all ARCHIVE, sane out-of-the-box, AutoExecConfig("om_reliable_governor"). |
+
+NOT governed (honest list): unreliable messages (reliable=false passes), SVC classes outside
+usermessages (SetView / stufftext / net_File — the suite itself is cured of those: camera v6.57,
+MD v1.5.3, binds by event). What this closes for good: the ENTIRE usermessage class from ANY
+plugin, current or future, server-wide.
+
+Built spcomp64 1.12.0.7265: 0 err / 1 SDK warning; audit scripts/gov_audit.py (image zlib@482,
+32,667 B): 28/28 IN, 9/9 OUT (zero suite symbols — fully standalone, the trio binary untouched);
+smx 8,544 B sha256 c2b06bc394d65bf261049c4f860532ab509c5a832a55de0ddc57c67e27264520.
+Function index: appended to CACHE_function_index.txt. Dictionary entry: DECOMPILE_DICT.txt
+(Task 82 section).

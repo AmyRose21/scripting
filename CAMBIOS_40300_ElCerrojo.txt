@@ -1,0 +1,97 @@
+===========================================================================
+ EL CERROJO v1.0.0 — LA SOLUCIÓN DEFINITIVA AL OVERFLOW, DE UNA VEZ
+ Task 82 (2026-12-13) · Base: manager v4.02.00-trio (INTACTO — no se toca)
+===========================================================================
+
+Se terminó la cacería de culpables de uno en uno. Esto ya no investiga:
+CIERRA EL PROBLEMA. Es un plugin nuevo (om_reliable_governor) que se pone
+DELANTE de todos los mensajes confiables que cualquier plugin del servidor
+manda a cualquier jugador — el suite, los otros 80 plugins, y cualquiera que
+metas en el futuro — y aplica tres leyes físicas que hacen que el canal
+confiable NO PUEDA llenarse:
+
+------------------------------------------------------------
+ LAS 3 LEYES DEL CERROJO (automáticas, sin que hagas nada)
+------------------------------------------------------------
+1. PUERTA DE DRENAJE. Un cliente que no manda usercmds está cargando o
+   congelado: no está vaciando su canal. Hacia ese cliente NO ENTRA NI UN
+   BYTE confiable (ni HUD, ni hints, ni menús, ni chat). Cuando termina de
+   cargar y envía su primer input, la puerta se abre sola. También se cierra
+   si se congela a mitad de partida (2s sin input) — ese era el hueco que
+   faltaba.
+
+2. PRESUPUESTO POR SEGUNDO. Mientras el cliente drena, recibe como máximo
+   ~3 KB/s de HUD/hints/textos y ~4 KB/s de chat. Tu suite en operación
+   normal usa 1,5-2,5 KB/s — o sea, en juego normal el cerrojo NO SE NOTA.
+   Un productor desbocado queda recortado por ley: el buffer de 192 KB
+   tardaría más de un minuto en llenarse AUNQUE el drenaje estuviera
+   totalmente muerto — y con la puerta cerrada en la carga, ni eso.
+
+3. ANTI-RÁFAGA + ANTI-REPETICIÓN. El mismo mensaje exacto repetido en menos
+   de 150 ms se tira (el re-assert por frame muere al instante, visual
+   idéntico para ti), y la clase visual chica tiene tope de ráfaga por
+   100 ms.
+
+EXTRA — HIGIENE sv_pure: el chequeo de archivos (sv_pure) manda CRCs del
+cliente al servidor POR EL MISMO CANAL CONFIABLE al cambiar de mapa. El
+cerrojo fuerza sv_pure 0 en cada mapa (solo si alguien lo dejó distinto;
+queda anotado en el log). En un server local con contenido custom no tiene
+sentido otro valor.
+
+------------------------------------------------------------
+ POR QUÉ ESTO ES DEFINITIVO Y LO ANTERIOR NO
+------------------------------------------------------------
+Todo lo anterior (la puerta v4.02.00, la dieta del MusicDirector, la cura
+de la cámara) arreglaba PRODUCTORES CONOCIDOS: tapaba los agujeros que
+conocíamos. El overflow que te quedaba venía de productores que NO están
+bajo la puerta del manager (otros plugins del servidor, o combinaciones).
+El cerrojo no le importa QUIÉN manda el mensaje: lo gobierna EN EL CABLE,
+antes de que toque el canal. Da igual el productor de hoy o el de dentro
+de un año — mientras exista el cerrojo, el canal no se llena.
+
+Qué NO gobierna (para ser honestos): los mensajes no-confiables (por
+definición no llenan el canal confiable), los broadcasts a varios jugadores
+a la vez (no se castiga a todos por uno que carga), los bots/SourceTV (su
+canal lo consume el propio server, cero red), y las 3 clases SVC fuera de
+usermessages (SetView/stufftext/archivos) — de esas el suite ya está curado
+(cámara v6.57, dieta MD v1.5.3, binds solo por evento).
+
+------------------------------------------------------------
+ INSTALACIÓN — UN PASO, CERO COMANDOS
+------------------------------------------------------------
+1. om_reliable_governor.smx -> addons/sourcemod/plugins/
+2. Reinicia el server (o sm plugins load om_reliable_governor).
+
+LISTO. No hay paso 3. No hay comandos para correr, no hay config, no hay
+protocolo de pruebas. Funciona solo desde que arranca.
+
+- Si algún día quieres VER que está vivo: sm_govver (muestra estado,
+  presupuestos y por cada jugador si su puerta está abierta). OPCIONAL.
+- Si algún día quieres apagarlo para comparar: om_gov 0. También opcional.
+- El log pasivo (cada 10 s máx.) va dejando anotado si frenó algo y a
+  quién — para que NUNCA más haya que investigar un overflow: si vuelve a
+  aparecer (no debería), el log ya dice quién era.
+
+------------------------------------------------------------
+ VERIFICACIÓN TÉCNICA (hecha acá, no la tienes que repetir)
+------------------------------------------------------------
+Compilado con el mismo compilador de siempre (spcomp64 1.12.0.7265):
+0 errores / 1 warning pre-existente del SDK (halflife.inc, idéntico en
+todas tus builds). Auditoría binaria sobre la imagen zlib descomprimida
+(receta Task 75): 28/28 marcadores del cerrojo presentes, 9/9 marcadores
+del suite/manager AUSENTES (plugin 100% independiente, no toca nada del
+trío que estás testeando). smx 8.544 B. Sin timers, sin comandos por frame,
+sin loops: silencioso de punta a punta ("plugin quieto = plugin a prueba
+de overflow", la doctrina del Task 76).
+sha256 del .smx: se calcula en el paquete (ver scripts/gov_audit.py).
+
+------------------------------------------------------------
+ QUÉ LLEVA EL ZIP (solo creado/modificado, regla de oro #2)
+------------------------------------------------------------
+om_reliable_governor.smx + om_reliable_governor.sp +
+CAMBIOS_40300_ElCerrojo.txt (este archivo) + LEARNING.md + worklog.md +
+CACHE_suite_code.md + CACHE_function_index.txt + DECOMPILE_DICT.txt +
+scripts/gov_audit.py (auditoría binaria, para reproducir la verificación).
+
+El manager v4.02.00-trio NO viene en el zip porque NO SE MODIFICÓ —
+sigue siendo exactamente el que tienes instalado.

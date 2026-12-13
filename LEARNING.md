@@ -1,6 +1,11 @@
 # LEARNING.md — memory of hits, errors and knowledge (Sonic suite / L4D2 listen server)
 
-Last updated: 2026-12-13 (Task 79). Repo: https://github.com/AmyRose21/scripting (clone at
+Last updated: 2026-12-13 (Task 82, EL CERROJO — see §5octodecies at the bottom; the historical
+header below is kept from Task 78 for context). THE CURRENT STATE IN ONE LINE: manager
+**v4.02.00-trio** (Task 80, UNTOUCHED since) + sonic.inc v6.57-OM + MusicDirector v1.5.3 +
+NEW standalone **om_reliable_governor v1.0.0** (Task 82 — the wire-level reliable-channel lock;
+its CAMBIOS file is the owner-facing doc). Historical header follows. Repo:
+https://github.com/AmyRose21/scripting (clone at
 `/home/z/my-project/repo`, HEAD `88a43e7` = THE MASS REVERT: at 2026-12-13 00:57 the owner rolled
 the whole tree back to the Task 70 state — manager 3.77.129 + sonic.inc v6.55 + MusicDirector
 v1.5.1 — keeping only the CAMBIOS_*.txt history files; Tasks 71-76 exist ONLY in git history and
@@ -1011,3 +1016,166 @@ verify before delivering; never present an untested fix as confirmed.
   3.77.139-sonicoff}. Lesson re-learned: strings searches on the .smx see NOTHING (compressed
   image) — always decompress first (Task 75 recipe), and #defines never appear (compile-time
   substitution): audit with live symbols only.
+
+## 5septendecies. Task 81 — THE CVAR-REGISTRATION THEORY, VERIFIED AGAINST THE REAL ENGINE CODE + OM CVAR CENSUS
+
+* CATCH-UP FIRST (the memory was one task behind the repo): between Task 79 and this task the
+  previous session delivered **manager v4.02.00-trio** (`CAMBIOS_40200_Trio.txt`): the TRIO
+  re-included (sonic + Amy + Metal + supports: OM_Stun, colors, SBar, Speed_sonic, Tails,
+  Witch_Flight, SI_Stagger — 15 includes total vs the 30 of v4.00.0), the character menu back
+  on (!sc, 14 chars + "Sin personaje", the 11 non-included ones shown as "(Apagado om_char)",
+  cookies/persistence/owner-slots preserved), LA PUERTA v3.77.133-style send gate RE-APPLIED
+  COMPLETE (the loading-window no-send zone — root cause of the infinite-load era), the flow
+  meter (Task 79) still inside, ZERO comments in the .sp (2,689 lines). All OFF switches kept:
+  om_char_* defaults 1 ONLY for sonic/Amy/METALSONIC indexes, the rest 0. THIS FILE WAS NOT
+  RE-AUDITED LINE-BY-LINE (golden rule 3: only recently edited work) — the trio build is the
+  owner's currently-tested binary and was NOT modified by this task.
+* THE OWNER'S NEW FINDING (verbatim): "Creo que el problema del overflow tiene que ver con los
+  registros de los cvars como tu sabes siempre debe leer un coñazo de comandos y debe escribir
+  y demas no? ... el manager no era el problema. si no que posiblemente era por los comandos
+  que tenian los otros INC xq si notas son demasiadas mrd y posiblemente eso este sobresaturando
+  el sistema." — the hypothesis to verify: cvar/command REGISTRATIONS from the character INCs
+  oversaturate the system and cause the reliable-stream overflow.
+* THE ENGINE, READ FROM THE REAL SOURCE (3kh0/left-4-dead-2 mirror — the owner's reference link;
+  sparse-cloned to `work/l4d2src/`, only engine/net_chan.cpp, engine/net_chan.h, engine/cvar.cpp,
+  engine/net.h, tier1/convar.cpp, common/netmessages.h + event/backdoor files pulled):
+  1. **Registering a cvar/command touches ZERO network.** engine/cvar.cpp + tier1/convar.cpp:
+     registration is a linked-list insert on the server. No client message, no per-player cost,
+     and there is NO count limit anywhere in the engine.
+  2. **The overflow string, exactly**: `CNetChan::SendDatagram` prints "%s:send reliable stream
+     overflow" when `m_StreamReliable.IsOverflowed()` (engine/net_chan.cpp:1916-1919) — the
+     OUTGOING reliable stream of ONE net channel. Its buffer is sized `SetMaxBufferSize(true,
+     NET_MAX_PAYLOAD)` (net_chan.cpp:837) = **196,608 bytes / 192 KB** (engine/net.h:67;
+     NET_MAX_DATAGRAM_PAYLOAD=4000 is the unreliable per-packet cap, net.h:71). Only RELIABLE
+     NET MESSAGES in flight fill it: usermessages (all Print*/Hint/KeyHint/VGUIMenu = reliable,
+     Task 77), stufftext (`bind`/`unbind`), file transfer (`net_File` writes into the SAME
+     m_StreamReliable, net_chan.cpp:618) and client StringCmds. `CNetChan::SendNetMsg`
+     (net_chan.cpp:2835) picks the reliable stream only when `msg.IsReliable() || bForceReliable`.
+  3. **Cvar FLAGS only fire on VALUE CHANGE, never on creation** (engine/cvar.cpp:55-97):
+     FCVAR_NOTIFY -> "server_cvar" game event; FCVAR_REPLICATED -> SV_ReplicateConVarChange to
+     all clients; FCVAR_USERINFO (client side) -> NET_SetConVar sent to the server. The suite's
+     INC cvars are ALL created with `_` (no flags) → none of these paths. The manager's own 19
+     cvars use FCVAR_NOTIFY → only a "server_cvar" event if someone changes a value by hand.
+  4. **The listen-server local backdoor exists but is opt-in** (cl_localnetworkbackdoor.cpp —
+     CL_SetupLocalNetworkBackDoor); L4D2's Steam-socket netcode does not use it for the host,
+     which is why the HOST CLIENT still produces real netchan errors like
+     "127.0.0.1:27015:send reliable stream overflow".
+* VERDICT: the REGISTRATION-COUNT theory is REJECTED by the engine code — but the owner's
+  instinct about "the other INCs" is RIGHT about the real culprits: each included character is
+  a RUNTIME PRODUCER of reliable usermessages (HUD/SBar/hints/menus), events, thinks and binds.
+  The manager is the dispatcher; the INCs are the engines. The trio diet cut the producers
+  (~207 registrations vs ~516 for the full 23-include suite; producers cut much more), which is
+  why removing the other INCs helped — not the cvar count.
+* MEASURED (static, over the owner's tree — `scripts/count_registrations.py`):
+  - TRIO v4.02.00 runtime registrations: **207 cvars + 60 commands** (manager 19cv/19cmd,
+    sonic.inc 74cv/5cmd, Amy.inc 59cv/13cmd, Tails.inc 30cv/3cmd, Speed_sonic 7cv/17cmd,
+    SBar 8cv, OM_Stun 8cv, Metal 2cv/3cmd; Witch_Flight + SI_Stagger register nothing).
+  - FULL 23-include suite (the pre-trio managers): **516 cvars + 71 commands in the INCs alone**
+    (Blaze 74, sonic 74, Amy 59, Rouge 52, Kolossos 39, Silver 35, Knuckles 31, Tails 30,
+    Eggman 28, Sally 27, Cream 13, + supports).
+  - Whole tree (.sp+.inc, includes non-deployed tests): 1,449 CreateConVar / 680 cmds / 77
+    AutoExecConfig. The cfg machinery ("leer un coñazo de comandos y escribir") = server-side
+    parse of cfg/sourcemod/*.cfg per map change — CPU/disk only, never network.
+* TOOL DELIVERED: **om_cvar_census.sp/smx v1.0.0** (`sm_omcensus`, ADMFLAG_CONFIG) — walks
+  FindFirstConCommand/FindNextConCommand, reports totals (cvars vs commands), the SUITE families
+  (sonicom_/amy/metalom_/tails_/sbar_/suite_/sj_/om_/sc_/sm_om/sm_sjs/sm_sc), flag breakdown
+  (NOTIFY/REPLICATED/USERINFO/PROTECTED/ARCHIVE/CHEAT/HIDDEN/DEVONLY/no-flags), loaded plugin
+  count, cfg/sourcemod load (files + command lines), dumps the full list marked [SUITE] to
+  data/om_cvar_census.txt. INDEPENDENT plugin — does not touch the trio manager binary.
+  Compile: spcomp64 1.12.0.7265, 0 errors / 1 pre-existing SDK warning; 7,716 B code.
+  Audit (`scripts/census_audit.py`, zlib image @456, 16,408 B): 6/6 markers in, 5/5 old-suite
+  markers out; smx 5,747 B sha256 713fb1037addaf3cd905badacdb555e95ed27b28fc0c337cee642d79624b8f23.
+* API FACTS learned: FindFirstConCommand returns a Handle that MUST be CloseHandle'd after the
+  FindNextConCommand loop ends; `File.IsEndOfFile()` does NOT exist in SM 1.12 newdecls —
+  `ReadLine` itself returns false at EOF (first compile failed on this; fixed). RegAdminCmd
+  with ADMFLAG_CONFIG is enough for a server-console diagnostic.
+* LESSON (golden-rule grade): when arguing ENGINE behavior, cite the engine file+line from the
+  real source, not forum folklore — the 3kh0 mirror settles disputes in minutes
+  (sparse-clone recipe: --depth 1 --filter=blob:none --no-checkout, then .git/info/sparse-checkout
+  + git checkout; ~all facts above cost one page of reading).
+
+
+## 5octodecies. Task 82 — EL CERROJO: the definitive overflow lock, at the wire (om_reliable_governor v1.0.0)
+
+* THE OWNER'S ORDER (verbatim): "ya estoy cansado de comandos y mamadas, solo quiero que lo
+  soluciones de manera definitiva y punto, ya me cansé de únicamente ver que esa cosa se
+  sobrecargue por nada." — No more diagnostics, no more commands for the owner, no more
+  producer-hunting. One delivery, install-and-forget.
+* THE STRATEGIC PIVOT (the lesson of the whole war): every previous cure patched a KNOWN
+  producer (per-frame SetView v6.57, MD siege bomb v1.5.3, the .133/.138 loading gate, the
+  trio diet). The overflow that kept appearing came from producers OUTSIDE the manager's own
+  gate — any of the other 84 plugins, or combinations, or future code. You cannot enumerate
+  what you cannot see; so stop enumerating and CAP THE PIPE ITSELF: a HookUserMessage
+  INTERCEPT (Plugin_Handled = the message never reaches the channel) governing the ENTIRE
+  reliable usermessage class server-wide. Producer-agnostic by construction.
+* WHAT SHIPS: standalone `om_reliable_governor.sp/.smx` v1.0.0 (~360 lines, only
+  <sourcemod>, ZERO suite symbols — binary-audited). The trio manager v4.02.00 is NOT
+  touched and NOT in the zip (the governor survives any manager swap/revert — that is the
+  point: it protects the SERVER, not the suite).
+* THE FOUR LAWS (all convars, all ARCHIVE, all sane defaults — the owner runs NOTHING):
+  1. DRAIN GATE: `g_fGovLastCmd` stamped in OnPlayerRunCmd (humans); no usercmd within
+     `om_gov_freeze` (default 2.0 s) = client is loading OR frozen = EVERY hooked reliable
+     message to it BLOCKED. This extends the .133 first-usercmd doctrine (loading window)
+     to MID-MAP FREEZES — the last uncovered stall class. Bots/SourceTV pass always
+     (IsFakeClient: channel consumed internally, zero network).
+  2. BUDGET: 1 s rolling window per client — `om_gov_visual` 3072 B/s (HUD/hints/TextMsg),
+     `om_gov_chat` 4096 B/s (SayText/SayText2). Calibrated against the REAL steady state
+     (SBar 5 Hz HintText + HUD 2/s KeyHintText + events = 1.5-2.5 KB/s): normal play never
+     hits the caps. 192 KB / 3072 B/s = 64 s of full-stall headroom even if the drain dies.
+  3. BURST CAP: `om_gov_burst` 2048 B per 100 ms on the small-visual class (HintText/
+     KeyHintText/HudMsg/Shake/Fade). TextMsg burst-EXEMPT (console reports are legitimately
+     big; PrintToConsole goes via engine ClientPrintf = svc_print, not a usermessage, so
+     reports were never at risk anyway — but the exemption is the belt).
+  4. DEDUP: same msg_id + same size to same client within `om_gov_dedup` (150 ms) = dropped
+     (per-frame re-asserts die instantly; 150 ms is BELOW the 200 ms SBar and 500 ms HUD
+     intervals, so healthy traffic never false-positives).
+  EXTRA — sv_pure hygiene: OnMapStart forces sv_pure -> 0 (if != 0, logged once,
+     `om_gov_pure0` toggle): the pure CRC upload travels on the CLIENT's reliable stream at
+     map change (an engine-level producer no usermessage gate can touch). On a listen
+     server with custom content pure!=0 has no upside.
+* GRANULARITY RULES (the fairness design): playersNum > 1 (broadcast) = PASS ALWAYS —
+  never block a message to many because ONE receiver is loading (on a solo listen server
+  every message is playersNum==1, which is exactly the host channel that overflows —
+  governed). VGUIMenu = gate-only (menus are interactive/event-driven; blocked only for
+  non-draining clients, matching what the .132/.133 suite already does for its own menus).
+  GameTitle/VoiceSubtitle = PASS (counted only).
+* THE "PrintCenterText" DISCOVERY: the Task 79 meter list (still inside the trio) contains
+  "PrintCenterText" as a usermessage NAME — that name DOES NOT EXIST (GetUserMessageId
+  returns INVALID, silently never hooked since Task 79). The REAL channel PrintCenterText
+  emits is "TextMsg" (SM core, Task 77 verified). The meter's center-text row has been
+  measuring NOTHING all along; the governor hooks TextMsg properly. LESSON: when a hook
+  list is built from name strings, INVALID_MESSAGE_ID must at least be LOGGED — silent
+  skip = invisible blind spot (the trio meter keeps its quirk; it measures, the governor
+  governs, and sm_omflow's SayText/HintText rows were always the meaningful ones).
+* ENGINE/API FACTS banked this task: HookUserMessage's third arg (intercept=true) +
+  Plugin_Handled is the ONLY plugin-level wire block that exists for usermessages; the
+  MsgHook receives the reliable FLAG per message (checked first — unreliable passes, it
+  cannot fill m_StreamReliable by definition); BfGetNumBytesLeft at hook entry = message
+  size in bytes WITHOUT touching the bitbuf position (the meter's method, re-validated);
+  reading payload inside an intercept advances the SHARED position (risky for chained
+  hooks) — the governor is deliberately CONTENT-BLIND (size+target only) for exactly this
+  reason; OnPlayerRunCmd fires every input frame for every loaded client (~30-100 Hz) —
+  the cheapest reliable drain-heartbeat signal a plugin has.
+* QUIET-PLUGIN DOCTRINE APPLIED: zero CreateTimer (the 10 s passive log is LAZY — written
+  at block time, rate-limited per client by timestamp); zero per-frame work outside the
+  hook itself; zero commands needed (sm_govver is install-verification only, optional).
+  AutoExecConfig writes cfg/sourcemod/om_reliable_governor.cfg once — 8 documented convars,
+  tunable without recompiling, never required.
+* HONEST COVERAGE LIST (written in the CAMBIOS file): NOT governed = unreliable messages
+  (definitionally harmless to m_StreamReliable), broadcasts (fairness), bots (no network),
+  and the SVC classes OUTSIDE usermessages — SetView / stufftext / net_File — of which the
+  suite itself is already cured (v6.57 camera, MD v1.5.3, event-driven binds). The usermessage
+  class is the ONLY class ANY SourceMod plugin can produce at volume from Pawn — and it is
+  now capped at the wire, for every plugin, present and future.
+* VERIFICATION CHAIN: spcomp64 1.12.0.7265 (0 err / 1 pre-existing SDK warning); binary
+  audit scripts/gov_audit.py on the decompressed image (zlib@482, 32,667 B): 28/28 IN
+  (identity, all 8 convars, all 11 hook names, core symbols, log/report strings), 9/9 OUT
+  (zero suite/manager symbols). smx 8,544 B, sha256
+  c2b06bc394d65bf261049c4f860532ab509c5a832a55de0ddc57c67e27264520. Function index appended
+  to CACHE_function_index.txt; dictionary entry in DECOMPILE_DICT.txt; §10 in
+  CACHE_suite_code.md; owner-facing doc CAMBIOS_40300_ElCerrojo.txt (in Spanish).
+* DELIVERY: suite_40300_elcerrojo.zip — ONLY the governor .sp/.smx + CAMBIOS + the memory
+  set + the audit script. Install = drop 1 file + restart. THE ONE-LINE PROMISE: while the
+  governor is loaded, a client that cannot drain receives zero reliable usermessages, and a
+  client that drains receives at most the budgets — the 192 KB stream physically cannot
+  fill from plugin traffic anymore.

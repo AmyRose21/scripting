@@ -1,3 +1,60 @@
+## Task 82 (2026-12-13) — EL CERROJO: la solución definitiva, sin más comandos
+* Trigger: "ya estoy cansado de comandos y mamadas, solo quiero que lo soluciones de manera
+  definitiva y punto, ya me cansé de únicamente ver que esa cosa se sobrecargue por nada."
+* FETCH (regla 1): sin commits nuevos (HEAD bac327c). El trío v4.02.00 queda INTACTO — el
+  cerrojo no lo toca (y por eso no viene en el zip).
+* LA DECISIÓN: se terminó la cacería de productores uno por uno (cámara v6.57, dieta MD,
+  puerta .133, trío). Cada cura tapaba un productor CONOCIDO; el overflow que quedaba venía
+  de productores fuera de la puerta del manager (otros de los 84 plugins). NUEVO ENFOQUE:
+  gobernar EN EL CABLE — un plugin nuevo (om_reliable_governor v1.0.0) que intercepta TODA
+  la clase usermessage confiable del SERVIDOR ENTERO, sin importar el productor.
+* LAS 4 LEYES: [1] PUERTA DE DRENAJE (humano sin usercmds en om_gov_freeze 2.0s = carga o
+  congelado = CERO bytes confiables hacia él — doctrina .133 extendida a congelamientos
+  mid-map, el hueco que faltaba); [2] PRESUPUESTO (3072 B/s visual+texto, 4096 B/s chat —
+  el suite sano usa 1.5-2.5 KB/s, juego normal no se nota; 64s de colchón ante drenaje
+  muerto); [3] RÁFAGA (2048 B/100ms clase visual chica); [4] DEDUP (mismo msg+size en 150ms
+  se tira). Broadcasts (playersNum>1) pasan SIEMPRE. Bots/SourceTV pasan. VGUIMenu solo
+  puerta (menús interactivos). Higiene sv_pure→0 por mapa (los CRC del pure viajan por el
+  canal confiable del cliente al cambiar de mapa).
+* HALLAZGO al re-leer el meter: la lista Task 79 tenía "PrintCenterText" como usermessage —
+  NO EXISTE con ese nombre (GetUserMessageId→INVALID, jamás hookeado desde entonces); el
+  canal real de PrintCenterText es "TextMsg" — el cerrojo lo engancha (junto a SayText,
+  SayText2, HintText, KeyHintText, VGUIMenu, HudMsg, Shake, Fade, GameTitle, VoiceSubtitle).
+* SIN comandos para el owner (solo sm_govver opcional para verificar instalación), SIN
+  config (defaults ARCHIVE sanos), SIN timers (log pasivo lazy 10s/cliente — doctrina plugin
+  quieto). La próxima vez que pase algo, el log ya dice quién fue frenado.
+* Compile: spcomp64 1.12.0.7265, 0 err / 1 warning SDK pre-existente. Auditoría binaria
+  (scripts/gov_audit.py, imagen zlib@482 32.667 B): 28/28 IN, 9/9 OUT (cero símbolos del
+  suite). smx 8.544 B sha256 c2b06bc394d65bf261049c4f860532ab509c5a832a55de0ddc57c67e27264520.
+* Zip: suite_40300_elcerrojo.zip — governor .sp/.smx + CAMBIOS_40300 + memoria completa +
+  scripts/gov_audit.py.
+
+
+## Task 81 (2026-12-13) — CENSO DE CVARS: la teoría de los registros, verificada contra el motor real
+* Trigger: el hallazgo del owner — "el problema del overflow tiene que ver con los registros
+  de los cvars... el manager no era el problema, sino los comandos que tenían los otros INC".
+* FETCH (regla 1): repo re-clonado (bac327c, single-commit — el dueño re-inicializó el repo
+  tras el mass-revert; el historial git vive solo en los ledgers). El árbol YA trae el manager
+  v4.02.00-trio + sonic.inc v6.57-OM + memoria hasta Task 79.
+* CATCH-UP: documentada la tarea del trío (v4.02.00, entregada en la sesión anterior sin
+  pasarse a LEARNING/worklog — ver §5septendecies) como base actual.
+* INVESTIGACIÓN (motor real, mirror 3kh0/left-4-dead-2, sparse-clone en work/l4d2src):
+  registro de cvar/comando = insert en lista, CERO red, SIN límite de cantidad;
+  el overflow "send reliable stream overflow" = m_StreamReliable (192 KB) de UN canal
+  (net_chan.cpp:1916); solo mensajes confiables reales lo llenan; los flags
+  (NOTIFY/REPLICATED) solo disparan al CAMBIAR valores, y los INC crean todo con `_` (sin
+  flags). TEORÍA DEL CONTEO: RECHAZADA por el motor. INSTINTO DEL OWNER: correcto en el
+  culpable (los otros INC son los PRODUCTORES confiables en runtime), equivocado en el
+  mecanismo.
+* NÚMEROS: trío 207 cvars + 60 cmds en runtime; suite completo 516 cvars + 71 cmds solo en
+  los INC; árbol entero 1.449 CreateConVar / 77 AutoExecConfig.
+* HERRAMIENTA: om_cvar_census v1.0.0 (sm_omcensus) — censo en vivo del motor + familias
+  del suite + flags + carga de cfgs + volcado completo a data/om_cvar_census.txt.
+  Plugin INDEPENDIENTE (el manager trío queda intacto). Compilado spcomp64 1.12.0.7265:
+  0 err / 1 warning pre-existente; auditoría binaria 6/6 IN + 5/5 OUT (scripts/census_audit.py).
+* Zip: suite_40210_censo_cvars.zip — censo .sp/.smx + CAMBIOS_40210 + memoria completa.
+
+
 ## Task 79 (2026-12-13) — LA RECONSTRUCCIÓN: OM CORE v4.00.0-omcore
 * Trigger: el plan oficial del owner — restaurar lo confiable retirado (los efectos de Amy
   murieron con la puerta Task 77 + los stubs Task 78), inhabilitar TODOS los personajes,
