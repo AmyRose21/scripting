@@ -1,8 +1,10 @@
 # SUITE CODE CACHE — safety cache (what each file does and how it connects)
 
-Last updated: 2026-12-13 (Task 85, EL ÁREA VIVA DEL LSA) · repo history: owner single-commit
+Last updated: 2026-12-14 (Task 86, LA PROTECCIÓN DE CORNISA + LA MÚSICA PARA TODOS SOBRE EL TANK) · repo history: owner single-commit
 re-init then our pushes; the ledgers (worklog/LEARNING) are the history. CURRENT DELIVERED:
-manager **v4.04.20-lsaarea** (sonic.inc v6.58-OM inside; Sonic_LSA.sp v1.1-aislado synced).
+manager **v4.05.00-cornisa** (sonic.inc v6.58-OM inside + Metal.inc v6.1-OM + the ledge-hang
+protection; MusicDirector **v1.6.0-unificado** ships as its own plugin) — previous delivery
+manager v4.04.20-lsaarea (sonic.inc v6.58-OM inside; Sonic_LSA.sp v1.1-aislado synced).
 PREVIOUS DELIVERY (Task 84, v4.04.10-elhide): the avatar weapon-hide proven ALIVE in the
 4.03 build (AvatarHide v1.4-OM embedded, forensics-verified) and made VISIBLE: sm_sjsver
 probes restored (AvatarHide + PathSense + CST-Guard + Music Director), avatarhide_* cvars
@@ -312,3 +314,28 @@ RequestFrame re-hide + 0.2s heartbeat reading REAL avatar prop refs + 1.5s grace
 char signal; viewmodel only with avatarhide_viewmodel 1 (m_bDrawViewmodel 0). Build:
 spcomp64 1.12.0.7265, 0 err / 2 pre-existing warnings; smx 729,657 B; forensics -z0
 12/12 markers + sonic.inc v6.57 (Sonic_OM_SetView/lsacamstat) confirmed inside.
+
+=== BUILD v4.05.00-cornisa + MusicDirector v1.6.0 (2026-12-14, Task 86) — the ledge protection + Metal's one life + the everyone-song over the tank ===
+DELTA vs v4.04.20-lsaarea (4 edits in the manager + 3 in Metal.inc + 6 in MusicDirector, zero FSM/damage/movement changes):
+
+| What | Where (line) | How it connects |
+|---|---|---|
+| `L4D_OnLedgeGrabbed(client)` | Sonic_ability_manager.sp ~1901 (after L4D_TankClaw_OnPlayerHit_Pre) | left4dhooks pre-forward (CTerrorPlayer::OnLedgeGrabbed). Returns Plugin_Handled for any client with a suite character (g_iPlayerCharIdx != INVALID_CHAR_INDEX) -> the grab never happens. Clients without a character keep vanilla. |
+| `om_ledge_block` (ConVar) | created in OnPluginStart ~576; prefix "om_ledge_" in g_sSuitePrefixes ~688 | 1 = blocked (default), 0 = vanilla. Auto-saved into Sonic_Suite.cfg like every suite cvar. |
+| sm_sjsver probe | Cmd_ShowSuiteVersion ~1104 | New line "[Sonic Suite] Cornisa: PROTEGIDA (om_ledge_block 1 ...)" — the anti-old-smx ritual for this feature. |
+| Metal "UNA SOLA VIDA" | Metal_PreThink ~1256-1275 (after the lethal-hit block) | General m_isIncapacitated check: alive + incap => g_bMetalIncapDying guard + ForcePlayerSuicide -> player_death -> Metal_Detonate. Guard reset in Metal_ResetState ~1137. |
+| MD_PRIO_MENU 45 | MusicDirector.sp:325 | Above TANK 40, below ESCAPE 50 / LMS 55 / VICTORY 60. The tank stage is rejected while the everyone-song plays. |
+| Timer_StageEnd hand-off | MusicDirector.sp:860 | If the stage that just ended was MDST_MENUMUSIC and GetActiveTankCount(0) > 0 -> TriggerTankStage("relevo: musica para todos terminada"). Natural end only. |
+| sm_playtank / sm_nexttank | MusicDirector.sp ~2016 / ~2039 | Check MD_EnterStage's return and tell the admin when a higher stage is playing. |
+
+KEY FACTS: (a) The everyone-song now wins over the tank in BOTH directions: a tank cannot cut it,
+and putting an everyone-song while a tank plays replaces the tank (45 > 40). (b) ESCAPE/LMS/VICTORY
+still outrank the everyone-song, so the finale music is never touched by a tank. (c) The v1.4
+pause/resume still exists but only for escape/LMS now (the tank no longer triggers it). (d) Metal's
+one-life check is at the STATE level (m_isIncapacitated), not the damage-hook level — the old
+lethal-hit flag is kept only as a fast path. (e) The defibrillator is deliberately vanilla: the
+owner's passive is about the incap state and the death explosion, not defib. (f) Build: spcomp64
+1.12.0.7265, manager 0 err / 2 pre-existing baseline warnings, MusicDirector 0 err / 1 baseline
+warning. -z0 markers: manager '4.05.00-cornisa' x3 / 'om_ledge_block' x2 /
+'L4D_OnLedgeGrabbed' x1; MusicDirector '1.6.0-unificado' x3 / 'relevo: musica para todos
+terminada' x1. The MusicDirector is a SEPARATE plugin (l4d_MusicDirector.smx), not embedded.

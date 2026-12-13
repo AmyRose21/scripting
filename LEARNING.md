@@ -1,12 +1,14 @@
 # LEARNING.md — memory of hits, errors and knowledge (Sonic suite / L4D2 listen server)
 
-Last updated: 2026-12-13 (Task 85, EL ÁREA VIVA DEL LSA — see the Task 85 section at the bottom). THE
-CURRENT STATE IN ONE LINE: the owner WIPED every smx from the server (their own fix for the
-overflow — "empezando de 0") and ordered ALL 14 Sonic characters enabled back: manager
-**v4.03.00-todos** (Task 83 — the trio 4.02 with the other 11 characters re-included, their stub
-deleted, all om_char_* defaulting 1; delivery also ships **left4dhooks v1.174** .smx+gamedata
-because the suite needs it at runtime and the wipe deleted it) + sonic.inc v6.57-OM + the
-standalone **om_reliable_governor v1.0.0** (Task 82 — still optional/compatible, NOT wiped-in). Historical header follows. Repo:
+Last updated: 2026-12-14 (Task 86, LA PROTECCIÓN DE CORNISA + LA MÚSICA PARA TODOS SOBRE EL TANK — see
+the Task 86 section at the bottom). THE CURRENT STATE IN ONE LINE: manager **v4.05.00-cornisa**
+(Task 86 — the ledge hang is BLOCKED for every suite character through the left4dhooks pre-forward
+`L4D_OnLedgeGrabbed`, convar `om_ledge_block` 1, + Metal's new "UNA SOLA VIDA" passive: if the engine
+ever leaves Metal incapacitated, the PreThink self-destructs him immediately, Metal.inc v6.1-OM) +
+MusicDirector **v1.6.0-unificado** (Task 86 — the "play for everyone" stage MENU now OUTRANKS the tank:
+MD_PRIO_MENU 20 -> 45, above TANK 40 and below ESCAPE 50 / LMS 55 / VICTORY 60, with an automatic
+hand-off to the tank when the everyone-song ends naturally) + sonic.inc v6.58-OM (Task 85, unchanged).
+Historical header follows (the 4.03/4.04 lineage). Repo:
 https://github.com/AmyRose21/scripting (clone at
 `/home/z/my-project/repo`, HEAD `88a43e7` = THE MASS REVERT: at 2026-12-13 00:57 the owner rolled
 the whole tree back to the Task 70 state — manager 3.77.129 + sonic.inc v6.55 + MusicDirector
@@ -1391,3 +1393,82 @@ verify before delivering; never present an untested fix as confirmed.
 * OWNER-RUNNING REALITY (update to the Task 85 header): "both LSA copies carry the
   fixes" remains true in the repo, but ONLY the embedded copy is live on the server —
   write CAMBIOS install sections for what he RUNS, not for what the repo contains.
+
+## Task 86 — v4.05.00-cornisa + MusicDirector v1.6.0 (LA CORNISA + LA MÚSICA PARA TODOS)
+
+* OWNER REQUEST (two features in one message, 2026-12-14): [1] "Mejora al sistema de audio ahora si
+  hay una musica para todos activa no sera remplazada por la del tank a menos claro que la musica
+  haya finalizado o si esta la musica de el final esa si no se tocara esa esta por encima
+  prioritariamente." [2] "nueva pasiva de metal (auto destruccion al morir 1 sola vida) es decir
+  metal solo tendra una vida si cae incapacitado Se auto destruira pero... debemos desactivar el
+  agarre de corniza ya que el agarre de corniza lo deja incapacitado y podria autodestruirse por
+  nada. tenemos la fuente podemos hacer una proteccion contra eso no? y para el resto de personajes
+  avatares ya que es un fastidio que este se agarre de la corniza cuando no deberia hacerlo."
+* FETCH (golden rule 1): `git pull` on the canonical repo — HEAD `3671e9d` ("ewe", 2026-12-13
+  14:51 -0400), already up to date. The tree is the Task 85 state: manager 4.04.20-lsaarea,
+  sonic.inc v6.58-OM, MusicDirector 1.5.1. Working tree clean before the edits.
+* AUDIO — THE STAGE ENGINE IS THE RIGHT PLACE. MusicDirector v1.5.1 had the priority ladder
+  JOIN 5 < ROUND 10 < MENU 20 < CUSTOM 30 < TANK 40 < ESCAPE 50 < LMS 55 < VICTORY 60. The
+  everyone-song (MDST_MENUMUSIC, the !music "Poner cancion PARA TODOS") sat BELOW the tank, so a
+  tank_spawn always cut it (v1.4 paused it and resumed it after, but the cut was audible). THE
+  FIX: MD_PRIO_MENU 20 -> 45 — above TANK (40), below ESCAPE (50) / LMS (55) / VICTORY (60).
+  Now the tank stage is REJECTED while the everyone-song plays; the escape (finale) and victory
+  still outrank it, exactly as the owner ordered ("la musica del final... esa esta por encima
+  prioritariamente").
+* AUDIO — "A MENOS QUE LA MÚSICA HAYA FINALIZADO" = THE HAND-OFF. Rejecting the tank is only half
+  the rule: when the everyone-song ends NATURALLY (Timer_StageEnd, the duration timer), the
+  director now checks `GetActiveTankCount(0) > 0` and calls TriggerTankStage("relevo: musica para
+  todos terminada") in that instant. A tank that spawned during the song gets its music when the
+  song ends; a tank that already died gets nothing (correct). round_end / stop-global / map change
+  do NOT fire the hand-off — only the natural end. The other face of the same rule: putting an
+  everyone-song WHILE the tank plays now replaces the tank (45 > 40), and sm_playtank /
+  sm_nexttank respect the ladder and TELL the admin instead of pretending ("hay una etapa de mayor
+  prioridad sonando").
+* AUDIO — SIDE EFFECTS AUDITED: (a) the v1.4 pause/resume still works for ESCAPE/LMS (priority >
+  45) but the tank no longer triggers it; the convar description was updated; (b) CUSTOM stages
+  with priority <= 44 can no longer interrupt an everyone-song (consistent with the new ladder);
+  the future LMS uses 55 and still works; (c) the sound radar (native tank sample) keeps calling
+  TriggerTankStage every 3s during an everyone-song and is rejected — cheap, no loop (the v1.5
+  anti-loop armor is untouched).
+* METAL — THE PASSIVE "UNA SOLA VIDA" (Metal.inc v6.0-OM -> v6.1-OM). The old v3.1 "Sin Incap"
+  only detonated when the lethal hit was flagged inside Metal_OnTakeDamage; any OTHER incap path
+  (a damage source the hook does not see, a third-party mod, the ledge) left Metal lying there
+  revivable — a second life. THE FIX: Metal_PreThink now checks `m_isIncapacitated` GENERALLY: if
+  Metal is alive and incapacitated for ANY reason, it ForcePlayerSuicide()s on the spot ->
+  player_death -> Metal_Event_PlayerDeath -> Metal_Detonate (death + explosion). A one-shot guard
+  `g_bMetalIncapDying` (reset in Metal_ResetState = every spawn/death) prevents re-firing the
+  suicide while the engine is still processing the death. The old lethal-hit flag is kept as a
+  fast path (it catches the damage-frame case one tick earlier).
+* METAL — WHY THE LEDGE BLOCK IS PART OF THE PASSIVE. Hanging from a ledge leaves the survivor in
+  the hanging state; when the hang ends the engine incapacitates them — with the new general incap
+  check that would auto-destruct Metal "por nada" (the owner's exact worry). THE FIX: the manager
+  now implements the left4dhooks pre-forward `L4D_OnLedgeGrabbed(int client)` and returns
+  Plugin_Handled for any client with a suite character (g_iPlayerCharIdx != INVALID_CHAR_INDEX).
+  The grab never happens; the player falls normally (Metal is immune to fall damage; the others
+  take vanilla fall damage). Convar `om_ledge_block` (default 1, auto-saved into Sonic_Suite.cfg
+  via the new "om_ledge_" prefix) is the kill-switch. Clients WITHOUT a suite character keep the
+  vanilla behavior.
+* METAL — SCOPE DECISION: the defibrillator is deliberately LEFT VANILLA. The owner's passive is
+  about the INCAPACITATED state ("si cae incapacitado se autodestruira") and the explosion on
+  death; defib is a separate vanilla revive-from-death mechanic and was not mentioned. If the
+  owner wants "no defib for Metal" later, it is a separate hook (documented here so the next chat
+  does not re-litigate it).
+* MANAGER v4.05.00-cornisa: new ConVar g_cvLedgeBlock + `om_ledge_` in g_sSuitePrefixes + the
+  forward + a NEW sm_sjsver probe line ("[Sonic Suite] Cornisa: PROTEGIDA (om_ledge_block 1 ...)")
+  — the owner's doctrine from Task 84: a module he cannot see in sm_sjsver is "missing" for him.
+  The Music Director probe now says "esperado 1.6.x-unificado".
+* COMPILE (golden rules 6+7): spcomp64 1.12.0.7265. Manager: 0 errors / the SAME 2 pre-existing
+  baseline warnings (halflife.inc:655 CreateDialog deprecated + SuiteCfg_DeleteLegacyFiles
+  unused). MusicDirector: 0 errors / 1 pre-existing baseline warning (halflife.inc:655). Code
+  size manager 2,154,048 B (was 2,153,000 = +1,048 for the forward/convar/probe).
+* FORENSICS (-z0 reference builds): manager '4.05.00-cornisa' x3, 'om_ledge_block' x2,
+  'L4D_OnLedgeGrabbed' x1, stale '4.04.20-lsaarea' x0; MusicDirector '1.6.0-unificado' x3,
+  'relevo: musica para todos terminada' x1, 'Relevo: la musica para todos termino' x1.
+  Reference sha256 (manager d70d2eb4...c7675, music 53dbabe9...a45d) — the SHIPPED builds are
+  default-compressed and NOT byte-reproducible (Task 85b lesson), so trust markers + 0 errors.
+* LESSONS: (1) A priority ladder is a PRODUCT RULE, not a technical detail — when the owner says
+  "X must not replace Y", change the ladder AND add the hand-off for the "unless it ended" case,
+  otherwise the rejected stage never plays. (2) "One life" must be enforced at the STATE level
+  (m_isIncapacitated), not at the damage-hook level: the hook only sees damage it receives.
+  (3) A passive that punishes a state (incap => explode) must also remove the innocent ways to
+  reach that state (the ledge grab) — otherwise the passive fires "por nada".

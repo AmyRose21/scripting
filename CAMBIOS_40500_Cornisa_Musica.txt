@@ -1,0 +1,149 @@
+================================================================================
+ CAMBIOS v4.05.00-cornisa + MusicDirector v1.6.0-unificado
+ Fecha: 2026-12-14 · Base: manager v4.04.20-lsaarea + MusicDirector v1.5.1
+================================================================================
+
+PEDIDO DEL OWNER (dos cosas en un mensaje):
+ 1) "Mejora al sistema de audio ahora si hay una musica para todos activa no
+    sera remplazada por la del tank a menos claro que la musica haya finalizado
+    o si esta la musica de el final esa si no se tocara esa esta por encima
+    prioritariamente."
+ 2) "nueva pasiva de metal (auto destruccion al morir 1 sola vida) es decir metal
+    solo tendra una vida si cae incapacitado Se auto destruira pero... debemos
+    desactivar el agarre de corniza ya que el agarre de corniza lo deja
+    incapacitado y podria autodestruirse por nada. tenemos la fuente podemos
+    hacer una proteccion contra eso no? y para el resto de personajes avatares
+    ya que es un fastidio que este se agarre de la corniza cuando no deberia
+    hacerlo."
+
+================================================================================
+ 1) MÚSICA PARA TODOS YA NO SE DEJA PISAR POR EL TANK (MusicDirector 1.6.0)
+================================================================================
+
+QUÉ PASABA: la música puesta "PARA TODOS" desde el !music tenía prioridad 20 y
+el TANK 40. Un tank_spawn siempre la cortaba (la v1.4 la pausaba y la devolvía
+al cerrar, pero el corte se escuchaba).
+
+QUÉ CAMBIÓ: la escala de prioridades del MusicDirector ahora es:
+
+    JOIN 5 < ROUND 10 < CUSTOM 30 < TANK 40 < MENU 45 < ESCAPE 50 < LMS 55 < VICTORY 60
+
+- MENU (la música para todos) sube de 20 a 45: POR ENCIMA del tank (40).
+  El tank ya NO puede reemplazarla.
+- ESCAPE (la música del final, 50), LMS (55) y VICTORIA (60) siguen POR ENCIMA
+  de la música para todos: el final nunca se toca, como pediste.
+- El relevo ("a menos que la música haya finalizado"): si el tank aparece
+  mientras suena la música para todos, la etapa del tank se rechaza y el
+  tanque espera. Cuando la canción termina por su duración, el director mira
+  si hay un tank VIVO y, si lo hay, arranca la música del tank en ese instante.
+  Si el tank ya murió mientras sonaba la canción, no suena nada (correcto).
+- La otra cara de la misma regla: poner una música PARA TODOS mientras suena
+  el tank ahora SÍ reemplaza al tank (45 > 40).
+- sm_playtank y sm_nexttank (admin) respetan la misma jerarquía y te avisan si
+  hay una etapa de mayor prioridad sonando, en vez de fingir que pusieron la
+  canción.
+- La pausa/reanudación de la v1.4 sigue existiendo, pero ahora solo la dispara
+  el ESCAPE/LMS (el tank ya no corta la música para todos).
+
+================================================================================
+ 2) METAL: PASIVA "UNA SOLA VIDA" (Metal.inc v6.1-OM)
+================================================================================
+
+QUÉ PASABA: Metal tenía "Sin Incap", pero solo detonaba cuando el golpe letal
+se marcaba dentro de su hook de daño. Cualquier otro camino que lo dejara
+incapacitado (un daño que el hook no ve, un plugin externo, la cornisa) lo
+dejaba tirado y REVIVIBLE: una segunda vida.
+
+QUÉ CAMBIÓ: Metal NO tiene estado de incapacitado. Si por CUALQUIER camino el
+motor lo deja incapacitado, el PreThink lo AUTO-DESTRUYE en el acto:
+ForcePlayerSuicide -> player_death -> explosión (la explosión de muerte que ya
+tenía). No se puede revivir a Metal desde el incap: una vida y explosión.
+
+================================================================================
+ 3) PROTECCIÓN DE CORNISA (los 14 personajes)
+================================================================================
+
+QUÉ CAMBIÓ: el manager ahora usa el forward de left4dhooks
+L4D_OnLedgeGrabbed (CTerrorPlayer::OnLedgeGrabbed) y devuelve Plugin_Handled
+para cualquier cliente con personaje del suite. El agarre de cornisa NO
+ocurre: el jugador cae normal (Metal es inmune al daño de caída; el resto
+recibe el daño de caída normal del juego).
+
+- Para Metal es parte de la pasiva: colgarse "por nada" y caer incapacitado
+  dispararía la autodestrucción sin sentido.
+- Para los otros 13 personajes es el fastidio que reportaste: ya no se agarran
+  de la cornisa cuando no deben.
+- Los jugadores SIN personaje del suite conservan el comportamiento vanilla.
+- Convar om_ledge_block (default 1, se auto-guarda en Sonic_Suite.cfg):
+    1 = agarre de cornisa BLOQUEADO para los personajes del suite
+    0 = comportamiento vanilla (kill-switch)
+
+================================================================================
+ ARCHIVOS DE ESTE ZIP (solo modificados/creados)
+================================================================================
+Sonic_ability_manager.sp        manager v4.05.00-cornisa (fuente)
+Sonic_ability_manager.smx       manager compilado (spcomp64 1.12.0.7265)
+MusicDirector.sp                MusicDirector v1.6.0-unificado (fuente)
+l4d_MusicDirector.smx           MusicDirector compilado (spcomp64 1.12.0.7265)
+include/Metal.inc               Metal v6.1-OM (pasiva UNA SOLA VIDA)
+include/MusicDirector.inc       tabla de prioridades v1.6 (documentación API)
+CAMBIOS_40500_Cornisa_Musica.txt  este archivo
+LEARNING.md                     memoria de aprendizaje (inglés)
+worklog.md                      registro de avance (español)
+CACHE_suite_code.md             caché de qué hace cada cosa (inglés)
+CACHE_function_index.txt        índice de funciones con líneas (inglés)
+DECOMPILE_DICT.txt              diccionario de marcadores/hex (inglés)
+
+================================================================================
+ INSTALACIÓN
+================================================================================
+1) SUBIR y REEMPLAZAR en addons/sourcemod/plugins/:
+     Sonic_ability_manager.smx   (borra el viejo 4.04.20-lsaarea)
+     l4d_MusicDirector.smx       (reemplaza el MusicDirector que tengas;
+                                  si tu archivo viejo se llama MusicDirector.smx,
+                                  BÓRRALO y deja SOLO l4d_MusicDirector.smx:
+                                  dos directores de música juntos se pelean)
+2) SUBIR los fuentes/includes solo si recompilas tú:
+     Sonic_ability_manager.sp, MusicDirector.sp, include/Metal.inc,
+     include/MusicDirector.inc
+3) REINICIAR el servidor o recargar los dos plugins.
+4) left4dhooks: la protección de cornisa usa el forward de left4dhooks. El
+   server ya lo tiene (v1.174). Si NO está cargado, el agarre de cornisa no se
+   bloquea (el resto del suite sigue funcionando).
+
+================================================================================
+ VERIFICACIÓN (anti-smx-viejo)
+================================================================================
+En la consola del servidor:
+  sm_sjsver
+Debe decir:
+  [SonicJump] Manager 4.05.00-cornisa ...
+  [Sonic Suite] Music Director: 1.6.0-unificado (esperado 1.6.x-unificado)
+  [Sonic Suite] Cornisa: PROTEGIDA (om_ledge_block 1 — agarre de cornisa
+  BLOQUEADO para los personajes del suite; parte de la pasiva UNA SOLA VIDA de
+  Metal)
+
+Si dice 4.04.20-lsaarea o "NO CARGADO", el smx del server es el viejo.
+
+PRUEBAS RÁPIDAS:
+- Música: pon una canción PARA TODOS (!music) y spawnea un tank. La canción
+  NO se corta. Espera a que termine: si el tank sigue vivo, arranca la música
+  del tank. Si el tank ya murió, no suena nada.
+- Metal: déjalo caer incapacitado (o suéltalo de una cornisa con
+  om_ledge_block 0 para probar): se autodestruye con explosión, no queda
+  tirado para revivir.
+- Cornisa: con cualquier personaje del suite, camina fuera de un borde alto:
+  ya no se cuelga; cae.
+
+================================================================================
+ NOTAS / DECISIONES
+================================================================================
+- El desfibrilador sigue siendo vanilla a propósito: la pasiva es sobre el
+  estado INCAPACITADO y la explosión al morir. Si más adelante quieres que
+  Metal tampoco pueda ser revivido con desfibrilador, es un hook aparte.
+- om_ledge_block 0 = comportamiento vanilla (kill-switch).
+- La música para todos sigue pudiendo ser reemplazada por el ESCAPE/LMS/
+  VICTORIA (prioridades 50/55/60), que es exactamente lo que pediste.
+- Compile: manager 0 errores / 2 warnings pre-existentes documentados
+  (halflife.inc CreateDialog + SuiteCfg_DeleteLegacyFiles sin uso);
+  MusicDirector 0 errores / 1 warning pre-existente (halflife.inc).

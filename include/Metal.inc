@@ -1,6 +1,34 @@
 /*
  * ======================================================
- *  [MODULO] Metal Sonic - The Ultimate Machine (v6.0-OM - LA TORMENTA ELÉCTRICA DEL DESTRUCTIVE)
+ *  [MODULO] Metal Sonic - The Ultimate Machine (v6.1-OM - LA TORMENTA ELÉCTRICA DEL DESTRUCTIVE)
+ *
+ *  v6.1-OM (suite 4.05.00 — pedido del owner 2026-12-14: "nueva pasiva
+ *   de metal (auto destruccion al morir 1 sola vida) es decir metal
+ *   solo tendra una vida si cae incapacitado Se auto destruira pero...
+ *   debemos desactivar el agarre de corniza ya que el agarre de corniza
+ *   lo deja incapacitado y podria autodestruirse por nada. tenemos la
+ *   fuente podemos hacer una proteccion contra eso no? y para el resto
+ *   de personajes avatares ya que es un fastidio que este se agarre de
+ *   la corniza cuando no deberia hacerlo"). DOS PIEZAS:
+ *   [A] PASIVA "UNA SOLA VIDA" (Metal.inc): Metal NO tiene estado de
+ *       incapacitado. Si por CUALQUIER camino el motor lo deja
+ *       incapacitado (golpe que la reduccion del 50% no alcanzo a
+ *       matar, cornisa si el bloqueo se apagara, plugin externo,
+ *       cualquier causa), el PreThink lo AUTO-DESTRUYE en el acto
+ *       (ForcePlayerSuicide -> player_death -> Metal_Detonate = muerte
+ *       + explosion). No hay revivir a Metal: una vida y explosión.
+ *       El chequeo es GENERAL (m_isIncapacitated), no solo el flag de
+ *       golpe letal de v3.1 — ese flag cubria solo el dano que pasa
+ *       por Metal_OnTakeDamage.
+ *   [B] PROTECCION DE CORNISA (Sonic_ability_manager.sp): el forward
+ *       L4D_OnLedgeGrabbed devuelve Plugin_Handled para cualquier
+ *       cliente con personaje del suite — el agarre de cornisa queda
+ *       BLOQUEADO (convar om_ledge_block, default 1, auto-guardado en
+ *       Sonic_Suite.cfg). Para Metal es parte de la pasiva (colgarse
+ *       "por nada" y caer incapacitado dispararia la autodestruccion
+ *       sin sentido); para los otros 13 personajes es el fastidio que
+ *       reporto el owner. CERO cambios a la FSM de la embestida, al
+ *       Overdrive, al Self Repair, al avatar o al dano.
  *
  *  v6.0-OM (suite 3.77.74 — pedido del owner 2026-10-15: "aparte del
  *   efecto que ya tiene se le añadira los efectos: mientras lleva a la
@@ -402,7 +430,7 @@
  *     TODOS los caminos de fin (el v3.6 lo dejaba colgado sonando).
  *
  *  Rol: Tanque Kamikaze / Bruiser
- *  Pasivas: Resistencia 50%, Sin Incap (Explota al morir), Sonar de Infectados, Impermeable.
+ *  Pasivas: Resistencia 50%, UNA SOLA VIDA (sin incap: autodestruccion + explosión al caer incapacitado), Sonar de Infectados, Impermeable.
  *  Habilidad 1 (Z): Destructive Charge (carga, agarra, arrastra y estampa — por SUELO v5.0)
  *  Habilidad 2 (X): Self Repair (reparación: +7 HP/2s congelado, cancela con dano)
  *  Habilidad 3 (C): V. Maximum Overdrive (velocidad y dano eléctrico)
@@ -804,6 +832,10 @@ float g_fMetalJumpStart[MAXPLAYERS + 1];      // t0 del jump para la FSM
 // v3.1: pasivas "Sin Incap" / "Explota al morir"
 bool  g_bMetalSelfDestructPending[MAXPLAYERS + 1]; // Detonación pendiente (auto-dano)
 bool  g_bMetalLethalHit[MAXPLAYERS + 1];           // Golpe letal recibido (sin incap)
+// v6.1: PASIVA "UNA SOLA VIDA" — guard de un solo disparo por vida para
+// el suicidio por incapacidad (se resetea en Metal_ResetState). Si el
+// suicidio fallara, el guard se limpia en el siguiente spawn.
+bool  g_bMetalIncapDying[MAXPLAYERS + 1];
 
 // Cache de modelos precacheados
 int g_iMetalSpriteGlow = 0;
@@ -1102,6 +1134,7 @@ void Metal_ResetState(int client)
     // restauraba y poda reaparecer congelado o teñido de rojo.
     g_bMetalSelfDestructPending[client] = false;
     g_bMetalLethalHit[client]           = false;
+    g_bMetalIncapDying[client]          = false;   // v6.1: una vida nueva, guard limpio
 
     if (client >= 1 && client <= MaxClients && IsClientInGame(client))
     {
@@ -1221,6 +1254,23 @@ public void Metal_PreThink(int client)
             ForcePlayerSuicide(client); // detona vía evento de muerte
             return;
         }
+    }
+
+    // v6.1 PASIVA "UNA SOLA VIDA" (pedido del owner 2026-12-14): Metal NO
+    // tiene estado de incapacitado. CUALQUIER camino que lo deje
+    // incapacitado — dano que la reduccion del 50% no alcanzo a matar,
+    // cornisa (si el bloqueo se apagara), plugin externo, cualquier causa
+    // — lo AUTO-DESTRUYE aqui: ForcePlayerSuicide -> player_death ->
+    // Metal_Detonate (muerte + explosion). No hay revivir a Metal.
+    // El guard de un solo uso evita re-disparar el suicidio en el frame
+    // en que el motor todavia no marco la muerte.
+    if (!g_bMetalIncapDying[client]
+        && IsPlayerAlive(client)
+        && GetEntProp(client, Prop_Send, "m_isIncapacitated") > 0)
+    {
+        g_bMetalIncapDying[client] = true;
+        ForcePlayerSuicide(client);   // detona vía evento de muerte
+        return;
     }
 
     // v4.0 (GMod OM_Stun_Blockfunction): un stun que aterrice sobre Metal

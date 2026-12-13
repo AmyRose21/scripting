@@ -379,3 +379,86 @@ Work Log:
 Stage Summary: repack complete — the delivery now matches how the owner actually runs
 the LSA (embedded from the .inc, manager-only). One smx to install, one smx to delete
 (the retired isolated one), zero code changes needed.
+
+---
+Task ID: 86
+Agent: main (Super Z)
+Task: L4D2/SMX 1.12 — Manager v4.05.00-cornisa + MusicDirector v1.6.0-unificado: (A) la música
+puesta PARA TODOS ya no se deja pisar por la del tank — el tank espera a que la canción termine;
+(B) la pasiva "UNA SOLA VIDA" de Metal (incapacitado => autodestrucción) + la PROTECCIÓN DE
+CORNISA bloqueada para los 14 personajes.
+
+Work Log:
+- FETCH (regla de oro 1): git pull sobre el repo canónico — HEAD 3671e9d ("ewe", 2026-12-13
+  14:51 -0400), ya actualizado; árbol = estado Task 85 (manager 4.04.20-lsaarea, sonic.inc
+  v6.58-OM, MusicDirector 1.5.1). Árbol limpio antes de editar.
+- AUDIO (MusicDirector.sp 1.5.1 -> 1.6.0): la escala de prioridades era JOIN 5 < ROUND 10 <
+  MENU 20 < CUSTOM 30 < TANK 40 < ESCAPE 50 < LMS 55 < VICTORIA 60; la música PARA TODOS
+  (MDST_MENUMUSIC, el "Poner canción PARA TODOS" del !music) quedaba DEBAJO del tank, así que
+  un tank_spawn siempre la cortaba (la v1.4 la pausaba y la devolvía, pero el corte se
+  escuchaba). FIX: MD_PRIO_MENU 20 -> 45 — POR ENCIMA del TANK (40) y POR DEBAJO del ESCAPE
+  (50) / LMS (55) / VICTORIA (60). El tank ya no puede reemplazarla; la música del final
+  (escape) y la victoria siguen por encima, como pidió el owner ("la música del final esa sí no
+  se tocará, esa está por encima prioritariamente").
+- AUDIO — EL RELEVO ("a menos que la música haya finalizado"): rechazar el tank es solo la
+  mitad. Cuando la canción PARA TODOS termina POR SU DURACIÓN (Timer_StageEnd), el director
+  mira si hay un tank VIVO (GetActiveTankCount(0) > 0) y llama TriggerTankStage("relevo:
+  musica para todos terminada") en ese instante. Un tanque que apareció durante la canción
+  recibe su música al terminar; un tanque que ya murió no recibe nada (correcto). round_end /
+  stop-global / cambio de mapa NO disparan el relevo: solo el fin NATURAL de la canción. La
+  otra cara: poner una canción PARA TODOS mientras suena el tank ahora SÍ reemplaza al tank
+  (45 > 40); sm_playtank y sm_nexttank respetan la jerarquía y AVISAN al admin en vez de fingir.
+- EFECTOS SECUNDARIOS AUDITADOS: la pausa/reanudación v1.4 sigue para ESCAPE/LMS (prioridad >
+  45) pero el tank ya no la dispara; las etapas CUSTOM con prioridad <= 44 ya no interrumpen
+  una música PARA TODOS (consistente con la nueva escala); el radar de sonido del tank sigue
+  llamando TriggerTankStage cada 3s durante la música para todos y es rechazado (barato, sin
+  loop: el blindaje anti-loop v1.5 queda intacto); se actualizaron la descripción de
+  md_menu_resume, el comentario del menú y la tabla del include/MusicDirector.inc.
+- METAL (include/Metal.inc v6.0-OM -> v6.1-OM) — PASIVA "UNA SOLA VIDA": el "Sin Incap" v3.1
+  solo detonaba cuando el golpe letal se marcaba dentro de Metal_OnTakeDamage; cualquier otro
+  camino de incapacidad (daño que el hook no ve, plugin externo, la cornisa) dejaba a Metal
+  tirado y REVIVIBLE = una segunda vida. FIX: Metal_PreThink ahora revisa m_isIncapacitated de
+  forma GENERAL — si Metal está vivo e incapacitado por CUALQUIER motivo, ForcePlayerSuicide()
+  en el acto -> player_death -> Metal_Event_PlayerDeath -> Metal_Detonate (muerte +
+  explosión). Guard de un solo uso g_bMetalIncapDying (reset en Metal_ResetState = cada
+  spawn/muerte) para no re-disparar el suicidio mientras el motor procesa la muerte. El flag
+  de golpe letal viejo se conserva como camino rápido.
+- METAL — POR QUÉ LA CORNISA ES PARTE DE LA PASIVA: colgarse de la cornisa deja al survivor
+  en estado de agarre; al soltarse el motor lo incapacita — con el chequeo general nuevo eso
+  autodestruiría a Metal "por nada" (la preocupación exacta del owner). FIX en el manager: el
+  forward pre de left4dhooks L4D_OnLedgeGrabbed(int client) devuelve Plugin_Handled para
+  cualquier cliente con personaje del suite (g_iPlayerCharIdx != INVALID_CHAR_INDEX). El agarre
+  no ocurre; el jugador cae normal (Metal es inmune al daño de caída; el resto recibe el daño
+  de caída vanilla). Convar om_ledge_block (default 1, auto-guardado en Sonic_Suite.cfg con el
+  prefijo nuevo "om_ledge_") es el kill-switch. Los clientes SIN personaje conservan el
+  comportamiento vanilla.
+- METAL — DECISIÓN DE ALCANCE: el desfibrilador queda VANILLA a propósito. La pasiva del owner
+  es sobre el estado INCAPACITADO ("si cae incapacitado se autodestruirá") y la explosión al
+  morir; el defib es otra mecánica (revivir desde la muerte) y no la mencionó. Documentado para
+  que el próximo chat no vuelva a discutirlo.
+- MANAGER v4.05.00-cornisa: ConVar g_cvLedgeBlock + prefijo "om_ledge_" en g_sSuitePrefixes +
+  el forward + una sonda NUEVA en sm_sjsver ("[Sonic Suite] Cornisa: PROTEGIDA (om_ledge_block
+  1 ...)") — doctrina Task 84: un módulo que el owner no ve en sm_sjsver es un módulo
+  "desaparecido". La sonda del Music Director ahora dice "esperado 1.6.x-unificado".
+- COMPILE (reglas 6+7): spcomp64 1.12.0.7265. Manager: 0 errores / los MISMOS 2 warnings
+  pre-existentes (halflife.inc:655 CreateDialog + SuiteCfg_DeleteLegacyFiles sin uso).
+  MusicDirector: 0 errores / 1 warning pre-existente (halflife.inc:655). Code size manager
+  2.154.048 B (antes 2.153.000 = +1.048 por forward/convar/sonda).
+- FORENSE (-z0): manager '4.05.00-cornisa' x3, 'om_ledge_block' x2, 'L4D_OnLedgeGrabbed' x1,
+  stale '4.04.20-lsaarea' x0; MusicDirector '1.6.0-unificado' x3, 'relevo: musica para todos
+  terminada' x1, 'Relevo: la musica para todos termino' x1. Los smx ENTREGADOS van con la
+  compresión por defecto (no reproducibles byte a byte — lección Task 85b): verificar por
+  marcadores + 0 errores, no por sha.
+- ENTREGABLES: Sonic_ability_manager.sp/.smx (4.05.00-cornisa), MusicDirector.sp/.smx
+  (l4d_MusicDirector.smx, 1.6.0-unificado), include/Metal.inc (v6.1-OM),
+  include/MusicDirector.inc (tabla v1.6), CAMBIOS_40500_Cornisa_Metal.txt y la memoria
+  completa (LEARNING.md, worklog.md, CACHE_suite_code.md, CACHE_function_index.txt,
+  DECOMPILE_DICT.txt).
+
+Stage Summary: v4.05.00-cornisa + MusicDirector v1.6.0 entregados. (A) La música puesta PARA
+TODOS ya no se deja pisar por la del tank: el tank espera a que la canción termine y recién
+ahí toma el relevo; el escape del final y la victoria siguen por encima de ella. (B) Metal
+tiene UNA SOLA VIDA: si el motor lo deja incapacitado por cualquier camino, se autodestruye
+(muerte + explosión), y el agarre de cornisa quedó bloqueado para los 14 personajes
+(om_ledge_block 1) para que no se cuelgue "por nada" ni los demás se agarren cuando no deben.
+Zip solo con archivos modificados/creados + memoria.

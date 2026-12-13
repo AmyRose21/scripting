@@ -143,3 +143,26 @@ Manager REBUILT for provenance (spcomp64 1.12.0.7265 is NOT byte-reproducible �
   LSA code lines UNCHANGED from Task 85 (sonic.inc v6.58-OM — no source edits, only the
   build was redone): ScanTarget cone-guard :9127, Think re-engage :9446, ChainHit
   hard-end :9878.
+
+--- Task 86 — Sonic_ability_manager v4.05.00-cornisa + MusicDirector v1.6.0-unificado (2026-12-14) ---
+Manager: default compression, 0 errors / 2 documented baseline warnings (halflife.inc:655
+  CreateDialog deprecated + SuiteCfg_DeleteLegacyFiles unused). -z0 reference markers:
+  '4.05.00-cornisa' x3, 'om_ledge_block' x2, 'L4D_OnLedgeGrabbed' x1,
+  'PROTEGIDA'/'VANILLA' (the sm_sjsver ledge probe) present, stale '4.04.20-lsaarea' x0.
+  Reference sha256 (-z0): d70d2eb4022b1c5723610273a52cc239e8ebf3ed0d1f265da12f2ed5722c7675.
+  SHIPPED (default compression) sha256: 10b3da01380156b2d3f794d5a2e5783e4a7b1615bf79bc4f1bc338dcb47ef415
+  (729,933 B). Code size 2,154,048 B (was 2,153,000 = +1,048 for the forward + convar + probe).
+MusicDirector (l4d_MusicDirector.smx): default compression, 0 errors / 1 documented baseline
+  warning (halflife.inc:655). -z0 reference markers: '1.6.0-unificado' x3,
+  'relevo: musica para todos terminada' x1, 'Relevo: la musica para todos termino' x1.
+  Reference sha256 (-z0): 53dbabe9de6382e82b06b4ec46ff20c9df9975ee2fe937a2a42b08dbfbc8a45d.
+  SHIPPED (default compression) sha256: bc0592514bc66af4fe1a96c8fe2b08880a278c1ff0f87f640de120e370156644
+  (32,584 B). Priority ladder now: JOIN 5 < ROUND 10 < CUSTOM 30 < TANK 40 < MENU 45 < ESCAPE 50 <
+  LMS 55 < VICTORY 60 (MENU moved 20 -> 45).
+NEW SYMBOLS / STRINGS (audit these in a live smx):
+  manager: 'om_ledge_block' (convar), 'om_ledge_' (cfg prefix), 'L4D_OnLedgeGrabbed'
+  (forward), 'Cornisa: %s (om_ledge_block %s' (probe format), 'UNA SOLA VIDA' appears only
+  in comments (NOT a string — do not grep for it in the smx; the Metal version is a comment
+  too, so there is no 'v6.1-OM' marker in the binary).
+  MusicDirector: '1.6.0-unificado' (MD_VERSION), 'relevo: musica para todos terminada'
+  (TriggerTankStage reason string).

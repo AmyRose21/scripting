@@ -12,12 +12,16 @@
 //     MDST_CUSTOM 4 | MDST_TANK 5 | MDST_ESCAPE 6 | MDST_VICTORY 7
 //     MDST_LMS 8 (Last Man Standing — v1.1)
 //
-//  PRIORIDADES DE FABRICA (v1.1):
-//     MD_PRIO_JOIN 5 < ROUND 10 < MENU 20 < CUSTOM 30 < TANK 40
-//     < ESCAPE 50 < LMS 55 < VICTORIA 60
-//  El LMS queda POR ENCIMA del escape y POR DEBAJO de la victoria
-//  (pedido del owner): el LMS reemplaza al escape; la victoria
-//  reemplaza al LMS; nada suena encima del escape salvo LMS/victoria.
+//  PRIORIDADES DE FABRICA (v1.6):
+//     MD_PRIO_JOIN 5 < ROUND 10 < CUSTOM 30 < TANK 40 < MENU 45
+//     < ESCAPE 50 < LMS 55 < VICTORY 60
+//  v1.6 (pedido del owner): la musica puesta PARA TODOS (MENU) YA NO SE
+//  DEJA PISAR POR EL TANK — el tank espera a que la cancion termine y
+//  recien ahi toma el relevo; el escape del final y la victoria siguen
+//  por encima de ella. El LMS queda POR ENCIMA del escape y POR DEBAJO
+//  de la victoria (pedido del owner): el LMS reemplaza al escape; la
+//  victoria reemplaza al LMS; nada suena encima del escape salvo
+//  LMS/victoria.
 //
 //  LOOP (v1.1): si tu etapa no trae duracion (0.0) y lleva cancion,
 //  la cancion se REPITE SOLA mientras la etapa viva (el intervalo sale

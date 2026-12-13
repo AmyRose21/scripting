@@ -5,6 +5,24 @@
 #include <left4dhooks>
 #include <sdktools_trace>
 
+// v4.05.00 (2026-12-14) — LA PROTECCION DE CORNISA + LA PASIVA DE METAL:
+// pedido del owner "nueva pasiva de metal (auto destruccion al morir 1
+// sola vida) es decir metal solo tendra una vida si cae incapacitado Se
+// auto destruira pero... debemos desactivar el agarre de corniza ya que
+// el agarre de corniza lo deja incapacitado y podria autodestruirse por
+// nada. tenemos la fuente podemos hacer una proteccion contra eso no? y
+// para el resto de personajes avatares ya que es un fastidio que este se
+// agarre de la corniza cuando no deberia hacerlo". DOS PIEZAS: [A] el
+// forward L4D_OnLedgeGrabbed (left4dhooks, ya cargado en el server)
+// devuelve Plugin_Handled para cualquier cliente con personaje del suite
+// -> el agarre de cornisa queda BLOQUEADO para los 14 personajes
+// (convar om_ledge_block, default 1, auto-guardado en Sonic_Suite.cfg);
+// [B] Metal.inc v6.1-OM: la pasiva "UNA SOLA VIDA" — Metal no tiene
+// estado de incapacitado, si el motor lo deja incap por cualquier camino
+// se AUTO-DESTRUYE (muerte + explosion). La cornisa bloqueada es parte
+// de esa pasiva: colgarse "por nada" y caer incapcitado dispararia la
+// autodestruccion sin sentido. CERO cambios de movilidad, dano, FSM ni
+// habilidades: solo el forward nuevo + el chequeo general de incap.
 // v4.04.20 (2026-12-13) — EL ÁREA VIVA DEL LSA: reporte del owner
 // "el LSA se detiene a veces prematuramente... literalmente tiene
 // enemigos y se detiene prematuramente; se supone que después del 1
@@ -45,7 +63,7 @@
 // v1.3 -> v1.4-OM: la sonda debe decir "v1.4-OM" (regla anti-smx-viejo).
 // CERO logica del hide tocada: el include es byte a byte el que
 // funcionaba en el 3.77.x (solo el string de version y su cabecera).
-#define PLUGIN_VERSION "4.04.20-lsaarea"
+#define PLUGIN_VERSION "4.05.00-cornisa"
 
 #pragma semicolon 1
 #pragma newdecls required
@@ -137,6 +155,7 @@ ConVar g_cvOMFlowBudget;
 
 ConVar g_cvOMHud;
 ConVar g_cvOMHudInterval;
+ConVar g_cvLedgeBlock;   // v4.05: PROTECCION DE CORNISA (om_ledge_block)
 Handle g_hOMHudTimer = null;
 char   g_sOMHudLast[MAXPLAYERS + 1][256];
 int    g_iOMHudTick = 0;
@@ -549,6 +568,13 @@ public void OnPluginStart()
     g_cvOMHud = CreateConVar("sm_omhud", "1", "panel de estados siempre visible", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_cvOMHudInterval = CreateConVar("sm_omhud_interval", "0.5", "intervalo del panel de estados", FCVAR_NOTIFY, true, 0.25, true, 2.0);
 
+    // v4.05: LA PROTECCION DE CORNISA — bloquea el agarre de cornisa para
+    // cualquier cliente con personaje del suite (los 14). Para Metal es
+    // parte de la pasiva "UNA SOLA VIDA" (Metal.inc v6.1): colgarse y caer
+    // incapacitado dispararia la autodestruccion sin sentido; para el resto
+    // es el fastidio que reporto el owner. 0 = comportamiento vanilla.
+    g_cvLedgeBlock = CreateConVar("om_ledge_block", "1", "v4.05: bloquea el agarre de cornisa (ledge hang) para los personajes del suite — parte de la pasiva UNA SOLA VIDA de Metal (1 = bloqueado, 0 = vanilla)", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+
     g_cvSCPausa         = CreateConVar("sc_pausa", "1", "sistema de peticiones de pausa de re-sincronizacion", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_cvSCPausaSalida   = CreateConVar("sc_pausa_salida", "1", "pulso de re-sincronizacion al salir del saferoom", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_cvSCPausaConexion = CreateConVar("sc_pausa_conexion", "1", "pulso en el primer spawn a mitad de ronda", FCVAR_NOTIFY, true, 0.0, true, 1.0);
@@ -658,6 +684,10 @@ static const char g_sSuitePrefixes[][] = {
     "sagesally_", "rouge_", "cream_", "eggman_", "om_stun_", "suite_",
 
     "shadow_", "metalom_", "om_air", "pathsense_",
+
+    // v4.05: el prefijo de la PROTECCION DE CORNISA — om_ledge_block se
+    // auto-guarda en Sonic_Suite.cfg como el resto del suite.
+    "om_ledge_",
 
     // v4.04.10: el prefijo que FALTABA (ni en el 3.77.x estaba) — sin
     // el, los cambios en caliente de avatarhide_enable /
@@ -1071,7 +1101,15 @@ public Action Cmd_ShowSuiteVersion(int client, int args)
     char mdbuf[64];
     if (mdver != null) mdver.GetString(mdbuf, sizeof(mdbuf));
     else strcopy(mdbuf, sizeof(mdbuf), "NO CARGADO (falta l4d_MusicDirector.smx)");
-    ReplyToCommand(client, "[Sonic Suite] Music Director: %s (esperado 1.5.x-unificado)", mdbuf);
+    ReplyToCommand(client, "[Sonic Suite] Music Director: %s (esperado 1.6.x-unificado)", mdbuf);
+
+    // v4.05: SONDA DE LA PROTECCION DE CORNISA — patron v4.04.10: si esta
+    // linea NO aparece, el smx del server es VIEJO. om_ledge_block 1 =
+    // bloqueado para los 14 personajes (parte de la pasiva UNA SOLA VIDA
+    // de Metal); 0 = vanilla. El bloqueo real lo hace L4D_OnLedgeGrabbed.
+    ReplyToCommand(client, "[Sonic Suite] Cornisa: %s (om_ledge_block %s — agarre de cornisa BLOQUEADO para los personajes del suite; parte de la pasiva UNA SOLA VIDA de Metal)",
+        (g_cvLedgeBlock != null && g_cvLedgeBlock.BoolValue) ? "PROTEGIDA" : "VANILLA",
+        (g_cvLedgeBlock != null) ? (g_cvLedgeBlock.BoolValue ? "1" : "0") : "?");
 
     return Plugin_Handled;
 }
@@ -1847,6 +1885,26 @@ public Action L4D_TankClaw_OnPlayerHit_Pre(int tank, int claw, int player)
         if (g_bSageGiftWater[player]) return Plugin_Handled;
     }
     return Plugin_Continue;
+}
+
+// v4.05: LA PROTECCION DE CORNISA — pedido del owner 2026-12-14: "debemos
+// desactivar el agarre de corniza ya que el agarre de corniza lo deja
+// incapacitado y podria autodestruirse por nada... y para el resto de
+// personajes avatares ya que es un fastidio que este se agarre de la
+// corniza cuando no deberia hacerlo". El forward pre de left4dhooks
+// (CTerrorPlayer::OnLedgeGrabbed) devuelve Plugin_Handled = el agarre NO
+// ocurre: el jugador cae normal (Metal es inmune al dano de caida; el
+// resto recibe el dano de caida vanilla). Solo aplica a clientes con
+// personaje del suite: sin personaje = comportamiento vanilla. El convar
+// om_ledge_block (default 1, auto-guardado en Sonic_Suite.cfg) es el
+// kill-switch; Metal.inc v6.1-OM explica por que la pasiva lo necesita.
+public Action L4D_OnLedgeGrabbed(int client)
+{
+    if (client <= 0 || client > MaxClients) return Plugin_Continue;
+    if (!IsClientInGame(client) || !IsPlayerAlive(client)) return Plugin_Continue;
+    if (g_iPlayerCharIdx[client] == INVALID_CHAR_INDEX) return Plugin_Continue;   // vanilla
+    if (g_cvLedgeBlock != null && !g_cvLedgeBlock.BoolValue) return Plugin_Continue;
+    return Plugin_Handled;
 }
 
 public Action L4D_OnKnockedDown(int client, int reason)

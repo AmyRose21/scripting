@@ -251,6 +251,41 @@
 //       no puede resucitar encima cuando la nueva termine o al cerrar
 //       una etapa mayor.
 //
+//  LO NUEVO v1.6 (pedido del owner 2026-12-14: "Mejora al sistema de
+//  audio ahora si hay una musica para todos activa no sera remplazada
+//  por la del tank a menos claro que la musica haya finalizado o si
+//  esta la musica de el final esa si no se tocara esa esta por encima
+//  prioritariamente"):
+//
+//   20) LA MUSICA PARA TODOS YA NO SE DEJA PISAR POR EL TANK. Antes la
+//       etapa MENU (la cancion puesta "PARA TODOS" desde el !music)
+//       tenia prioridad 20 y el TANK 40: el tank la CORTABA (la v1.4 la
+//       pausaba y la devolvia al cerrar, pero el corte se escuchaba).
+//       La regla nueva del owner es mas simple y mas justa: la musica
+//       para todos GANA al tank. MD_PRIO_MENU sube de 20 a 45 — POR
+//       ENCIMA del TANK (40) y POR DEBAJO del ESCAPE (50) / LMS (55) /
+//       VICTORIA (60): el tank ya no puede reemplazarla; la musica del
+//       final (escape) y la victoria siguen por encima de ella, como
+//       manda el owner ("esa esta por encima prioritariamente"). La
+//       pausa v1.4 sigue existiendo SOLO para escape/LMS (el tank ya no
+//       la dispara porque 40 < 45).
+//
+//   21) EL RELEVO CUANDO LA CANCION TERMINA ("a menos que la musica haya
+//       finalizado"). Si el tank aparece mientras suena la musica para
+//       todos, la etapa TANK se rechaza y el tanque espera. Cuando la
+//       cancion termina POR SU DURACION (Timer_StageEnd), el director
+//       mira si hay un tank VIVO y, si lo hay, abre la etapa TANK en ese
+//       instante (relevo automatico). Si el tank ya murio mientras
+//       sonaba la cancion, no suena nada (correcto). El fin de ronda, el
+//       stop-global del menu y el cambio de mapa NO disparan el relevo:
+//       solo el fin NATURAL de la cancion.
+//
+//   22) LA OTRA CARA DE LA MISMA REGLA: poner una cancion PARA TODOS
+//       mientras suena el tank ahora SI reemplaza al tank (45 > 40 — la
+//       musica para todos manda sobre el tank en ambas direcciones). Los
+//       comandos admin sm_playtank/sm_nexttank respetan la misma
+//       jerarquia y avisan si hay una etapa mayor sonando.
+//
 //  ARCHIVOS DE DATOS — LOS MISMOS DE SIEMPRE (cero migracion):
 //       data/music_mapstart.txt      "ruta.mp3 TAG- Nombre-segundos"
 //       data/tank_wave_sounds.txt    "ruta.mp3" (una por linea; v1.1
@@ -263,7 +298,7 @@
 //  dos viejos, la musica se pelea.
 // =====================================================================================
 
-#define MD_VERSION "1.5.1-unificado"   // v1.5.1 (2026-12-12): [1] FIX del spam del log reportado por el owner ("SV_StartSound: music/tank/tank.wav not precached (0)" ×N/segundo + el [NATIVO] del hook delante): el juego emite su música nativa server-side y esas rutas stock NUNCA estaban en la tabla de precache — ahora PrecacheAndDownload() precachea las 5 rutas del tank (g_TankWavs) + las 2 del boomer (pukricide): el SV_StartSound muere y la música nativa puede sonar de verdad (el bloqueo per-cliente de la v1.4 recién puede funcionar sobre algo audible); [2] md_native_debug ahora DEFAULT 0 (la tabla ya está COMPLETA y CONFIRMADA con datos reales; con 1 el [NATIVO] spamea varias veces por segundo — encenderlo solo para depurar rutas nuevas).
+#define MD_VERSION "1.6.0-unificado"   // v1.6.0 (2026-12-14): [1] LA MUSICA PARA TODOS (etapa MENU, prioridad 20 -> 45) YA NO SE DEJA PISAR POR EL TANK (40): el tank espera a que la cancion termine y recien ahi toma el relevo (Timer_StageEnd -> TriggerTankStage si hay tank vivo); el ESCAPE (50) / LMS (55) / VICTORIA (60) siguen por encima de ella, como manda el owner ("la musica del final esa si no se tocara, esa esta por encima prioritariamente"); [2] relevo automatico al terminar la cancion para todos; [3] sm_playtank/sm_nexttank respetan la jerarquia y avisan.
 
 #pragma semicolon 1
 #pragma newdecls required
@@ -287,7 +322,7 @@
 
 #define MD_PRIO_JOIN      5
 #define MD_PRIO_ROUND    10
-#define MD_PRIO_MENU     20
+#define MD_PRIO_MENU     45   // v1.6: POR ENCIMA del TANK (40) — la musica puesta PARA TODOS ya no se deja pisar por el tank; por debajo de ESCAPE/LMS/VICTORIA
 #define MD_PRIO_CUSTOM   30
 #define MD_PRIO_TANK     40
 #define MD_PRIO_ESCAPE   50
@@ -494,7 +529,7 @@ public void OnPluginStart()
     g_cvBlockEvents    = CreateConVar("md_block_events", "1", "v1.4: bloquear la musica nativa de eventos (finale/rescate/escape nativo) a quien esta oyendo musica custom", _, true, 0.0, true, 1.0);
     g_cvRespectBoomer  = CreateConVar("md_respect_boomer", "1", "v1.4: respetar la musica del vomito del boomer (pukricide/zombiebaitearly) como hacia el tankwave original — en modo quirurgico JAMAS se bloquea ni se para", _, true, 0.0, true, 1.0);
     g_cvNativeDebug    = CreateConVar("md_native_debug", "0", "v1.5.1: log de cada sample nativo de musica que ve el hook (para completar la tabla de rutas del server con datos REALES y afinar las candidatas de horda/evento). DEFAULT 0 desde v1.5.1: la tabla ya esta COMPLETA (todo CONFIRMADO con datos reales) y el log a 1 spamea [NATIVO] varias veces por segundo con cada repeticion de musica nativa — enciendelo solo para depurar rutas nuevas", _, true, 0.0, true, 1.0);
-    g_cvMenuResume     = CreateConVar("md_menu_resume", "1", "v1.4: la musica puesta PARA TODOS se PAUSA cuando entra una etapa mayor (tank/escape/LMS) y al cerrarse esa etapa la cancion de antes VUELVE con el tiempo que le quedaba", _, true, 0.0, true, 1.0);
+    g_cvMenuResume     = CreateConVar("md_menu_resume", "1", "v1.4/v1.6: la musica puesta PARA TODOS se PAUSA cuando entra una etapa mayor (escape/LMS — desde v1.6 el TANK ya NO la corta: su prioridad 40 quedo por debajo del menu 45) y al cerrarse esa etapa la cancion de antes VUELVE con el tiempo que le quedaba", _, true, 0.0, true, 1.0);
     g_cvMenuResumeFull = CreateConVar("md_menu_resume_full", "0", "v1.4: modo de reanudacion: 0 = la cancion vuelve con el TIEMPO RESTANTE de la etapa (como estaba); 1 = la cancion vuelve COMPLETA desde cero", _, true, 0.0, true, 1.0);
 
     AutoExecConfig(true, "l4d_MusicDirector");
@@ -672,10 +707,11 @@ bool MD_EnterStage(int stage, int priority, const char[] sound, float duration, 
     int oldStage = g_iStage;
 
     // v1.4 PAUSA: si lo que suena es la cancion de PARA TODOS (etapa MENU)
-    // y entra una etapa de prioridad MAYOR (tank/escape/LMS/custom), no la
-    // matamos para siempre: se guarda con el tiempo que le quedaba y al
-    // cerrar esa etapa VUELVE — "cuando termine dejara la musica anterior
-    // seguir como estaba". La VICTORIA no pausa: es el final de la ronda.
+    // y entra una etapa de prioridad MAYOR (escape/LMS — desde v1.6 el
+    // TANK ya NO entra aqui: 40 < 45), no la matamos para siempre: se
+    // guarda con el tiempo que le quedaba y al cerrar esa etapa VUELVE —
+    // "cuando termine dejara la musica anterior seguir como estaba". La
+    // VICTORIA no pausa: es el final de la ronda.
     if (oldStage == MDST_MENUMUSIC && g_sPausedSong[0] == '\0'
         && priority > MD_PRIO_MENU && stage != MDST_VICTORY
         && g_sStageSound[0] != '\0' && g_cvMenuResume.BoolValue)
@@ -824,7 +860,22 @@ void MD_LeaveStage(bool fade, const char[] src)
 public Action Timer_StageEnd(Handle timer)
 {
     g_hStageTimer = null;
+    int oldStage = g_iStage;
     MD_LeaveStage(true, "duracion");
+
+    // v1.6 EL RELEVO DEL TANK ("a menos que la musica haya finalizado"):
+    // si lo que termino es la musica PARA TODOS (etapa MENU) y hay un
+    // tank VIVO esperando, la etapa TANK toma el relevo AHORA. Antes el
+    // tank_spawn habia sido rechazado por la prioridad del menu y la
+    // musica del tank nunca sonaba. Solo el fin NATURAL de la cancion
+    // dispara el relevo (round_end / stop-global / cambio de mapa usan
+    // otros caminos y no pasan por este timer). TriggerTankStage exige
+    // tank vivo y mapa no-final, igual que siempre.
+    if (oldStage == MDST_MENUMUSIC && !g_bIsFinale && GetActiveTankCount(0) > 0)
+    {
+        MD_Debug("Relevo: la musica para todos termino y hay tank vivo -> TANK");
+        TriggerTankStage("relevo: musica para todos terminada");
+    }
     return Plugin_Stop;
 }
 
@@ -1445,9 +1496,15 @@ bool TriggerTankStage(const char[] reason, bool requireLiveTank = true)
     // si la etapa TANK ya esta sonando (multi-tank): no reiniciar la cancion
     if (g_iStage == MDST_TANK && g_sPlayingSound[0] != '\0') return true;
 
-    // si hay una etapa de prioridad MAYOR sonando (escape/LMS), el tank
-    // pierde — el escape es exclusivo y solo LMS/victoria lo reemplazan
-    if (g_iStage != MDST_NONE && g_iStagePrio > MD_PRIO_TANK) return false;
+    // si hay una etapa de prioridad MAYOR sonando (escape/LMS, o desde
+    // v1.6 la musica PARA TODOS), el tank pierde — el escape es exclusivo
+    // y solo LMS/victoria lo reemplazan; la musica para todos (45) gana
+    // al tank (40) y el relevo llega cuando esa cancion termine.
+    if (g_iStage != MDST_NONE && g_iStagePrio > MD_PRIO_TANK)
+    {
+        MD_Debug("Tank RECHAZADO (%s): vigente %d (prio %d > %d)", reason, g_iStage, g_iStagePrio, MD_PRIO_TANK);
+        return false;
+    }
 
     if (g_aTankMusic.Length == 0) return false;
 
@@ -1867,7 +1924,10 @@ public int MenuHandler_PlayAll(Menu menu, MenuAction action, int param1, int par
                 float duration = g_aRoundDuration.Get(idx);
                 g_fNextPlayAll = GetEngineTime() + g_cvPlayAllCooldown.FloatValue;
 
-                // para TODOS = etapa MENU (la prioridad deja pasar a tank/escape).
+                // para TODOS = etapa MENU. v1.6: prioridad 45 — POR ENCIMA
+                // del tank (40): poner una cancion para todos reemplaza a
+                // la musica del tank si estaba sonando; el ESCAPE (50) /
+                // LMS (55) / VICTORIA (60) siguen por encima de ella.
                 // v1.5: una cancion NUEVA reemplaza a la vieja TAMBIEN en la
                 // pausa: si habia una PARA TODOS esperando a volver (pausada
                 // por una etapa mayor), el owner ya decidio que suena ESTA —
@@ -1951,7 +2011,13 @@ public Action Cmd_PlayTank(int client, int args)
     char song[PLATFORM_MAX_PATH];
     g_aTankMusic.GetString(GetRandomInt(0, g_aTankMusic.Length - 1), song, sizeof(song));
     strcopy(g_sLastTankSong, sizeof(g_sLastTankSong), song);
-    MD_EnterStage(MDST_TANK, MD_PRIO_TANK, song, 0.0, "sm_playtank");
+    // v1.6: el admin respeta la jerarquia — si hay una musica PARA TODOS
+    // sonando (45) o una etapa mayor, el tank no la pisa; se avisa.
+    if (!MD_EnterStage(MDST_TANK, MD_PRIO_TANK, song, 0.0, "sm_playtank"))
+    {
+        ReplyToCommand(client, "[Music] No se pudo forzar el tank: hay una etapa de mayor prioridad sonando (%s, prio %d). Deten la musica para todos o espera a que termine.", MD_StageName(), g_iStagePrio);
+        return Plugin_Handled;
+    }
     ReplyToCommand(client, "[Music] Musica de TANK forzada: %s", song);
     return Plugin_Handled;
 }
@@ -1968,7 +2034,13 @@ public Action Cmd_NextTankSong(int client, int args)
     } while (g_aTankMusic.Length > 1 && StrEqual(song, g_sLastTankSong) && guard < 16);
     strcopy(g_sLastTankSong, sizeof(g_sLastTankSong), song);
 
-    MD_EnterStage(MDST_TANK, MD_PRIO_TANK, song, 0.0, "sm_nexttank");
+    // v1.6: misma jerarquia que sm_playtank — el tank no pisa la musica
+    // PARA TODOS (45) ni una etapa mayor; se avisa en vez de fingir.
+    if (!MD_EnterStage(MDST_TANK, MD_PRIO_TANK, song, 0.0, "sm_nexttank"))
+    {
+        ReplyToCommand(client, "[Music] No se cambio la cancion de tank: hay una etapa de mayor prioridad sonando (%s, prio %d).", MD_StageName(), g_iStagePrio);
+        return Plugin_Handled;
+    }
     ReplyToCommand(client, "[Music] Cancion de TANK cambiada: %s", song);
     return Plugin_Handled;
 }
