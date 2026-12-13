@@ -1,0 +1,87 @@
+===========================================================================
+ SONIC JUMP SURVIVORS — MANAGER v4.04.10-elhide
+===========================================================================
+
+QUE ES
+------
+El ocultado de armas en avatar ("la funcion de ocultar las armas cuando
+estoy en avatar"), pedido literal del owner tras instalar la 4.03.00-todos:
+"es lo unico que me falta". Esta build lo trae de vuelta de forma
+VERIFICABLE.
+
+PRIMERO, LO IMPORTANTE — LA FUNCION YA ESTABA
+--------------------------------------------
+La auditoria completa lo confirmo: el modulo (AvatarHide v1.4, el mismo
+include byte a byte que funcionaba en el 3.77.x) YA viva cableado dentro
+de la 4.03.00 que tienes instalada — include, arranque, senal de
+personaje y latido de 0.2s — y esta compilado DENTRO de ese smx
+(verificado forense: avatarhide_enable / sm_avatarhide /
+AvatarHide_RefAlive presentes en el binario). El hide debia funcionar
+igual que en la version vieja.
+
+LO QUE REALMENTE FALTABA ERA VERLO: el sm_sjsver de la 4.0 habia
+perdido TODAS las sondas de modulos que tenia el 3.77.x (AvatarHide /
+PathSense / CST-Guard / Music Director). Tu ritual de "si no dice vX el
+smx es viejo" no tenia nada que leer: el modulo estaba ahi, pero
+INVISIBLE para tu verificacion.
+
+QUE CAMBIA ESTA BUILD (4.04.10)
+-------------------------------
+[1] SONDAS RESTAURADAS en sm_sjsver — el set completo del 3.77.129:
+      Manager 4.04.10-elhide — 14 personajes + medidor de flow
+      AvatarHide v1.4-OM   <- LA Sonda del hide: si no dice v1.4-OM,
+                              el smx del server es VIEJO
+      PathSense v1.3       (Sentido de la Ruta)
+      CST-Guard 3.1.0 (build 2026-10-18a) EMBEBIDO — barrido/watchdog
+      Music Director (lee la version REAL cargada en memoria)
+[2] "avatarhide_" entra al auto-guardado del Sonic_Suite.cfg: ahora si
+    cambias avatarhide_enable o avatarhide_viewmodel en caliente, el
+    cambio SE GUARDA (ni en el 3.77.x se guardaban: se perdia al
+    reiniciar).
+[3] AVATARHIDE_VERSION v1.3 -> v1.4-OM (alinado con la cabecera v1.4
+    del include + marca de esta build).
+
+CERO logica del hide tocada: el include es el mismo que funcionaba en
+el 3.77.x — solo cambian el string de version y su cabecera.
+
+COMO VERIFICARLO EN TU SERVER (1 minuto)
+----------------------------------------
+1. Reemplaza Sonic_ability_manager.smx (+ si compilas tu mismo: .sp y
+   include/AvatarHide.inc) y cambia de mapa.
+2. sm_sjsver  ->  debe imprimir "[Sonic Suite] AvatarHide v1.4-OM (...)"
+   y "Manager 4.04.10-elhide". Si no dice v1.4-OM, el smx es viejo.
+3. sm_avatarhide  ->  tabla EN VIVO: por jugador, su personaje, si tiene
+   avatar REAL montado y si su equipo esta OCULTO.
+4. En juego: ponte un personaje con avatar (Sonic/Tails/Knuckles/Amy/
+   Shadow/Rouge/Metal/Cream/Eggman/Blaze/Silver) -> TODO el equipo
+   desaparece del cuerpo: armas de la espalda, secundaria de la
+   cintura, botiquin/defibrilador, pastillas/adrenalina, lanzables y el
+   arma EN LA MANO (lo que ven los demas y tu cuerpo en 3a persona).
+   Al soltar el personaje (elegir otro / "Sin personaje" / morir /
+   cambiar a CST), el equipo VUELVE solo. Sin personaje, CST puro y
+   Sally/Sage (sin avatar-prop) = equipo visible (la regla original).
+5. Opcional 1a persona: avatarhide_viewmodel 1 oculta TAMBIEN tus
+   brazos/arma en primera persona (por defecto 0: tu juegas normal).
+
+NOTAS TECNICAS
+--------------
+- Espalda/cinturon: se ocultan limpiando m_iAddonBits en cada think
+  (el cliente dibuja esos objetos desde esos bits, no son entidades).
+- Arma en mano: m_iWorldModelIndex = 0 (la receta de tu Anti_Pose A),
+  con guardado del modelo original; al SOLTARLA al suelo se restaura
+  para que otro jugador la pueda recoger.
+- El fix anti-parpadeo al recoger armas del suelo vive en los hooks
+  de equip/deploy (mismo frame) + re-ocultado al frame siguiente.
+- Compilado con spcomp 1.12.0.7265 (el tuyo): 0 errores / 2 warnings
+  pre-existentes del baseline 4.0 (CreateDialog deprecated +
+  SuiteCfg_DeleteLegacyFiles sin uso — codigo muerto del 4.0, fuera
+  de alcance de este pedido).
+- El smx lleva dentro sonic.inc v6.57 (cura de arboles + camara
+  acallada LSA) — igual que tu 4.03.00 actual; el sonic.inc v6.55 de
+  tu carpeta es solo la copia de fuentes vieja y no afecta el smx.
+
+INSTALACION
+-----------
+2 archivos: Sonic_ability_manager.smx (listo) — o compila el .sp con
+el include/AvatarHide.inc actualizado. Cambio de mapa y a probar.
+(sm_sjsver para confirmar "v1.4-OM".)

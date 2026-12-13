@@ -280,3 +280,23 @@ left4dhooks.sp v1.174 + l4dd/ sources, and the official gamedata is
 gamedata/left4dhooks.l4d2.txt (SilvDev/Left4DHooks). (f) Build: spcomp64 1.12.0.7265,
 0 err / 2 pre-existing warnings (SDK CreateDialog + SuiteCfg_DeleteLegacyFiles);
 forensics -z0 = 36/36 markers, wiring = 79/79, smx sha256 85dfef1d...91fd2567.
+
+=== BUILD v4.04.10-elhide (2026-12-13, Task 84) — the avatar weapon-hide verified+visible ===
+Delta vs 4.03.00-todos (3 edits, ZERO hide logic touched): (a) Cmd_ShowSuiteVersion
+rebuilt with the FULL 3.77.129 probe set (Manager + AvatarHide + PathSense + CST-Guard
+embedded build/sweep/watchdog/ready + Music Director live version cvar) — a module the
+owner cannot see in sm_sjsver is "missing" for him; (b) "avatarhide_" added to
+g_sSuitePrefixes so avatarhide_enable/viewmodel auto-save into Sonic_Suite.cfg (never
+saved in any previous version); (c) AvatarHide.inc AVATARHIDE_VERSION v1.3 -> v1.4-OM
+(+header note; probe/anti-old-smx tag). The module itself was ALREADY fully wired and
+compiled inside 4.03.00 (audited: include line 300 after the characters, Init line 587
+before AutoExecConfig, OnCharSignal in FireCharSignal line 2473; spawn dispatch equal
+to 3.77.129; -z0 forensics on the delivered smx found avatarhide_*/AvatarHide_RefAlive).
+AvatarHide v1.4 techniques: m_iAddonBits=0 per PostThinkPost (back/belt items are
+client-drawn from the player netprop, not entities) + m_iWorldModelIndex=0 per weapon
+(Anti_Pose ghost-gun; original saved per ent-ref, restored on drop so ground guns stay
+pickable) + WeaponEquipPost/WeaponSwitchPost same-frame hide (pickup flicker fix) +
+RequestFrame re-hide + 0.2s heartbeat reading REAL avatar prop refs + 1.5s grace on
+char signal; viewmodel only with avatarhide_viewmodel 1 (m_bDrawViewmodel 0). Build:
+spcomp64 1.12.0.7265, 0 err / 2 pre-existing warnings; smx 729,657 B; forensics -z0
+12/12 markers + sonic.inc v6.57 (Sonic_OM_SetView/lsacamstat) confirmed inside.

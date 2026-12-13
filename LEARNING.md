@@ -1278,3 +1278,48 @@ verify before delivering; never present an untested fix as confirmed.
 * DELIVERY: suite_40400_todos_personajes.zip — ONLY Sonic_ability_manager.sp/.smx +
   left4dhooks.smx + gamedata/left4dhooks.l4d2.txt + CAMBIOS_40400_TodosLosPersonajes.txt +
   the memory set (LEARNING/CACHE x2/DECOMPILE_DICT/worklog). Install = 3 files + restart.
+
+## Task 84 — v4.04.10-elhide (the avatar weapon-hide "missing" report)
+
+* OWNER REQUEST SHAPE: he installed the 4.03.00-todos build, then asked for "la
+  funcion de ocultar las armas cuando estoy en avatar — es lo unico que me falta" and
+  uploaded the OLD 3.77.129 manager as reference. LESSON: when the owner asks to
+  "extract a function from an old version", FIRST audit whether the current build
+  already carries it — here it did, fully wired (include + Init + OnCharSignal +
+  heartbeat) and verified compiled inside the delivered smx (uncompressed -z0 rebuild
+  + strings: avatarhide_enable / sm_avatarhide / AvatarHide_RefAlive present).
+* ROOT CAUSE — THE PROBE DOCTRINE: a module the owner cannot SEE in sm_sjsver is a
+  module "missing" for him, no matter what the code says. The 4.0 rewrite collapsed
+  Cmd_ShowSuiteVersion to a single Manager line; every embedded-module probe from the
+  3.77.x (AvatarHide/PathSense/CST-Guard/Music Director, the anti-old-smx ritual:
+  "si no dice vX, el smx es VIEJO") was gone. The owner's verification workflow is
+  version probes + console tables — NEVER ship an embedded module without its probe.
+  Rule now codified: every embedded module prints its version + state command in
+  sm_sjsver (restored the full 3.77.129 probe set).
+* AvatarHide.inc v1.4 mechanics (the module, now version-tagged v1.4-OM): back/belt
+  items are NOT weapon entities — the client draws them from the player's
+  m_iAddonBits netprop (Marttt's l4d_display_equipments technique; zeroed every
+  PostThinkPost because the game rewrites it on inventory changes); the IN-HAND weapon
+  is drawn from m_iWorldModelIndex (set to 0 = the owner's own Anti_Pose A "ghost
+  gun" recipe, original saved per ent-ref for restore-on-drop so a dropped gun stays
+  visible for pickup); the pickup-flicker fix = SDKHook_WeaponEquipPost +
+  WeaponSwitchPost hide IN THE EQUIP/DEPLOY FRAME (a 0.2s-later hide is too late:
+  the client resolves the world model at deploy and doesn't re-read it until the
+  next deploy) + RequestFrame re-hide; detection = REAL prop state (per-character
+  avatar ent-refs, ref 0 = none, refs can be negative by the serial high bit —
+  never use ref<=0 as "dead"), 0.2s heartbeat auto-corrects everything, 1.5s grace
+  on char signal so the FSM mount doesn't flicker; viewmodel (1st person) only with
+  avatarhide_viewmodel 1 (m_bDrawViewmodel 0).
+* CFG AUTO-SAVE GAP (existed since the 3.77.x, now fixed): avatarhide_* was never in
+  g_sSuitePrefixes, so hot changes never persisted to Sonic_Suite.cfg. Prefix table
+  drives SuiteCfg_CollectAndHook change-hooks only — adding a prefix is always safe.
+* REPO STATE TRAP: the owner's push (f58c400) carries include/sonic.inc v6.55 — his
+  server's stale SOURCE copy. The RUNNING smx has v6.57 baked in (compiled against my
+  local tree, which is AHEAD of his push: LSA cam fix + tree cure). When auditing,
+  trust the compiled markers inside the smx, not the repo's include folder; and
+  compile against the NEWEST source available (local HEAD here), never "restore" an
+  include from origin/main without diffing which side is ahead.
+* BUILD FACTS v4.04.10: spcomp64 1.12.0.7265, 0 errors / 2 pre-existing warnings
+  (CreateDialog deprecated + unused SuiteCfg_DeleteLegacyFiles — the legacy-cfg
+  cleaner is dead code in the 4.0; noted, not wired: out of scope); smx 729,657 B;
+  forensics 12/12 + v6.57 markers inside.

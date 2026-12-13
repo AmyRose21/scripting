@@ -5,7 +5,26 @@
 #include <left4dhooks>
 #include <sdktools_trace>
 
-#define PLUGIN_VERSION "4.03.00-todos"
+// v4.04.10 (2026-12-13) — EL HIDE, VERIFICABLE: el owner instalo la
+// 4.03.00-todos y pidio "la funcion de ocultar las armas cuando estoy
+// en avatar — es lo unico que me falta". AUDITORIA COMPLETA: el modulo
+// AvatarHide YA vive cableado en la 4.03.00 (include tras los
+// personajes + Init antes del AutoExecConfig + OnCharSignal en
+// FireCharSignal + latido 0.2s que lee el estado REAL de los props de
+// avatar) y esta compilado dentro del smx (verificado forense -z0:
+// avatarhide_enable / sm_avatarhide / AvatarHide_RefAlive presentes).
+// LO QUE FALTABA ERA VERLO: el sm_sjsver de la 4.0 habia perdido TODAS
+// las sondas del 3.77.x — el owner no tenia forma de confirmar que el
+// modulo estaba vivo. ESTA BUILD: [1] SONDAS RESTAURADAS en sm_sjsver
+// (AvatarHide + PathSense + CST-Guard + Music Director, el set
+// completo del 3.77.129, patron v3.77.57/.66/.67); [2] "avatarhide_"
+// agregado a g_sSuitePrefixes: avatarhide_enable / avatarhide_viewmodel
+// ahora se AUTO-GUARDAN en Sonic_Suite.cfg (ni en el 3.77.x estaban:
+// un cambio en caliente se perdia al reiniciar); [3] AVATARHIDE_VERSION
+// v1.3 -> v1.4-OM: la sonda debe decir "v1.4-OM" (regla anti-smx-viejo).
+// CERO logica del hide tocada: el include es byte a byte el que
+// funcionaba en el 3.77.x (solo el string de version y su cabecera).
+#define PLUGIN_VERSION "4.04.10-elhide"
 
 #pragma semicolon 1
 #pragma newdecls required
@@ -619,6 +638,11 @@ static const char g_sSuitePrefixes[][] = {
 
     "shadow_", "metalom_", "om_air", "pathsense_",
 
+    // v4.04.10: el prefijo que FALTABA (ni en el 3.77.x estaba) — sin
+    // el, los cambios en caliente de avatarhide_enable /
+    // avatarhide_viewmodel jamas se auto-guardaban en el Sonic_Suite.cfg.
+    "avatarhide_",
+
     "blaze_", "silver_", "kolossos_"
 };
 
@@ -994,7 +1018,40 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 }
 public Action Cmd_ShowSuiteVersion(int client, int args)
 {
-    ReplyToCommand(client, "[SonicJump] Manager %s — todos: 14 personajes habilitados (Sonic/Tails/Knuckles/Amy/Sally/Shadow/Rouge/Cream/Metal/Eggman/Sage/Blaze/Silver/Kolossos) + medidor de flow", PLUGIN_VERSION);
+    client = Sonic_SoloClient(client);   // v3.77.79 MODO SOLO: consola/fake -> tu jugador
+    ReplyToCommand(client, "[SonicJump] Manager %s — todos: 14 personajes habilitados (Sonic/Tails/Knuckles/Amy/Sally/Shadow/Rouge/Cream/Metal/Eggman/Sage/Blaze/Silver/Kolossos) + medidor de flow (CONFIG UNICA: cfg/sourcemod/Sonic_Suite.cfg, auto-guardada)", PLUGIN_VERSION);
+
+    // v4.04.10: SONDA DEL AVATARHIDE (modulo embebido) — patron v3.77.66
+    // del 3.77.x. LA forma del owner de confirmar que EL HIDE vive en el
+    // smx: si esta linea NO dice "v1.4-OM", el smx del server es VIEJO.
+    // Que hace el modulo: oculta TODO el equipo del cuerpo (armas de la
+    // espalda/cinturon via m_iAddonBits + arma en mano via
+    // m_iWorldModelIndex) SOLO con avatar OM real montado; al soltar el
+    // personaje, morir o cambiar a CST el equipo vuelve solo.
+    ReplyToCommand(client, "[Sonic Suite] AvatarHide %s (equipo del cuerpo oculto SOLO con avatar OM real: espalda/cinturon via m_iAddonBits + arma en mano via m_iWorldModelIndex | avatarhide_enable / avatarhide_viewmodel ahora se AUTO-GUARDAN en Sonic_Suite.cfg | tabla de estado en vivo: sm_avatarhide)", AVATARHIDE_VERSION);
+
+    // v4.04.10: SONDA DEL PATHSENSE (modulo embebido) — patron v3.77.67.
+    ReplyToCommand(client, "[Sonic Suite] PathSense %s (Sentido de la Ruta: el camino al refugio/objetivo SIEMPRE visible — nativos [pathsense_chars] + admins [pathsense_admins] + TODOS [sm_pathall])", PATHSENSE_VERSION);
+
+    // v4.04.10: SONDA DEL CST-GUARD EMBEBIDO — patron v3.77.57: si NO
+    // dice "3.1.0 (build 2026-10-18a)", el smx cargado es VIEJO
+    // (regla de oro anti-smx-viejo). CST montado = el probe responde.
+    ConVar wd = FindConVar("cstguard_watchdog_sec");
+    ConVar sw = FindConVar("cstguard_sweepmode");
+    ReplyToCommand(client, "[Sonic Suite] CST-Guard %s (build %s) EMBEBIDO en el manager v%s — MAPA OFICIAL de 14 perfiles CST | barrido %s | watchdog %.0fs | listo: %s",
+        CSTG_VERSION, CSTG_BUILD, PLUGIN_VERSION,
+        (sw != null && sw.IntValue == 1) ? "INTELIGENTE" : "clasico",
+        (wd != null) ? wd.FloatValue : 30.0,
+        CSTGuard_IsReady() ? "SI" : "todavia no (espera el arranque)");
+
+    // v4.04.10: SONDA DEL MUSIC DIRECTOR (plugin aparte) — lee la version
+    // REAL cargada en memoria (patron v3.77.61 del 3.77.x).
+    ConVar mdver = FindConVar("l4d_musicdirector_version");
+    char mdbuf[64];
+    if (mdver != null) mdver.GetString(mdbuf, sizeof(mdbuf));
+    else strcopy(mdbuf, sizeof(mdbuf), "NO CARGADO (falta l4d_MusicDirector.smx)");
+    ReplyToCommand(client, "[Sonic Suite] Music Director: %s (esperado 1.5.x-unificado)", mdbuf);
+
     return Plugin_Handled;
 }
 

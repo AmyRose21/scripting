@@ -95,3 +95,17 @@ a148468e98e3b6ead76b4f72b74bc4edb55a4e62b2f00018b5339ea7b345e3e3): markers '1.17
 206,025 B, sha256 79c401eebe30ef2aff827b92d6b6c98288ad4c001f39a1945b4fdfdb7e10882b) comes
 from SilvDev/Left4DHooks official repo (raw path sourcemod/gamedata/left4dhooks.l4d2.txt);
 the file header credits Psykotikism/L4D1-2_Signatures (owner support link #2).
+AVATARHIDE v1.4-OM (manager 4.04.10): version tag 'v1.4-OM' = the anti-old-smx marker
+  (sm_sjsver must print it). Commands: 'sm_avatarhide' (admin, live table: per player
+  char / avatar real SI-NO / equipo OCULTO-visible). Cvars: 'avatarhide_enable' (1),
+  'avatarhide_viewmodel' (0; 1 hides 1st-person arms+gun via m_bDrawViewmodel 0).
+  Netprops the module owns: player 'm_iAddonBits' (back/belt item bits: 1<<0 primary,
+  1<<1 secondary, 1<<2 throw, 1<<3 kit/defib, 1<<4 pills/adren — client-drawn, zeroed
+  per PostThinkPost while avatar alive), weapon 'm_iWorldModelIndex' (0 = ghost gun,
+  owner's Anti_Pose A recipe; original kept per ent-ref, restored on WeaponDropPost so
+  dropped guns stay pickable), player 'm_bDrawViewmodel'. Function names (see
+  CACHE_function_index for lines): AvatarHide_RefAlive / _PlayerHasAvatar / _Init /
+  _OnCharSignal / _HookClient / _ShouldHideNow / _WeaponEquipPost / _WeaponSwitchPost /
+  _RehideFrame / _Timer / _PostThinkPost / _Apply / _HideEnt / _RestoreEnt /
+  _WeaponDropPost / _Restore / _CmdStatus. State arrays: g_bAHHooked g_bAHHiding
+  g_fAHGrace g_iAHTrackedRef g_iAHOrigWorldModel (AH_MAX_ENTS 16384, AH_GRACE 1.5s).
