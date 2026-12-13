@@ -1,6 +1,6 @@
 # LEARNING.md — memory of hits, errors and knowledge (Sonic suite / L4D2 listen server)
 
-Last updated: 2026-12-13 (Task 83, TODOS LOS PERSONAJES — see §5novodecies at the bottom). THE
+Last updated: 2026-12-13 (Task 85, EL ÁREA VIVA DEL LSA — see the Task 85 section at the bottom). THE
 CURRENT STATE IN ONE LINE: the owner WIPED every smx from the server (their own fix for the
 overflow — "empezando de 0") and ordered ALL 14 Sonic characters enabled back: manager
 **v4.03.00-todos** (Task 83 — the trio 4.02 with the other 11 characters re-included, their stub
@@ -1323,3 +1323,71 @@ verify before delivering; never present an untested fix as confirmed.
   (CreateDialog deprecated + unused SuiteCfg_DeleteLegacyFiles — the legacy-cfg
   cleaner is dead code in the 4.0; noted, not wired: out of scope); smx 729,657 B;
   forensics 12/12 + v6.57 markers inside.
+
+## Task 85 — v4.04.20-lsaarea (EL ÁREA VIVA DEL LSA: the chain that died with enemies in the area)
+
+* OWNER REPORT: "el LSA se detiene a veces prematuramente... literalmente tiene enemigos y
+  se detiene prematuramente; se supone que después del 1 golpe ya este detectaría a todos
+  los que estén en el área." Three stacked causes found; all three fixed in BOTH LSA
+  copies (embedded sonic.inc v6.58-OM — the one the manager runs — and the isolated
+  Sonic_LSA.sp v1.1-aislado, kept in sync).
+* CAUSE 1 — THE KILLED TARGET (the deadliest, remember this pattern): in the re-engage
+  block of Sonic_LSAThink the check was "if (next == -1 || now > g_fSonicLSADeadline)
+  END" — on per-target budget expiry the code scanned for the next target, FOUND one,
+  and then killed the chain anyway because the deadline clause was still true. The scan
+  result was computed and DISCARDED in the same line. LESSON: when a branch recomputes
+  a decision (next target), an OR-ed stale condition can void it — audit every
+  "A || B" where B was true BEFORE the scan that decides A.
+* CAUSE 2 — CONE vs AREA: the scored search filtered candidates to a 56° cone around the
+  reference. At activation the reference is the player's VIEW (fine — you aim the
+  chain), but during the chain the reference is the FLIGHT HEADING: every lateral/rear
+  target beyond 200u (LSA_ANYDIR_R) was invisible, so right after hit #1 the chain
+  often found "nobody" and died in the middle of a horde. FIX: the cone applies only
+  at hits==0; hits>0 = area search (range + LOS still filter; FRONT_BONUS keeps the
+  forward flow so it does not zigzag senselessly). This is the SRB2 "chain rings in a
+  line" spirit adapted: the line is the horde, not the heading.
+* CAUSE 3 — HARD-END armed once at activation (SONIC_LSA_HARD_T 12s): a healthy streak
+  hitting every second still died at 12s. FIX: pay the failsafe PER HIT (12s WITHOUT
+  connecting = end; a hitting streak lives; sonicom_lsa_maxhits still caps totals).
+* DESIGN DOCTRINE (the suite's own §6 guide, now actually enforced): "the chain follows
+  while there are targets" — every end-of-chain path must END ONLY when the scan finds
+  nobody; budget expiry means SWITCH (fresh deadline + fresh stuck/bounce budgets, same
+  as the anti-stall skip), never end. The stuck-skip path already did this correctly —
+  the deadline path just never got the memo.
+* VERIFICATION BASELINE for this task: manager 0 err / 2 pre-existing warnings (4.0
+  baseline pair, documented since 4.04.10); Sonic_LSA 0 err / 1 warning — the
+  halflife.inc:655 CreateDialog stock deprecation, PROVEN pre-existing by compiling the
+  HEAD v1.0 (identical single warning). Rule of thumb re-confirmed: to attribute zero
+  new warnings, compile the unmodified baseline too, not just memory of it.
+* BUILD FACTS v4.04.20: spcomp64 1.12.0.7265, spcomp -z default 9 COMPRESSES the smx
+  (strings invisible to raw grep — see DECOMPILE_DICT §4 lesson); forensics run on -z0
+  reference builds. SHIPPED (compressed): mgr 729,499 B sha256 d752b36a...1ba721, LSA
+  22,998 B sha256 90f3e8d4...17ac6c. Markers -z0: '4.04.20-lsaarea' x3, 'v6.58-OM' x1,
+  stale '4.04.10-elhide' x0; LSA '1.1-aislado' x2, stale '1.0-aislado' x0.
+
+## Task 85b — v4.04.20-lsaarea repack (owner clarification + the non-reproducible compiler)
+
+* OWNER CLARIFICATION: "yo ya no uso un sonic_lsa, ya sonic trae el LSA incluido de inc" —
+  the isolated Sonic_LSA plugin is RETIRED from his server. The LSA he runs is the
+  EMBEDDED one: include/sonic.inc compiled into Sonic_ability_manager.smx (B key). The
+  delivery was repacked manager-only (no Sonic_LSA.sp/.smx in the zip; the repo keeps the
+  synced v1.1 copy for consistency only), and the CAMBIOS now tells him to DELETE any
+  stale Sonic_LSA.smx from addons/sourcemod/plugins/ — an isolated copy installed
+  alongside the embedded one can only interfere. LESSON: confirm WHICH copy of a
+  duplicated ability the owner actually runs BEFORE building the zip list.
+* spcomp64 1.12.0.7265 IS NOT BYTE-REPRODUCIBLE: two consecutive compiles of the SAME
+  sources with the SAME flags diverge from mid-stream (observed: first differing byte
+  ~291.5K, everything after shifted — a timestamp/seed inside the compressed blob;
+  sizes usually match but CAN drift a few bytes between runs). CONSEQUENCE: a sha256
+  mismatch between an old smx and a fresh build proves NOTHING about the sources; the
+  ONLY valid verification is -z0 reference-build string forensics (compile -z0 from the
+  exact sources, count version markers) plus 0-errors/same-warnings. If guaranteed
+  provenance is needed, REPLACE the shipped smx with the fresh build instead of trying
+  to byte-match the old one. Task 85b did exactly that: fresh default-compressed build
+  from the repo sources, 729,501 B, 0 err / the same 2 baseline warnings, sha256
+  553268235a54e6afb3427fb28f0606793fa35b7fbc6e2d9e672c84c4ac7304df; -z0 markers
+  '4.04.20-lsaarea' x3 + 'v6.58-OM' x1 + 'sonicom_lsa_maxhits' x1 + 'LIGHT SPEED
+  ATTACK' x2 + stale '4.04.10-elhide' x0.
+* OWNER-RUNNING REALITY (update to the Task 85 header): "both LSA copies carry the
+  fixes" remains true in the repo, but ONLY the embedded copy is live on the server —
+  write CAMBIOS install sections for what he RUNS, not for what the repo contains.

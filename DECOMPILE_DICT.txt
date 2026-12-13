@@ -109,3 +109,37 @@ AVATARHIDE v1.4-OM (manager 4.04.10): version tag 'v1.4-OM' = the anti-old-smx m
   _RehideFrame / _Timer / _PostThinkPost / _Apply / _HideEnt / _RestoreEnt /
   _WeaponDropPost / _Restore / _CmdStatus. State arrays: g_bAHHooked g_bAHHiding
   g_fAHGrace g_iAHTrackedRef g_iAHOrigWorldModel (AH_MAX_ENTS 16384, AH_GRACE 1.5s).
+
+--- Task 85 — Sonic_ability_manager v4.04.20-lsaarea + Sonic_LSA v1.1-aislado (EL ÁREA VIVA) ---
+Manager: default compression 729,499 B
+  sha256 d752b36a8ae0da87ba57be5f077018dacc0bc6e2822dc4fd812be33ec81ba721
+  -z0 reference: '4.04.20-lsaarea' x3, 'v6.58-OM' x1 (SONIC_OM_VERSION bump — sm_sjsver
+  prints it), stale '4.04.10-elhide' x0, 'sonicom_lsa' cvar names x10, 'LIGHT SPEED
+  ATTACK!' x1, 'Inalcanzable' x1.
+Sonic_LSA.sp (isolated experiment plugin, kept in sync — first Task-85 pair): default
+  compression 22,998 B sha256 90f3e8d4aa62ce577e888797ee98e0b26534deaa8bd1ccd0ee6ae1b27417ac6c
+  -z0: '1.1-aislado' x2, stale '1.0-aislado' x0, 'lsax_on' x1.
+THE 3 LSA EDITS (both copies, line-exact — see CACHE_function_index): [1] Sonic_LSAThink
+  sonic.inc:9438-9450 re-engage: "if (next == -1 || now > deadline)" -> "if (next == -1)"
+  (deadline expiry now switches to the FOUND target — the discarded-scan-result bug);
+  [2] Sonic_LSAScanTarget sonic.inc:9127-9128 cone filter prefixed "g_iSonicLSAHits[client]
+  == 0 &&" (cone aims ONLY the activation; hits>0 = area search); [3] Sonic_LSAChainHit
+  sonic.inc:9878 hard-end refresh "g_fSonicLSAHardEnd = now + SONIC_LSA_HARD_T" per hit
+  (12s without connecting = end). LSAX_ equivalents in Sonic_LSA.sp: ScanTarget filter
+  :522-523, Think re-engage :695-706, ChainHit hard-end :1023.
+
+--- Task 85b — v4.04.20-lsaarea repack (manager-only, the LSA the owner runs is the .inc one) ---
+Owner: "yo ya no uso un sonic_lsa, ya sonic trae el LSA incluido de inc" — the isolated
+  plugin is RETIRED server-side; zip is manager-only; delete any stale Sonic_LSA.smx
+  from addons/sourcemod/plugins/.
+Manager REBUILT for provenance (spcomp64 1.12.0.7265 is NOT byte-reproducible — two
+  compiles of the same sources diverge from mid-stream; sha mismatch between builds
+  proves nothing, only -z0 marker counts do): default compression 729,501 B
+  sha256 553268235a54e6afb3427fb28f0606793fa35b7fbc6e2d9e672c84c4ac7304df
+  0 err / the 2 documented baseline warnings (halflife.inc:655 CreateDialog deprecated +
+  Sonic_ability_manager.sp:2748 SuiteCfg_DeleteLegacyFiles unused).
+  -z0 reference markers (fresh): '4.04.20-lsaarea' x3, 'v6.58-OM' x1,
+  'sonicom_lsa_maxhits' x1, 'LIGHT SPEED ATTACK' x2, stale '4.04.10-elhide' x0.
+  LSA code lines UNCHANGED from Task 85 (sonic.inc v6.58-OM — no source edits, only the
+  build was redone): ScanTarget cone-guard :9127, Think re-engage :9446, ChainHit
+  hard-end :9878.

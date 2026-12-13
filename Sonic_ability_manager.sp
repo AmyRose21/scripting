@@ -5,6 +5,27 @@
 #include <left4dhooks>
 #include <sdktools_trace>
 
+// v4.04.20 (2026-12-13) — EL ÁREA VIVA DEL LSA: reporte del owner
+// "el LSA se detiene a veces prematuramente... literalmente tiene
+// enemigos y se detiene prematuramente; se supone que después del 1
+// golpe ya este detectaría a todos los que estén en el área". El
+// diagnóstico encontró TRES causas actuando JUNTAS (todas en sonic.inc,
+// LSA v6.58-OM): [1] LA CLÁUSULA ASESINA del re-enganche — el check
+// "next == -1 || now > deadline" mataba la cadena AUNQUE la búsqueda
+// ya hubiera encontrado al siguiente con línea de vista (el objetivo
+// encontrado se tiraba a la basura); ahora deadline vencido = SIGUIENTE
+// con presupuesto fresco, como el skip anti-stall; [2] EL CONO DURANTE
+// LA CADENA — la búsqueda seguía filtrando por el cono de 56° con el
+// RUMBO DE VUELO como referencia: todo objetivo lateral/trasero a >200u
+// era INVISIBLE para la cadena viva (moría con la horda al lado); ahora
+// el cono SOLO apunta la ACTIVACIÓN (la vista del jugador), con la
+// cadena viva la búsqueda es EN EL ÁREA (rango + LOS filtran, el
+// FRONT_BONUS mantiene el flujo); [3] EL HARD-END de 12s se armaba UNA
+// vez en la activación — una racha viva en horda grande moría a los 12s
+// con objetivos a la vista; ahora se paga POR GOLPE (12s SIN conectar =
+// fin; sonicom_lsa_maxhits sigue acotando el total). El plugin aislado
+// Sonic_LSA.sp lleva los mismos 3 fixes (v1.1-aislado) para que ambas
+// copias queden sincronizadas.
 // v4.04.10 (2026-12-13) — EL HIDE, VERIFICABLE: el owner instalo la
 // 4.03.00-todos y pidio "la funcion de ocultar las armas cuando estoy
 // en avatar — es lo unico que me falta". AUDITORIA COMPLETA: el modulo
@@ -24,7 +45,7 @@
 // v1.3 -> v1.4-OM: la sonda debe decir "v1.4-OM" (regla anti-smx-viejo).
 // CERO logica del hide tocada: el include es byte a byte el que
 // funcionaba en el 3.77.x (solo el string de version y su cabecera).
-#define PLUGIN_VERSION "4.04.10-elhide"
+#define PLUGIN_VERSION "4.04.20-lsaarea"
 
 #pragma semicolon 1
 #pragma newdecls required

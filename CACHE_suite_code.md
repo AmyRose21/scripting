@@ -1,17 +1,29 @@
 # SUITE CODE CACHE — safety cache (what each file does and how it connects)
 
-Last updated: 2026-12-13 (Task 82) · repo HEAD `bac327c` (single-commit re-init by the owner;
-git history only lives in the ledgers). CURRENT BASE: manager **v4.02.00-trio** (Task 80 — the
-TRIO: sonic + Amy + Metal + supports, char menu back, LA PUERTA send gate re-applied complete,
-flow meter in, zero comments in the .sp, 2,689 lines; UNTOUCHED again this task). PREVIOUS
-DELIVERY (Task 81, CVAR CENSUS): the owner's cvar-registration overflow theory verified against
-the REAL engine source: registration touches ZERO network (no count limit exists); the reliable
-stream (192 KB/channel, net_chan.cpp:1916) is filled only by real reliable messages; INC cvars
-are all created flagless. Trio registers **207 cvars + 60 commands** at runtime; the full
-23-include suite was **516+71** in the INCs
-alone. Task 81's standalone diagnostic: `om_cvar_census.sp/.smx` v1.0.0 (`sm_omcensus`) — see §8.
-THIS DELIVERY (Task 82, EL CERROJO): `om_reliable_governor.sp/.smx` v1.0.0 — the definitive
-wire-level reliable-channel lock for the WHOLE server (see §10). KEY ENGINE FACT (owner's
+Last updated: 2026-12-13 (Task 85, EL ÁREA VIVA DEL LSA) · repo history: owner single-commit
+re-init then our pushes; the ledgers (worklog/LEARNING) are the history. CURRENT DELIVERED:
+manager **v4.04.20-lsaarea** (sonic.inc v6.58-OM inside; Sonic_LSA.sp v1.1-aislado synced).
+PREVIOUS DELIVERY (Task 84, v4.04.10-elhide): the avatar weapon-hide proven ALIVE in the
+4.03 build (AvatarHide v1.4-OM embedded, forensics-verified) and made VISIBLE: sm_sjsver
+probes restored (AvatarHide + PathSense + CST-Guard + Music Director), avatarhide_* cvars
+auto-saved. CURRENT BASE LINEAGE: 4.02.00-trio (Task 80, the TRIO: sonic + Amy + Metal
++ supports, char menu back, LA PUERTA gate, flow meter) -> 4.03.00-todos (Task 83, all 14
+characters, left4dhooks v1.174 shipped) -> 4.04.10-elhide (Task 84) -> 4.04.20-lsaarea.
+THIS DELIVERY (Task 85, EL ÁREA VIVA DEL LSA, in sonic.inc v6.58-OM + Sonic_LSA.sp v1.1):
+three stacked fixes to the LSA chain that "died with enemies in the area" — [1] the
+re-engage check "next == -1 || now > deadline" killed the chain even when the scan HAD
+found the next target (deadline expiry now switches to the found target with a fresh
+budget, anti-stall-skip doctrine); [2] the 56° candidate cone kept applying during the
+chain with the FLIGHT HEADING as reference (lateral/rear targets >200u invisible) — the
+cone now aims ONLY the activation (hits==0), hits>0 = AREA search (range+LOS filter,
+FRONT_BONUS keeps forward flow); [3] the 12s hard-end armed once at activation — now
+paid PER HIT (12s without connecting = end; sonicom_lsa_maxhits still caps totals).
+Build: manager 0 err / 2 pre-existing baseline warnings; Sonic_LSA 0 err / 1
+pre-existing SDK warning. Forensics -z0: '4.04.20-lsaarea' x3 + 'v6.58-OM' x1 in the
+manager; '1.1-aislado' x2 in Sonic_LSA. STANDALONE DELIVERIES still current:
+`om_cvar_census.sp/.smx` v1.0.0 (Task 81, sm_omcensus) and
+`om_reliable_governor.sp/.smx` v1.0.0 (Task 82, EL CERROJO — the definitive wire-level
+reliable-channel lock for the WHOLE server, see §10). KEY ENGINE FACT (owner's
 finding, Task 77): in stock SourceMod EVERY usermessage
 is reliable (Print*/HintText/KeyHintText/SayText2/VGUIMenu hard-code USERMSG_RELIABLE in
 core/HalfLife2.cpp) — only TE_*, EmitSound and entity deltas are unreliable. Full task context in
@@ -79,7 +91,7 @@ Convars of the move: `sonicom_homchain*` (zigzag), `sonicom_homspin*` (vortex),
 `sonicom_homtank` + `sonicom_homtank_lift` + `sonicom_homtank_push`
 (the tank combo, v6.48). The gate has no convar: it is the homing's own cooldown.
 
-## 1ter. `include/sonic.inc` v6.49 — LA HABILIDAD 4: THE LIGHT SPEED ATTACK (how it connects)
+## 1ter. `include/sonic.inc` v6.49–v6.58 — LA HABILIDAD 4: THE LIGHT SPEED ATTACK (how it connects)
 
 Sonic's 4th slot (key B, the Kolossos-block pattern; manager `Command_Ability4` routes
 `SONIC_INDEX` → `Sonic_LSA_Ability4` since 3.77.123). Built EXACTLY from the owner's two
@@ -90,17 +102,17 @@ after `Sonic_HomChainEnd`, ~line 8749):
 | Function | What it is |
 |---|---|
 | `Sonic_LSA_Ability4(client)` | the B activation: Kolossos-slot guards + own CD paid at cast (`sonicom_lsa_cd` 12s; no target found = no cost); ball trick + MOVETYPE_FLY |
-| `Sonic_LSAScanTarget(client, refDir, ignore)` | guide #1 §2 scored search: SI clients (ghosts skipped) + witch + commons, cap 24, cone 90°/200u, LOS, score = closeness + front 300 + streak 90×combo (SI) + tank 150+40×combo + ring-line 120×neighbors; range grows +100/hit (cap 6) |
-| `Sonic_LSAThink(client, now)` | the flight think (called from `Sonic_PreThink`'s LSA block, before the homing block): dt-clamped steering, lead convar, LOS doctrine (base 80/1500), 13 rays, attraction 0.5→1.0, turn clamp π×dt×1.5 (2.5 in wall mode), speed 1500+40×combo, hit at 100u (140u tank) |
+| `Sonic_LSAScanTarget(client, refDir, ignore)` | guide #1 §2 scored search: SI clients (ghosts skipped) + witch + commons, cap 24, cone 90°/200u **at ACTIVATION ONLY (hits==0; v6.58 AreaViva: hits>0 = AREA search — the cone no longer blinds the chain to lateral/rear targets beyond 200u)**, LOS, score = closeness + front 300 + streak 90×combo (SI) + tank 150+40×combo + ring-line 120×neighbors; range grows +100/hit (cap 6) |
+| `Sonic_LSAThink(client, now)` | the flight think (called from `Sonic_PreThink`'s LSA block, before the homing block): dt-clamped steering, lead convar, LOS doctrine (base 80/1500), 13 rays, attraction 0.5→1.0, turn clamp π×dt×1.5 (2.5 in wall mode), speed 1500+40×combo, hit at 100u (140u tank). **v6.58 AreaViva re-engage: the old "next == -1 \|\| now > deadline" killed the chain even when the scan HAD found the next target — now deadline expiry = switch to the found target with a fresh budget (anti-stall-skip doctrine); the chain ends ONLY when the scan finds nobody** |
 | the 13-ray field + THE HULL PROBE in `Sonic_LSAThink` (v6.53/54/55) | THE WALL-RAIL + ANTI-GLUE + TREE CURE stack: [v6.55] one forward TR_TraceHullFilterEx along the heading BEFORE the loop with the player's REAL hull (-16..16 / 0..72) from the REAL origin (feet — `oPos`, not sPos): sees the thin trunks the ray-lines straddle and feeds wallN/wallD (rail + Silvers' nudge), arms wallNear (doubled horizon) and enters planes[] (the final-velocity projection); the v6.52 bounce traces with HULL now (finite 40u, StartSolid skipped); `Sonic_LSADetour`'s 24 probes are HULLS now (StartSolid = total block d=0; signature dropped sPos). [v6.53] the loop captures the CLOSEST plane + collects near planes (≤64u, up to 3 distinct normals dedup dot>0.95); any hit <150u arms WALL MODE and DOUBLES every ray's horizon. [v6.54] the RAIL cancels the field's INTO-plane component + 15%; after the bounce the FINAL velocity is projected against every collected plane; `Sonic_LSA_Ability4` sets m_MoveCollide=1 (FLY_BOUNCE in L4D2's const.h) during flight (saved/restored in `Sonic_LSAEnd`); nearest plane <20u → the 5u position NUDGE along the normal in the SAME TeleportEntity. `sonicom_lsa_wall` (1; 0 = v6.52 exact). Anti-glue: HULL PROBE → projection → FLY_BOUNCE → nudge → bounce → detour/skip |
-| `Sonic_LSAChainHit(...)` | the golpe-1 recipe per victim (OM_Stun statue / witch stun + CheckDead / common pop, `Sonic_HomChainDmgFor` table) + FX + GOLD→YELLOW→SUPERGOLD trail + Frontiers timer reset min(2.5+0.25×combo, 4.5)s + scan-next IGNORING the victim |
+| `Sonic_LSAChainHit(...)` | the golpe-1 recipe per victim (OM_Stun statue / witch stun + CheckDead / common pop, `Sonic_HomChainDmgFor` table) + FX + GOLD→YELLOW→SUPERGOLD trail + Frontiers timer reset min(2.5+0.25×combo, 4.5)s + **hard-end refresh per hit (v6.58: 12s = 12s WITHOUT connecting, a hitting streak lives)** + scan-next IGNORING the victim |
 | `Sonic_LSAEnd / Sonic_LSACancel` | full cleanup (WALK + collision 5 + ball out + avatar back + exit lift 250); the cancel is funneled from grabs/incap/death/char-change/spawn/putinserver/`Sonic_OM_Cancel`/ResetSlot |
 | `Sonic_LSACamStart / Think / End` (v6.50) | THE CHASE CAMERA (guide #1 §10 + the L4D2 leaks of the owner): Start = info_target + `FL_EDICT_ALWAYS` born AT the player's eye (the ease-out), `m_bDrawViewmodel` saved+hidden, FOV 110, `SetClientViewEntity`; Think = per-frame lerp 0.08 trailing 150u behind the flight heading +40 up (THE SLOW camera), looking at ball+vel×0.12, view+FOV re-asserted; End = FIRST in every funnel exit (view back to the player, ent killed, viewmodel restored exact, FOV 0), early-return guard when the cam never existed (`sonicom_lsa_cam 0`) |
 | `Sonic_LSADetour` + `Sonic_LSAStuckEpisode` (v6.51/52) | THE ANTI-STUCK LADDER (guide #1 §8/§3/§9): the episode is FACTORED and fed by TWO signals — [A] the progress detector in `Sonic_LSAThink` (0.4s without advancing 30u = the slow flush grind: `g_vSonicLSALastPos`/`g_fSonicLSALastMove`) and [B] the bounce budget (the ping-pong resonance the detector can't see). Episodes 1-2 = detour (24 probes 8 yaw × 3 pitch, longest clear run 500u) + 600 kick re-imprinting the velocity + 0.45s window with attraction ×1.5 toward the run (`g_fSonicLSADetourUntil`/`g_vSonicLSADetourDir`); episode 3 = SKIP anti-stall (target unreachable → chain re-engues the next victim ignoring it, or ends naturally). Episode budget PER VICTIM (reset at the 4 target assignments: activation, think re-engage, ChainHit, skip) |
 | the bounce block in `Sonic_LSAThink` (v6.52) | THE BOUNCE LAYER (guide #3, the owner's `l4d_tank_rock_bounce.sp`): PRE-EMPTIVE specular reflection — after the turn clamp, the FINAL heading is traced (MASK_SOLID + homing filter); if a world plane is <40u and the heading enters it (n·v < 0), `v' = v − 2(n·v)n` (TR_GetPlaneNormal, asherkin's RocketBounce math) with KEEP 0.85 on that frame only; cooldown 0.1s (Silvers' TIME_BOUNCE); past 4 bounces per victim every extra bounce = a stuck episode (the resonance cap), respecting the detour window. `sonicom_lsa_bounce` (1; 0 = v6.51 exact). The healthy flight is untouched — bounces only engage within 40u of a plane |
 
 State: `g_bSonicLSA`, `g_iSonicLSATarget` (EntRef), `g_iSonicLSAHits`, `g_iSonicLSACombo`
-(cap 10), `g_fSonicLSADeadline` (per-hit timer), `g_fSonicLSAHardEnd` (12s failsafe),
+(cap 10), `g_fSonicLSADeadline` (per-hit timer), `g_fSonicLSAHardEnd` (12s failsafe, **paid per hit since v6.58**),
 `g_fSonicLSALastFrame`, `g_fSonicLSANext` + camera (v6.50): `g_iSonicLSACamEnt` (EntRef),
 `g_vSonicLSACamPos` (the lerp), `g_bSonicLSACamVM` (saved viewmodel) + anti-stuck (v6.51):
 `g_vSonicLSALastPos`/`g_fSonicLSALastMove` (the detector), `g_iSonicLSAStuck` (episodes),

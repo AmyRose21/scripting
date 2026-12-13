@@ -282,3 +282,100 @@ v1.4-OM version tag). The owner can confirm in one command: sm_sjsver must print
 "AvatarHide v1.4-OM"; sm_avatarhide prints the live per-player table; the hide itself
 needed zero logic changes. Zip carries ONLY the manager pair + AvatarHide.inc + the
 CAMBIOS + the memory set.
+
+---
+Task ID: 85
+Agent: main (Super Z)
+Task: L4D2/SMX 1.12 — Manager v4.04.20-lsaarea "EL ÁREA VIVA DEL LSA": owner report
+"el LSA se detiene a veces prematuramente... literalmente tiene enemigos y se detiene
+prematuramente; se supone que después del 1 golpe ya este detectaría a todos los que
+estén en el área".
+
+Work Log:
+- FETCH (golden rule 1): origin/main moved 2x since Task 84 (f58c400 his install, 6fb39a6
+  the Task 84 push itself) — hard-synced local to 6fb39a6 (the tree the owner RUNS).
+- DIAGNOSIS (Sonic_LSA.sp + sonic.inc read in full): the LSA chain died early for THREE
+  stacked causes — [1] THE KILLER CLAUSE (Sonic_LSAThink, sonic.inc:9408 / LSAX_Think,
+  Sonic_LSA.sp:689): "if (next == -1 || now > deadline) END" — on deadline expiry the
+  scan RAN, FOUND a next target, and the chain died ANYWAY (the found target was thrown
+  away). Literal "stops with enemies in the area"; [2] CONE DURING CHAIN
+  (Sonic_LSAScanTarget scoring loop): the 56° cone filter kept applying with the FLIGHT
+  HEADING as reference — lateral/rear targets >200u were INVISIBLE to the living chain
+  (died with a horde at its side); [3] HARD-END armed ONCE at activation: a live streak
+  in a big horde died at 12s with targets in sight.
+- THE CURE (sonic.inc v6.58-OM + Sonic_LSA.sp v1.1-aislado, same 3 fixes both copies):
+  [1] deadline expired = switch to the found next target with a fresh budget (the
+  anti-stall skip doctrine); chain dies ONLY when the scan finds nobody; [2] the cone
+  now aims ONLY the activation (hits==0 = the player's view, unchanged); hits>0 =
+  AREA SEARCH: any in-range LOS-verified target is a candidate (FRONT_BONUS keeps the
+  forward flow natural); [3] hard-end paid PER HIT — dies only after 12s WITHOUT
+  connecting; sonicom_lsa_maxhits still caps totals.
+- NOT touched: activation cone semantics, the 13-ray flight / rail / bounce / anti-stall
+  / detour / skip / camera / damage / trail / combo / CD, homing chain, spindash, peel,
+  AvatarHide, CST-Guard, PathSense, Music Director — 3 surgical edits + comments.
+- VERSIONS: manager PLUGIN_VERSION 4.04.10-elhide -> 4.04.20-lsaarea (+ header changelog);
+  SONIC_OM_VERSION "v6.55-OM" -> "v6.58-OM" (the sm_sjsver probe prints it); Sonic_LSA.sp
+  1.0-aislado -> 1.1-aislado.
+- COMPILE (golden rules 6+7): spcomp64 1.12.0.7265 — manager 0 err / 2 warnings (BOTH
+  documented pre-existing baseline: CreateDialog deprecated + unused
+  SuiteCfg_DeleteLegacyFiles); Sonic_LSA 0 err / 1 warning (halflife.inc:655 CreateDialog,
+  verified PRE-EXISTING by compiling the HEAD v1.0 — identical warning, zero new).
+- FORENSICS (-z0 reference builds): manager '4.04.20-lsaarea' x3, 'v6.58-OM' x1, stale
+  '4.04.10-elhide' x0, 'sonicom_lsa' cvar names x10; Sonic_LSA '1.1-aislado' x2,
+  stale '1.0-aislado' x0, 'lsax_on' x1, 'LIGHT SPEED ATTACK' x1. SHIPPED builds are
+  default-compressed: mgr 729,499 B sha256 d752b36a8ae0da87ba57be5f077018dacc0bc6e2822d
+  c4fd812be33ec81ba721; lsa 22,998 B sha256 90f3e8d4aa62ce577e888797ee98e0b26534deaa
+  8bd1ccd0ee6ae1b27417ac6c.
+- CACHE reindex (golden rule 12): scripts/reindex_40420.py — dropped 203 stale sonic.inc
+  entries (v6.57 lines), indexed 202 fresh sonic.inc v6.58 + 29 Sonic_LSA.sp (FIRST time
+  in the index); LSA definitions spot-verified line-exact (ScanTarget/Think/ChainHit on
+  both copies).
+- LEARNING.md Task 85 section + header; DECOMPILE_DICT.txt Task 85 entry; CACHE_suite_code
+  .md updated (English safe cache).
+
+Stage Summary: v4.04.20-lsaarea delivered — the LSA no longer dies with enemies in the
+area: deadline expiry chains to the next target instead of killing the streak, the chain
+search sees in ALL directions after the first hit (cone only aims the activation), and
+the 12s failsafe is paid per hit (a hitting streak lives; sonicom_lsa_maxhits still
+caps). Both LSA copies (embedded sonic.inc v6.58-OM + isolated Sonic_LSA.sp v1.1) carry
+the identical fixes. Zip carries ONLY the manager pair + sonic.inc + the Sonic_LSA pair
++ CAMBIOS_40420 + the memory set.
+
+---
+Task ID: 85b
+Agent: main (Super Z)
+Task: v4.04.20-lsaarea repack — owner clarification: "yo ya no uso un sonic_lsa, ya
+sonic trae el LSA incluido de inc" (the isolated Sonic_LSA plugin is RETIRED from his
+server; the LSA he runs is the EMBEDDED one compiled from include/sonic.inc into
+Sonic_ability_manager.smx).
+
+Work Log:
+- VERIFIED the embedded LSA (sonic.inc v6.58-OM) carries all 3 fixes from Task 85
+  (re-read Sonic_LSAScanTarget :8994 area search with hits>0, Sonic_LSAThink :9425
+  deadline->retarget clause, Sonic_LSAChainHit :9878 per-hit hard-end).
+- RECOMPILED the manager for guaranteed provenance: Task 85's shipped smx could not be
+  byte-verified (spcomp64 1.12 is NOT byte-reproducible — two consecutive builds of the
+  SAME sources diverge from mid-stream; a sha256 between builds proves nothing). Fresh
+  default-compressed build from the exact repo sources: 729,501 B, 0 errors / the SAME
+  2 documented baseline warnings (halflife.inc:655 CreateDialog deprecated +
+  Sonic_ability_manager.sp:2748 SuiteCfg_DeleteLegacyFiles unused), sha256
+  553268235a54e6afb3427fb28f0606793fa35b7fbc6e2d9e672c84c4ac7304df. -z0 reference
+  forensics on the same sources: '4.04.20-lsaarea' x3 + 'v6.58-OM' x1 +
+  'sonicom_lsa_maxhits' x1 + 'LIGHT SPEED ATTACK' x2 + stale '4.04.10-elhide' x0.
+- CAMBIOS_40420_LSA_AreaViva.txt rewritten for the manager-only reality: header no
+  longer announces "+ Sonic_LSA v1.1", install section is now 1 file
+  (Sonic_ability_manager.smx), verification step tells the owner to DELETE any stale
+  Sonic_LSA.smx from addons/sourcemod/plugins/ (an isolated copy installed alongside
+  the embedded one can only interfere), forensics note trimmed to the manager smx.
+- ZIP REPACKED: suite_40420_elareaviva.zip now carries ONLY Sonic_ability_manager.sp +
+  Sonic_ability_manager.smx + include/sonic.inc + CAMBIOS_40420_LSA_AreaViva.txt +
+  LEARNING.md + worklog.md + CACHE_suite_code.md + CACHE_function_index.txt +
+  DECOMPILE_DICT.txt. The Sonic_LSA.sp/.smx pair was REMOVED from the delivery (repo
+  keeps the synced v1.1 copy for consistency; the owner does not use it).
+- sonic.inc v6.58-OM Sonic_LSA_Ability4 activation (B key) unchanged; sonicom_lsa_*
+  cvars unchanged; reminder kept in CAMBIOS: sonicom_lsa_maxhits 12 default (0 = no
+  cap) if the owner wants longer chains in big hordes.
+
+Stage Summary: repack complete — the delivery now matches how the owner actually runs
+the LSA (embedded from the .inc, manager-only). One smx to install, one smx to delete
+(the retired isolated one), zero code changes needed.

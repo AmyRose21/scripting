@@ -1,0 +1,101 @@
+===========================================================================
+ SONIC JUMP SURVIVORS — MANAGER v4.04.20-lsaarea (LSA embebido del .inc)
+===========================================================================
+
+QUE ES
+------
+La mejora al LSA pedida por el owner: "se detiene a veces prematuramente.
+Y aparte literalmente tiene enemigos y se detiene prematuramente... se
+supone que después del 1 golpe ya este detectaría a todos los que estén
+en el área". El diagnóstico encontró TRES causas actuando JUNTAS — las
+tres arregladas en sonic.inc v6.58-OM (el LSA embebido del manager, el
+que corre con la tecla B — el ÚNICO que usas, el que viene del .inc).
+(El plugin aislado Sonic_LSA.sp se sincronizó igual en el repo por
+consistencia, pero NO lo usas y NO forma parte de la entrega: este zip
+trae solo el manager.)
+
+LAS 3 CAUSAS Y SUS CURAS
+------------------------
+[1] LA CLÁUSULA ASESINA (la más grave — Sonic_LSAThink): al vencerse el
+    presupuesto de un objetivo (2.5-4.5s sin llegar), el código buscaba
+    al siguiente... y el check era
+        "next == -1 || now > deadline"
+    — si el deadline ya venció, la cadena morÍA AUNQUE LA BÚSQUEDA
+    HUBIERA ENCONTRADO al siguiente con línea de vista. El objetivo
+    encontrado se tiraba a la basura. ESTA es la "se detiene con
+    enemigos en el área" literal: había objetivo, lo encontraba, y
+    moría igual.
+    CURA: deadline vencido = SIGUIENTE objetivo con presupuesto fresco
+    (la misma doctrina que ya usaba el skip anti-stall del atasco);
+    la cadena solo muere si NO queda nadie al alcance.
+
+[2] EL CONO DURANTE LA CADENA (Sonic_LSAScanTarget): la búsqueda
+    puntuada filtraba por un cono de 56° alrededor de la referencia —
+    pero DURANTE la cadena la referencia es el RUMBO DE VUELO. Todo
+    enemigo lateral o de atrás a más de 200u era INVISIBLE: golpeabas al
+    primero, la cadena miraba solo hacia adelante, y si la horda estaba
+    a los costados o detrás "no había objetivos" y moría.
+    CURA: el cono SOLO apunta la ACTIVACIÓN (hits==0 — ahí sí manda tu
+    vista: apuntas y arranca hacia donde miras). Con la cadena viva
+    (hits>0) la búsqueda es EN EL ÁREA: cualquier enemigo en rango con
+    línea de vista es candidato. El FRONT_BONUS sigue premiando lo que
+    está adelante (la cadena fluye natural, no zigzaguea sin sentido).
+
+[3] EL HARD-END DE 12s se armaba UNA sola vez al activar: una racha
+    viva en una horda grande moría a los 12s aunque estuviera pegando
+    golpes cada segundo. CURA: el failsafe se paga POR GOLPE — la cadena
+    muere solo si pasan 12s SIN conectar un golpe; mientras pegue,
+    vive. sonicom_lsa_maxhits (12 por defecto) sigue acotando el total
+    de golpes, igual que siempre.
+
+QUÉ SE MANTIENE IGUAL (nada más tocado)
+--------------------------------------
+- La activación sigue siendo por VISTA (apuntas, arranca) — el cono de
+  apuntado NO cambió.
+- El vuelo de 13 rayos, el riel, los rebotes, el anti-atasco, el
+  desvío, el skip, la cámara, el daño, la estela, el combo, el CD: TODO
+  exactamente igual.
+- Los failsafes siguen ahí: 12s sin golpear = fin; sin objetivos al
+  alcance (rango + línea de vista) = fin; sonicom_lsa_maxhits = tope.
+- CERO cambios en homing, spindash, peel, comunes, ritual, hide,
+  CST-Guard, PathSense, cámara de los demás: solo las 3 líneas de
+  doctrina de la cadena.
+
+CÓMO VERIFICARLO EN TU SERVER (1 minuto)
+----------------------------------------
+1. Reemplaza SOLO Sonic_ability_manager.smx y cambia de mapa. IMPORTANTE:
+   como ya no usas el plugin aislado, si te queda un Sonic_LSA.smx
+   viejo en addons/sourcemod/plugins/ BÓRRALO (el LSA que corre es el
+   del .inc dentro del manager — un aislado instalado a la vez solo
+   puede estorbar).
+2. sm_sjsver -> debe decir "Manager 4.04.20-lsaarea" (si dice otra
+   cosa, el smx es viejo).
+3. LA PRUEBA EN VIVO: busca una horda o un grupo de especiales
+   REPARTIDOS (algunos a tus costados/atrás, no todos al frente),
+   apunta al más cercano y activa el LSA (B). Después del primer
+   golpe la cadena debe SEGUIR girando hacia los que están a los
+   costados y atrás — todo lo que esté en rango y a la vista.
+4. Si un objetivo se te escapa (corre, se cubre), la cadena ya NO se
+   muere: lo salta y sigue con el siguiente (verás que ya no se corta
+   "con enemigos ahí").
+
+NOTAS TÉCNICAS
+--------------
+- sonic.inc v6.58-OM: SONIC_OM_VERSION actualizado (la sonda de módulos
+  de sm_sjsver lo reporta). El LSA vive DENTRO del manager (compilado
+  desde include/sonic.inc — no hay nada aparte que instalar).
+- Compilado con spcomp64 1.12.0.7265 (el tuyo): manager 0 errores /
+  2 warnings pre-existentes del baseline 4.0 (CreateDialog deprecated +
+  SuiteCfg_DeleteLegacyFiles sin uso — documentados desde la 4.04.10).
+- Forense -z0: '4.04.20-lsaarea' x3 + 'v6.58-OM' x1 dentro del smx del
+  manager; cero rastros de la versión vieja (4.04.10-elhide x0).
+- Sonicom_lsa_maxhits 12 por defecto: si quieres cadenas más largas
+  aún, súbelo (0 = sin tope, el SRB2 puro).
+
+INSTALACIÓN
+-----------
+1 archivo: Sonic_ability_manager.smx (reemplaza el que tienes y listo —
+el LSA viene dentro, compilado del sonic.inc). Si compilas tú mismo:
+Sonic_ability_manager.sp + include/sonic.inc en include/. Si te queda un
+Sonic_LSA.smx instalado, bórralo (ya no se usa). Cambio de mapa y a
+probar. (sm_sjsver para confirmar "4.04.20-lsaarea".)
