@@ -1,6 +1,6 @@
 # SUITE CODE CACHE — safety cache (what each file does and how it connects)
 
-Last updated: 2026-12-12 (Task 70) · repo HEAD `218a2e0` (Tasks 63-69 docs still uncommitted
+Last updated: 2026-12-12 (Task 70) · repo HEAD `3dac09f` (Task 70) -> delivery v3.77.134/v6.56-OM + MusicDirector v1.5.2 (Task 75: LA DIETA — 279 precaches+51 downloads de TODOS los chars por mapa era el productor restante; om_char_diet 1: floor+usados al arranque, resto cocinado al elegirlo via FireCharSignal; Task 74: usercmd gate + fix convar; Task 73: puerta suite-wide) (Tasks 63-69 docs still uncommitted
 in the working tree) · manager **v3.77.129** (6,896 lines) + **sonic.inc v6.55-OM** (10,592
 lines) + **MusicDirector v1.5.1** (2,458 lines) — **the LSA is LIVE as Sonic's ability 4 (key
 B): chain + chase camera (T65) + anti-stuck (T66) + bounce layer (T67) + rail doctrine (T68)

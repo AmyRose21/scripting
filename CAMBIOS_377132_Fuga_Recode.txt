@@ -1,0 +1,68 @@
+===========================================================================
+ SUITE 3.77.132 — LA RECODIFICACIÓN DE LA FUGA (suite-wide)
+ Manager 3.77.131 -> 3.77.132 | sonic.inc sin cambios (verificado)
+===========================================================================
+
+LA EVIDENCIA DEL OWNER (esta entrega)
+--------------------------------------
+Quitando Sonic manager + sonic.inc el "send reliable stream overflow"
+DESAPARECE. El productor estaba EN EL SUITE. (El fix del MusicDirector
+v1.5.2 de la entrega anterior se queda: era una bomba real aparte.)
+
+EL MECANISMO (verificado en las leaks del motor, net_chan.cpp:1916)
+--------------------------------------------------------------------
+El mensaje lo imprime CNetChan::SendDatagram cuando
+m_StreamReliable.IsOverflowed() — el canal server->host de TU listen.
+En el CAMBIO DE MAPA el host está IsClientInGame==true PERO su cliente
+NO DRENA (ventana de carga: no manda datagramas). CUALQUIER usermessage
+fiable encolado en esa ventana se ACUMULA sin vaciar -> buffer lleno ->
+el flag queda pegado y re-imprime en cada intento (la ráfaga).
+
+LOS PRODUCTORES (todos abiertos SOLO con IsClientInGame == true)
+------------------------------------------------------------------
+[a] T_OMStatusHUD — KeyHintText 2/s (con keepalive cada 6 ticks):
+    le entra al host EN PLENA CARGA.
+[b] T_SBarThink — 5 Hz (hint/chat del SBar).
+[c] MaybePromptMenus — menu.Display = usermessage FIABLE directo,
+    disparado por el re-OnClientPutInServer / OnClientCookiesCached
+    DURANTE la ventana de carga.
+(sonic.inc verificado SIN emisores fiables en esa ventana: PhaseThink
+solo corre si IsPlayerAlive — el host en carga no está vivo; el avatar/
+bola/trails son deltas de entidad, canal NO fiable.)
+
+LA CURA: LA PUERTA POR SPAWN (doctrina v3.77.124, ahora SUITE-WIDE)
+--------------------------------------------------------------------
+Bandera g_bOMSpawned[client] + pasarela OM_Send_Clnt():
+  - NADA fiable per-tick sale hacia un cliente hasta su player_spawn
+    del mapa nuevo: HUD y SBar se saltan el tick (el SBar ademas oculta
+    la barra).
+  - Los menús se MARCAN pendientes y el spawn los abre ya con el
+    cliente drenando.
+  - Bandera puesta en Event_PlayerSpawn; reset total en OnMapStart/
+    OnMapEnd (el mapa nuevo nace CERRADO; la descarga del viejo
+    también) + OnClientPutInServer/OnClientDisconnect.
+El host en pantalla de carga queda en SILENCIO FIABLE del suite.
+
+COMPILACIÓN
+-----------
+spcomp64 1.12.0.7265: 0 errores (1 warning pre-existente del SDK —
+CreateDialog deprecated, idéntico al baseline). smx 750.895 B.
+
+INSTALACIÓN (2 archivos)
+------------------------
+1. plugins/Sonic_ability_manager.smx   (3.77.132)
+2. scripting/Sonic_ability_manager.sp  (solo si recompilas)
+sm plugins reload Sonic_ability_manager
+(el sonic.inc NO cambió: el de la entrega anterior sirve igual)
+
+PLAN DE PRUEBA
+--------------
+1. sm_sjsver -> 3.77.132.
+2. LA PRUEBA: cambia de mapa/capítulo 2-3 veces — la consola NO debe
+   imprimir "send reliable stream overflow" ni una vez.
+3. El HUD y las barras vuelven a aparecer SOLAS en cuanto spawneas en
+   el mapa nuevo (la puerta se abre con tu player_spawn).
+4. El menú de personaje, si te lo salta en la carga, se abre al
+   spawnear (no se pierde: queda pendiente).
+5. om_netwatch 1 sigue disponible: su log del cambio de mapa ahora
+   debe mostrar el silencio fiable del host durante la carga.

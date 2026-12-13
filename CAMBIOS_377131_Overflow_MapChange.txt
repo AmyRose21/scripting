@@ -1,0 +1,95 @@
+===========================================================================
+ SUITE 3.77.131 — LA CURA DEL OVERFLOW AL CAMBIAR DE MAPA + EL VIGÍA VUELVE
+ Manager 3.77.130 -> 3.77.131 | sonic.inc v6.56-OM (anotado) | MusicDirector
+ v1.5.1 -> v1.5.2 (LA CURA REAL)
+===========================================================================
+
+EL DATO DECISIVO DEL OWNER (esta entrega)
+-----------------------------------------
+"eso sucede al cambiar de mapa" — el disparador que faltaba. Coincide con
+lo ya registrado (Task 60: "en ráfaga al cambio de capítulo"; v3.77.122:
+"la 1ª carga va perfecta; al cambiar de capítulo, el cliente sigue
+conectado en la ventana de carga SIN DRENAR su canal fiable").
+
+QUÉ SIGNIFICA ESO MECÁNICAMENTE (leaks del L4D2 del owner)
+----------------------------------------------------------
+Durante la pantalla de carga el cliente sigue encliado PERO no manda
+datagramas (no drena su cola fiable). CUALQUIER productor fiable que siga
+disparando durante esa ventana llena el buffer de ~96 KB y el flag
+sticky re-imprime "send reliable stream overflow" en cada datagrama al
+volver — la ráfaga.
+
+EL CULPABLE DEL DISPARADOR: EL ASEDIO DEL MUSICDIRECTOR v1.4
+------------------------------------------------------------
+Timer_ApplyAllFixes: creado SIN TIMER_FLAG_NO_MAPCHANGE. Si una etapa de
+tank/escape/LMS estaba viva al caer el capítulo, el asedio CRUZABA la
+pantalla de carga y cada 1 s disparaba POR CLIENTE:
+  - 2 ClientCommand("music_dynamic_play/stop") = STRINGCMDS FIABLES
+  - 12 stops por nombre (SDKCall Music::StopPlaying)
+  - 2 EmitSound (truco del boomer)
+hacia el cliente del host QUE NO DRENA durante la carga = desborde.
+(Verificado en el código HEAD: el timer no tenía NO_MAPCHANGE y el asedio
+era eterno de 1 s.)
+
+LA CURA (MusicDirector v1.5.1 -> v1.5.2)
+-----------------------------------------
+[1] EL TIMER YA NO CRUZA MAPAS (TIMER_FLAG_NO_MAPCHANGE) y nace en DIETA:
+    burst de 4 ticks al armar la etapa (mata lo que ya sonara) +
+    mantenimiento de 1 tick cada 10 s. El watchdog del tank y el soltar
+    del timer siguen mirando cada 1 s (el tick de inspección no toca la
+    red — lo caro solo si hay algo que matar).
+[2] LA ETAPA MANDA EN EL HOOK: durante etapa exclusiva, la música nativa
+    de la etapa se mata EN LA FUENTE (Plugin_Handled = 0 bytes en el
+    canal fiable — antes se transmitía y luego el asedio la paraba =
+    guerra juego-reemite vs asedio-para por AMBOS lados sin fin).
+[3] RE-ARME DIRIGIDO POR EVENTOS: si el juego vuelve a intentar su
+    música, el SoundHook lo ve y revive el burst (para la música
+    dinámica del cliente, que el hook no ve).
+TRÁFICO EN RÉGIMEN: antes ~17 msg fiables/cliente/seg TODO el battle ->
+ahora 0 en battle sana (muere en el hook) + 1 tick cada 10 s.
+
+EL VIGÍA VUELVE (manager 3.77.131)
+-----------------------------------
+om_netwatch (el de la Task 60, v3.77.125) murió con el revert a 3.77.119
+y la era LSA se construyó sin él — vuelve INTACTO, cableado a sus 5
+puntos (frame/mapstart/mapend/roundstart/spawn):
+  om_netwatch 1 = ventana de 30 s de cada mapa + ráfagas + clientes en
+                   silencio (consola + addons/sourcemod/logs/L*.log)
+  om_netwatch 2 = una línea por segundo siempre (diagnóstico total)
+Si el overflow reaparece alguna vez, el log del vigía muestra al
+productor real en el segundo exacto.
+
+EL FIX DE LA CÁMARA (v6.56, entrega anterior) SE QUEDA
+-------------------------------------------------------
+Endurecimiento válido: SetClientViewEntity por frame = 1 SVC_SetView
+FIABLE por llamada (30-60/s volando) — ahora 1 vez al montar/devolver.
+No era el disparador del cambio de mapa (durante la carga el LSA no
+vuela), pero era tráfico fiable evitable. Ambos fixes suman.
+
+COMPILACIÓN
+-----------
+spcomp64 1.12.0.7265: manager 0 errores (1 warning pre-existente del SDK
+— CreateDialog deprecated, idéntico al baseline). MusicDirector 0 errores
+(mismo warning). smx: manager 750.437 B / MD 32.595 B.
+
+INSTALACIÓN (3 archivos)
+------------------------
+1. plugins/Sonic_ability_manager.smx   (3.77.131)
+2. plugins/l4d_MusicDirector.smx       (v1.5.2 — LA CURA)
+3. scripting/ solo si recompilas (manager .sp + sonic.inc +
+   MusicDirector.sp)
+sm plugins reload Sonic_ability_manager + sm plugins reload l4d_MusicDirector
+
+PLAN DE PRUEBA (el del disparador)
+----------------------------------
+1. sm_sjsver -> 3.77.131 / sm_musicdirector -> v1.5.2.
+2. LA PRUEBA DEL CRIMEN: dispara una batalla de tank justo antes de un
+   cambio de capítulo (el caso que desbordaba) y deja que el mapa cambie:
+   la consola NO debe imprimir "send reliable stream overflow" ni una
+   vez. Repite 2-3 cambios de capítulo seguidos.
+3. Con música custom sonando durante un tank, el audio del juego no debe
+   filtrarse (el hook la mata en la fuente) — misma experiencia que
+   antes, ahora sin guerra interna.
+4. om_netwatch 1 (default): revisa el log de la carga de cada mapa —
+   línea "cmds N/s" sana = pocos comandos, sin ráfaga; si algún día
+   reaparece el overflow, mándame ese log y el segundo exacto lo delata.

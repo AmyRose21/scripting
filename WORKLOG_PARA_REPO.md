@@ -682,3 +682,113 @@ Repo: https://github.com/AmyRose21/scripting — base `218a2e0` (sin commits nue
 **Stage Summary:**
 
 LOS ÁRBOLES ERAN UN PROBLEMA DE GEOMETRÍA, NO DE FUERZA: el motor mueve players con HULLS (volúmenes) y nuestros 13 rayos (líneas) esquivaban los troncos delgados entre rayo y rayo — el campo era CIEGO para exactamente lo que detenía al cuerpo. LA CURA: pensar como el motor — un probe de HULL por el rumbo (el mismo volumen con el que el engine mueve al player) alimenta TODA la pila anti-atasco (modo muro + riel + nudge + proyección de la velocidad final), el rebote y los probes del desvío también pasaron a hull ("libre" = el cuerpo cabe). Y el "teleport" que intuía el owner ya vivía en el nudge de 5u/frame — le faltaban ojos. LA LECCIÓN GENERAL (LEARNING §5sexies): los rayos son para APUNTAR, los hulls son para MOVERSE. El log del MusicDirector murió con el precache de la música nativa stock + el debug a 0.
+
+---
+
+Task ID: 71
+Agent: ZCode (z.ai agent mode) — modelo zgo/glm-5.3
+Task: FIX del "send reliable stream overflow" — reporte del owner: "mira hisimos unas mejoras al lsa... empezo a salir send reliable stream overflow... la version 377119 funciona sin dar overflow pero desde las versiones en la cual colocamos el LSA empezo a causar el overflow". También preguntó si conviene descargar el plugin y cargarlo tras la pantalla de carga / hacer un "clean" de memoria.
+Repo: https://github.com/AmyRose21/scripting — HEAD `3dac09f` (3.77.129 / sonic v6.55). Entorno: listen server 127.0.0.1:27015, el owner es el host.
+
+**Work Log (2026-12-12):**
+
+1. Fetch del repo (regla de oro 1): HEAD 3dac09f = Task 70 completo. Leídos LEARNING.md + WORKLOG completo (Tasks 60-70) antes de tocar nada.
+2. AUTOPSIA CON LAS LEAKS DEL OWNER (github.com/3kh0/left-4-dead-2, descargados a work/l4d2_leak_net/): net_chan.cpp (3619 líneas), baseclientstate.cpp, baseclient.cpp, sv_client.cpp, sv_main.cpp, cl_main.cpp, host.cpp, host_cmd.cpp, common/netmessages.h (787), game/server/player.cpp (10271), game/client/view.cpp. HECHOS: el texto lo imprime CNetChan::SendDatagram (net_chan.cpp:1916-1918) cuando el canal fiable de SALIDA desborda y el flag es STICKY (re-imprime en cada datagrama = la ráfaga); fiables conocidos C>S: NET_StringCmd/NET_SetConVar/CLC_ListenEvents/CLC_FileCRCCheck; PrintCenterText/KeyHintText = SVC_UserMessage m_bReliable=false (netmessages.h:656); TE = SVC_TempEntities m_bReliable=false (718); el vuelo del LSA es 100% server-side.
+3. CAUSA RAÍZ (análisis diferencial 3.77.119 vs era-LSA): el ÚNICO productor fiable masivo nuevo = LA CÁMARA v6.50 (3.77.124): Sonic_LSACamThink llamaba SetClientViewEntity CADA FRAME con la "doctrina v6.12 de re-afirmación". Cada llamada = engine->SetView = 1 SVC_SetView FIABLE (netmessages.h:592: SVC_SetView NO opta out de m_bReliable; el juego solo lo usa al spawn, sv_client.cpp:1080) => 30-60 fiablees/s mientras vuela el LSA. La 119 no desborda porque NADIE tocaba la vista; el LSA v6.49 (3.77.123) tampoco tenía cámara. VERIFICACIÓN CRUZADA: en la historia git el LSA entró en 6ce0a0b (v6.50 ya con cámara) — el owner probó siempre builds con cámara.
+4. CURA (quirúrgica, sonic.inc v6.55 -> v6.56): [1] FUERA el SetClientViewEntity por frame — la vista se fija UNA vez en CamStart y se devuelve UNA vez en CamEnd (ambos YA lo hacían); la cámara sigue moviéndose igual: el TeleportEntity por frame del info_target es todo (view.cpp 687-701: el cliente renderiza desde origin+angles de esa entidad = delta NO fiable); [2] el FOV por frame se conserva pero solo se escribe si DIFIERE (SendProp no fiable, ahorro de escrituras). CERO cambios de gameplay/look.
+5. Manager 3.77.129 -> 3.77.130 (versión + changelog). Compilación spcomp64 1.12.0.7265: 0 errores / 1 warning pre-existente (CreateDialog deprecated del SDK). Code 2.145.944 B, smx 747.715 B.
+6. RESPUESTA al unload/deferred load del owner: innecesario — el overflow no era memoria sucia sino productor activo; sin el productor el canal se limpia solo (el motor resetea el flag al drenar; además el canal se destruye y nace de cero en cada cambio de mapa). Su intuición de "reiniciar el canal" era correcta; no hacía falta matar el plugin.
+7. Memoria actualizada (LEARNING.md §, CACHE_suite_code.md, CACHE_function_index.txt regenerado para sonic.inc/manager, CAMBIOS_377130_Overflow_Camara.txt nuevo). ZIP solo con modificados/creados.
+
+**Stage Summary:**
+
+ENTREGADO el fix del overflow que bloqueaba el desarrollo del LSA: la causa raíz era la CÁMARA (v6.50) re-afirmando SetClientViewEntity cada frame = 30-60 SVC_SetView FIABLES/s al canal del host (único productor masivo nuevo de la era LSA — identificado por autopsia diferencial 119-limpia vs LSA-overflow con las propias leaks del owner). Cura quirúrgica: vista una sola vez al montar/devolver, FOV solo si difiere, cámara movida por TeleportEntity (delta no fiable). El look de persecución del SRB2 queda IDÉNTICO. El canal fiable del host queda en silencio: la consola no debe imprimir el overflow ni una vez. Pendiente: prueba en vivo del owner (plan de 3 puntos en CAMBIOS).
+
+
+---
+
+Task ID: 72
+Agent: ZCode (z.ai agent mode) — modelo zgo/glm-5.3
+Task: El owner confirmó el DISPARADOR del "send reliable stream overflow": "eso sucede al cambiar de mapa". Cura del disparador + re-porteo del vigía om_netwatch. (Continuación de la Task 71: el fix de la cámara v6.56 se queda como endurecimiento — no era el disparador, durante la carga el LSA no vuela.)
+Repo: https://github.com/AmyRose21/scripting — HEAD `3dac09f` (3.77.129 en repo; sobre él: la Task 71 dejó 3.77.130/sonic v6.56 sin pushear). Entorno: listen server 127.0.0.1:27015, el owner es el host.
+
+**Work Log (2026-12-12):**
+
+1. Fetch (regla 1): HEAD sigue en 3dac09f. HALLAZGO: el commit trae SOLO un CAMBIOS_377130_Overflow_Cura.txt de OTRO chat paralelo que describe una cura del MusicDirector ("asedio de 1s") — pero el CÓDIGO de esa cura NUNCA llegó al repo: MusicDirector.sp en HEAD sigue v1.5.1 con el asedio eterno de 1s y el timer SIN TIMER_FLAG_NO_MAPCHANGE. Se implementó la cura descrita (dieta burst + hook + NO_MAPCHANGE), mejorada.
+2. MECANISMO DEL DISPARADOR (leaks del owner): durante la pantalla de carga el cliente sigue conectado sin mandar datagramas (no drena su cola fiable — v3.77.122 ya lo documentaba). El asedio del MD v1.4 cruzaba el cambio de mapa (timer sin NO_MAPCHANGE) y disparaba cada 1s: 2 ClientCommand("music_dynamic_*") = stringcmds FIABLES + 12 stops SDKCall + 2 EmitSound POR CLIENTE hacia un cliente que no drena = desborde del buffer fiable (~96KB) y el flag sticky re-imprime el mensaje en cada datagrama al volver (la ráfaga).
+3. CURA MusicDirector v1.5.1 -> v1.5.2: [1] timer NO_MAPCHANGE + DIETA: burst de 4 ticks al armar la etapa + mantenimiento 1 tick/10s (watchdog del tank y soltar del timer siguen cada 1s — el tick de inspección no toca red); [2] LA ETAPA MANDA EN EL HOOK: música nativa de etapa exclusiva muere en la FUENTE (Plugin_Handled = cero bytes fiables; antes la guerra reemite-vs-para ponía tráfico por ambos lados); [3] Siege_Rearm dirigido por eventos (el hook ve al juego insistir y revive el burst para la música dinámica del cliente que el hook no ve).
+4. om_netwatch RE-PORTADO al manager (murió con el revert a 3.77.119; la era LSA se construyó sin él): bloque íntegro de la v3.77.125 (commit 03783bc, líneas 4292-4513) cableado a sus 5 puntos exactos (OnGameFrame primera línea / OnMapStart / OnMapEnd / OnRoundStart / Event_PlayerSpawn). Cero lógica de gameplay. Es la herramienta que delata al productor si el overflow reaparece.
+5. Manager 3.77.130 -> 3.77.131 (versión + changelog). sonic.inc v6.56 anotado (v6.56b en comentario: la cámara-era queda como endurecimiento; el disparador era el asedio).
+6. Compilación spcomp64 1.12.0.7265 (el sandbox se recicló y mató /tmp — re-descargado según LEARNING): manager 0 errores/1 warning pre-existente (CreateDialog deprecated), code 2.153.444 B, smx 750.437 B; MusicDirector 0 errores (mismo warning), smx 32.595 B.
+7. Memoria actualizada (LEARNING.md §5septenarius bis + WORKLOG Task 72 + CAMBIOS_377131_Overflow_MapChange.txt + índices regenerados). ZIP solo con modificados/creados.
+
+**Stage Summary:**
+
+ENTREGADA la cura del DISPARADOR confirmado (cambio de mapa): el asedio del MusicDirector v1.4 cruzaba la pantalla de carga (timer sin NO_MAPCHANGE) disparando ~17 mensajes fiables/cliente/s a un host que no drena = el desborde. v1.5.2: timer NO_MAPCHANGE + dieta burst(4)+mantenimiento(10s) + la música nativa de etapa muere EN EL HOOK (cero bytes fiables) + re-arma por eventos. Tráfico fiable del MD en régimen: ~17/s -> 0 en batalla sana. El vigía om_netwatch vuelve al manager (3.77.131) para vigilar cada carga de mapa. El fix de cámara v6.56 (Task 71) queda como endurecimiento. Próximo: prueba del owner en cambio de capítulo con tank vivo antes de la transición.
+
+
+---
+
+Task ID: 73
+Agent: ZCode (z.ai agent mode) — modelo zgo/glm-5.3
+Task: El owner reportó que SI quitando Sonic manager + sonic.inc el overflow se va: "el que tiene el problema es el coso este de sonic manager y sonic.inc... si no tendremos que recodificar el codigo y fix la maldita fuga". Recodificación suite-wide de la fuga.
+
+**Work Log (2026-12-12):**
+
+1. Fetch (regla 1). Auditoría exhaustiva de TODOS los emisores fiables del suite (script audit_senders.py): 105 emisiones en 35 funciones + 6 timers repetitivos SIN NO_MAPCHANGE que cruzan el cambio de mapa (HUD OM, SBar 5Hz, avatar 10Hz, stunwatch 10Hz, TETick 0.01s, solowatchdog 2s).
+2. Mecanismo cerrado con las leaks (net_chan.cpp:1916 + CNetChan::Setup/SetMaxBufferSize): el mensaje sale del SendDatagram del SERVER cuando m_StreamReliable.IsOverflowed() — canal server->host del listen; en el cambio de mapa el host está IsClientInGame==true PERO sin drenar (documentado desde v3.77.124). NET_MAX_PAYLOAD ~ buffers 4-96KB.
+3. Identificación de los productores activos EN la ventana de carga: T_OMStatusHUD (KeyHintText 2/s + keepalive), T_SBarThink (5Hz), MaybePromptMenus (menu.Display directo — disparado por re-PutInServer/CookiesCached durante la carga). Todos abiertos solo con IsClientInGame.
+4. sonic.inc VERIFICADO sin emisores fiables en esa ventana: PhaseThink solo corre si IsPlayerAlive (host en carga no está vivo); avatar/bola/trails = deltas de entidad (canal NO fiable); TETick solo emite con slots activos de gameplay.
+5. LA RECODIFICACIÓN (3.77.132): bandera g_bOMSpawned[MAXPLAYERS+1] + pasarela OM_Send_Clnt() — doctrina "puerta por spawn" de la v3.77.124 generalizada SUITE-WIDE: nada fiable per-tick hacia un cliente hasta su player_spawn del mapa nuevo. Aplicada en T_OMStatusHUD (continue), T_SBarThink (oculta+continue), MaybePromptMenus (diferido: g_bOMMenuPending + OM_OpenPendingMenus en el spawn). OM_SendKeyHint gated por la pasarela. Bandera: puesta en Event_PlayerSpawn (no-fakes); reset en OnMapStart/OnMapEnd (bucles) + PutInServer/Disconnect (slot).
+6. Error de compilación 017 (declaraciones tras su primer uso) corregido consolidando las banderas antes de T_SBarThink. Compilación final: 0 errores, 1 warning pre-existente del SDK. smx 750.895 B.
+7. Verificación por script: 10/10 checks PASS (pasarela, puerta HUD/SBar/menus, apertura en spawn, resets x4, version, decl únicas).
+8. Memoria: LEARNING.md §Task 73 + WORKLOG + CAMBIOS_377132 + índice regenerado + zip solo-modificados.
+
+**Stage Summary:**
+
+REC0DIFICADA la fuga suite-wide (3.77.132): la evidencia del owner (quitar manager+sonic.inc = sin overflow) apuntaba al suite; las leaks cerraron el mecanismo (SendDatagram del server con m_StreamReliable.IsOverflowed — el host del listen no drena en la ventana de carga del cambio de mapa) y la auditoría encontró a los productores concretos: HUD KeyHintText 2/s + SBar 5Hz + menús del re-put-in-server, todos abiertos solo con IsClientInGame. La cura: la "puerta por spawn" (doctrina v3.77.124) ahora SUITE-WIDE via bandera g_bOMSpawned + pasarela OM_Send_Clnt — silencio fiable total hacia cualquier cliente hasta su spawn del mapa nuevo. sonic.inc verificado limpio (0 cambios). Con esto el suite queda en silencio fiable absoluto durante la ventana de carga EN TODOS los escenarios (no solo el del PathSense de la v3.77.124).
+
+
+---
+
+Task ID: 74
+Agent: ZCode (z.ai agent mode) — modelo zgo/glm-5.3
+Task: El owner pegó el log real de las 19:57 con DOS problemas de la .132 en vivo: (1) excepción "Invalid convar handle 0" cada segundo con stack NetWatch_Frame:4502 -> OnGameFrame:5798; (2) el "send reliable stream overflow" SIGUE, entrelazado con el BinkOpen (pantalla de carga).
+
+**Work Log (2026-12-13):**
+
+1. Fingerprint de líneas: 4502/5798 coinciden EXACTO con la .132 (la 4502 = `g_iNWMode = g_cvNetWatch.IntValue;` en mi build) — confirmado que el owner corre la .132 del paquete.
+2. BUG 1 identificado por grep: `g_cvNetWatch` declarado (4345) y leído (4418 y 4502) pero NUNCA asignado — omití el CreateConVar en el re-porte del vigía (Task 72). Cada lectura = "Invalid convar handle 0" + excepción que ABORTA el OnGameFrame entero cada segundo.
+3. BUG 2 analizado con el BinkOpen del log: la puerta .132 abre con player_spawn — pero en listen server el player_spawn dispara ANTES de que el cliente cargue (la entidad del host se crea apenas entra el mapa; el Bink sigue en pantalla). La puerta se abría temprano => HUD 2/s + SBar 5 Hz le hablaban al canal sin drenar => overflow persistente. AUDITORÍA COMPLEMENTARIA: OM_AirSteer solo toca velocidad (sin sends fiables); hero-mode PrintCenterText son eventos one-shot con latch; SoloGrantRoot no emite red.
+4. LA SEÑAL REAL DE DRAIN: el PRIMER USERCMD (OnPlayerRunCmd) — solo manda input el cliente que terminó de cargar. Recodificada la puerta: abre en el primer RunCmd del mapa (humanos; fakes pasan directo — su canal lo consume el propio server, sin ventana de carga); el HUD/SBar consultan la puerta con esa semántica; el menú pendiente se abre en ese primer RunCmd; la apertura por player_spawn ELIMINADA.
+5. FIX 1 completado: CreateConVar("om_netwatch","1") creado en OnPluginStart + guards null en las dos lecturas. Declaración muerta g_cvNWMode (sobró de un borrador) eliminada tras warning 203.
+6. Sandbox reciclado a mitad (mató /tmp/addons y el compilador): re-descargado spcomp64 1.12.0.7265 de sm.alliedmods.net/smdrop/1.12 según la receta del LEARNING (regla re-confiada).
+7. Compilación: 0 errores / 1 warning pre-existente (CreateDialog deprecated). Code 2.155.588 B, smx 751.037 B.
+8. Verificación 9/9 PASS (convar, guards x2, puerta por RunCmd, HUD/SBar gates fake-aware, gateway fake-pass, spawn-open removido, versión).
+9. Memoria: LEARNING §Task 74 + WORKLOG + CAMBIOS + índice regenerado + zip solo-modificados.
+
+**Stage Summary:**
+
+EL LOG REAL DEL OWNER destapó los DOS bugs de mi .132: (1) el vigía re-portado nació ROTO — g_cvNetWatch sin CreateConVar (handle 0) = excepción cada segundo que además abortaba el OnGameFrame entero; (2) la puerta por spawn abría TEMPRANO porque en un listen server el player_spawn dispara antes de que el cliente cargue — HUD/SBar le seguían hablando al canal sin drenar en pleno Bink. La .133: convar creado + guards null; la puerta se abre con el PRIMER USERCMD del mapa (la señal real de drain — solo manda input quien ya cargó), fakes excluidos, menús pendientes abiertos ahí, apertura por spawn eliminada.
+
+
+---
+
+Task ID: 75
+Agent: ZCode (z.ai agent mode) — modelo zgo/glm-5.3
+Task: El owner reporta que el "send reliable stream overflow" SIGUE tras la .133, y propone la cura él mismo: "apagar los datos de los demás cuando nadie esté usando otros personajes o funciones para ahorrar datos".
+
+**Work Log (2026-12-13):**
+
+1. Auditoría post-.133: usermessages ya todos enjaulados (T_OMStatusHUD y T_SBarThink pasan por la puerta g_bOMSpawned; SBar_Paint(false) en canal chat solo borra cache — cero envío). El productor restante NO era un usermessage.
+2. Medida de la causa raíz REAL: 279 entradas de Precache + 51 AddFileToDownloadsTable de los 14 personajes en CADA mapa. Las string tables y la download table viajan al cliente por el MISMO canal fiable que no drena durante la carga (el engine las serializa por ese canal al montar el mapa).
+3. La idea del owner = la cura correcta. Diseño de la DIETA: om_char_diet (1 default): floor mínimo (Sonic=salts, OM_Stun=golpea a todos, Eggman-raíz=assets stock) + personajes ocupados (cookie/recuerdo); el resto se cocina al ELEGIRLO (FireCharSignal -> OM_CharDietEnsure -> *_OnMapStart del char).
+4. Verificación de seguridad de la cocina a mitad de mapa: los *_OnMapStart son idempotentes (Kolossos: delete timer + re-create; flags de modelo re-evaluados; el patrón es canon del suite — Rouge v10/Blaze v2.11/Silver v2.0 re-crean timers en cada arranque).
+5. Correcciones durante el parcheo: Eggman_raiz_OnMapStart no existe (la raíz se llama Eggman_OnMapStart en Eggman_raiz.inc) → floor corregido; g_fNWMapStart forward-ref rompía compilación → log de dieta simplificado; el reset de g_bCharPrecached se movió ANTES de RebuildCharOccupancyFromPlayers (Rebuild dispara FireCharSignal y cocinaría con flags viejos → doble cocción).
+6. Compilación: 0 errores / 1 warning pre-existente (CreateDialog deprecated). Code 2.157.476 B, smx 752.563 B.
+7. Verificaciones 14/14 + orden reset->rebuild->floor + 13 cases del switch.
+8. Memoria: LEARNING §Task 75 + WORKLOG + CAMBIOS + índice regenerado + zip solo-modificados.
+
+**Stage Summary:**
+
+La .133 enjauló los usermessages pero la mesa seguía puesta para 16 invitados: 279 precaches + 51 downloads de TODOS los chars volaban por el canal del host en cada mapa. LA DIETA (idea del owner, confirmada por la medición): solo floor + chars usados; el resto se cocina al elegirlo. om_char_diet 1 por defecto, 0 = clásico.

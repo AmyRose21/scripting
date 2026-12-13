@@ -1,0 +1,67 @@
+===========================================================================
+ SUITE 3.77.133 — EL LOG REAL DEL OWNER (19:57): LOS DOS BUGS DE LA .132
+ Manager 3.77.132 -> 3.77.133 | sonic.inc sin cambios
+===========================================================================
+
+TU LOG TENÍA DOS BUGS DE LA .132, AMBOS MÍOS:
+
+BUG 1 — "Invalid convar handle 0" cada segundo (NetWatch_Frame)
+------------------------------------------------------------------
+El vigía de red que re-porté en la .131 venía ROTO de fábrica:
+g_cvNetWatch estaba DECLARADO y LEÍDO (una vez por segundo en
+OnGameFrame) pero JAMÁS ASIGNADO — se me olvidó el CreateConVar en el
+re-porte. Handle 0 => excepción "Invalid convar handle 0" cada segundo
+que además ABORTABA el OnGameFrame entero (tu log: stack trace
+NetWatch_Frame -> OnGameFrame, línea 4502, una y otra vez).
+
+ARREGLADO:
+  - CreateConVar("om_netwatch") creado (0 apagado | 1 ventana de carga
+    + ráfagas, por defecto | 2 una línea por segundo).
+  - Guards null en las dos lecturas (MapStart + Frame): jamás revienta
+    aunque el handle faltara.
+  - La excepción muere: OnGameFrame entero vuelve a correr cada frame.
+
+BUG 2 — el overflow SIGUIÓ en plena pantalla de carga (BinkOpen)
+------------------------------------------------------------------
+Mi puerta .132 abría con player_spawn. ERROR DE PREMISA: en un listen
+server el player_spawn del host DISPARA ANTES de que tu cliente cargue
+el mapa (la entidad del host se crea apenas entra; el Bink sigue en
+pantalla). La puerta se abría DEMASIADO TEMPRANO y el HUD (2/s) +
+SBar (5 Hz) le volvían a hablar al canal que aún no drena => overflow
+otra vez, exactamente lo de tu log (overflow + BinkOpen entrelazados).
+
+LA SEÑAL REAL DE DRAIN ES OTRA: el PRIMER USERCMD del cliente. Un
+usercmd (OnPlayerRunCmd) solo puede venir de un cliente que YA terminó
+de cargar y está mandando input — su canal drena. Recodificado:
+
+  - La puerta g_bOMSpawned la abre el PRIMER RunCmd del mapa (humanos
+    solamente; los fakes pasan directo — no tienen ventana de carga,
+    su canal lo consume el propio servidor).
+  - El HUD OM y el SBar consultan la puerta con esa semántica.
+  - El menú pendiente (personaje/sonido) se abre en ese primer RunCmd.
+  - La apertura por player_spawn se ELIMINÓ.
+
+COMPILACIÓN
+-----------
+spcomp64 1.12.0.7265: 0 errores / 1 warning pre-existente del SDK
+(CreateDialog deprecated, idéntico al baseline). Code 2.155.588 B,
+smx 751.037 B.
+
+INSTALACIÓN (2 archivos)
+------------------------
+1. plugins/Sonic_ability_manager.smx   (3.77.133)
+2. scripting/Sonic_ability_manager.sp   (solo si recompilas)
+sm plugins reload Sonic_ability_manager
+(el sonic.inc NO cambió: el de la .131/.132 sirve igual)
+
+PLAN DE PRUEBA (el de tu log exacto)
+------------------------------------
+1. sm_sjsver -> 3.77.133. La excepción "Invalid convar handle 0"
+   DESAPARECE de la consola.
+2. Cambia de mapa/capítulo 2-3 veces MIRANDO la consola durante la
+   pantalla de carga (el Bink): debe reinar el silencio — ni una línea
+   de "send reliable stream overflow".
+3. En cuanto el mapa abre y mueves el mouse (tu primer input), HUD y
+   barras vuelven solos; el menú de personaje, si te lo saltó en la
+   carga, se abre ahí mismo.
+4. om_netwatch 2 sigue disponible como radiografía por segundo.

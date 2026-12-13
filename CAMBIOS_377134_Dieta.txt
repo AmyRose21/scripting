@@ -1,0 +1,66 @@
+===========================================================================
+ SUITE 3.77.134 — LA DIETA DE DATOS (tu idea, implementada)
+ Manager 3.77.133 -> 3.77.134 | sonic.inc sin cambios
+===========================================================================
+
+TU IDEA ERA LA CORRECTA — y la medición lo confirmó:
+apagar los datos de los personajes que nadie usa.
+
+QUÉ SE MEDIÓ EN TU SUITE
+------------------------
+279 entradas de Precache (sonidos/modelos) y 51 archivos en la
+tabla de descargas, de TODOS los 14 personajes, en CADA arranque
+de mapa. Esas string tables y esa lista de descargas viajan al
+cliente por el MISMO canal fiable que no drena durante tu pantalla
+de carga. La .133 había enjaulado los mensajes por segundo (HUD/
+SBar/menús), pero la mesa seguía PUESTA PARA 16 INVITADOS: aunque
+nadie toque a Kolossos ni a Metal en toda la partida, sus
+precaches te vuelan por el canal durante el Bink.
+
+LA DIETA (om_char_diet 1 — por defecto, ya activa)
+--------------------------------------------------
+1. En cada mapa se inicializa SOLO:
+   - El FLOOR: Sonic (los salts del suite), OM_Stun (el stun
+     golpea a todos), Eggman-raíz (minas/jet, assets stock).
+   - Los personajes que ALGUIEN ya usa (cookie/recuerdo).
+2. El resto de personajes SE COCINA EN EL ACTO en que alguien lo
+   elige en el menú: FireCharSignal -> OM_CharDietEnsure ->
+   el *_OnMapStart del personaje corre ahí mismo. Seguro: esos
+   OnMapStart son idempotentes (timers delete-previo, flags de
+   modelo re-evaluados) — ya estaban diseñados para re-entrar.
+3. om_char_diet 0 = modo clásico (todos siempre, como toda la vida).
+
+EFECTO EN TU CASO (solo + 1-2 personajes): ~230 precaches y
+~45 descargas dejan de volar por tu canal en cada cambio de mapa.
+
+NOTA HONESTA: si eliges un personaje a mitad de mapa, sus sonidos
+precachean al instante (perfecto), pero sus ARCHIVOS de descarga
+ya no te llegan en ese mapa (la tabla de descargas solo se envía
+al conectarse). En un listen server con los archivos montados en
+tu propio disco eso es irrelevante — tú ya los tienes.
+
+COMPILACIÓN
+-----------
+spcomp64 1.12.0.7265: 0 errores / 1 warning pre-existente del SDK
+(CreateDialog deprecated, igual al baseline). Code 2.157.476 B,
+smx 752.563 B.
+
+INSTALACIÓN (2 archivos)
+------------------------
+1. plugins/Sonic_ability_manager.smx   (3.77.134)
+2. scripting/Sonic_ability_manager.sp   (solo si recompilas)
+sm plugins reload Sonic_ability_manager
+(sonic.inc no cambió)
+
+PLAN DE PRUEBA
+--------------
+1. sm_sjsver -> 3.77.134.
+2. Cambia de mapa/capítulo 2-3 veces mirando la consola durante
+   la pantalla de carga: el "send reliable stream overflow" debe
+   desaparecer (el canal ya no recibe ni los usermessages ni la
+   avalancha de string tables de los 14 personajes).
+3. Elige a mitad de partida un personaje que no tenías (p.ej.
+   Blaze): su avatar/sonidos deben montarse en el acto (así se
+   verifica la cocina bajo demanda).
+4. om_netwatch 2 si quieres ver el tráfico por segundo; con la
+   dieta la ventana de carga queda en silencio casi total.

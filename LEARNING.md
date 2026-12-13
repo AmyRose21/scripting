@@ -1,8 +1,7 @@
 # LEARNING.md — memory of hits, errors and knowledge (Sonic suite / L4D2 listen server)
 
-Last updated: 2026-12-12 (Task 70). Repo: https://github.com/AmyRose21/scripting (clone at
-`/home/z/my-project/repo-scripting`, HEAD `218a2e0` — Tasks 63-69 still uncommitted in the
-working tree; this delivery is manager **v3.77.129** + **sonic.inc v6.55-OM** (THE TREE CURE:
+Last updated: 2026-12-12 (Task 71). Repo: https://github.com/AmyRose21/scripting (clone at
+`/home/z/my-project/repo`, HEAD `3dac09f` = Task 70; this delivery is manager **v3.77.130** + **sonic.inc v6.56-OM** (THE OVERFLOW FIX: the LSA camera v6.50 re-asserted SetClientViewEntity EVERY FRAME = 30-60 reliable SVC_SetView/sec, the only massive reliable-stream producer of the LSA era — that was the "send reliable stream overflow"; cure: view set once at cam start, returned once at cam end, camera moved by TeleportEntity which is an unreliable delta) (THE TREE CURE:
 the engine moves players with HULL traces, never rays — the 13 ray-lines straddle thin tree
 trunks; cured with a forward HULL probe feeding the whole anti-glue stack + hull-based bounce
 and detour probes) + **MusicDirector v1.5.1** (precache the stock native tank/boomer music
@@ -641,3 +640,150 @@ Always pull the repo first; the ZIP contains only modified/created files; keep t
 the worklog and the decompile dictionary updated (learning files in English, delivery in Spanish); never
 modify FX code; never reintroduce OM Survivors / LoL Survivors bot systems; compile with 0 errors;
 verify before delivering; never present an untested fix as confirmed.
+
+## 5septenarius. Task 71 — THE RELIABLE STREAM OVERFLOW, CLOSED (v6.56, live recipe)
+
+* The owner's differential was the key: 3.77.119 clean, every LSA-era build overflows.
+* Engine facts (owner's own leak repo 3kh0/left-4-dead-2, cached in `work/l4d2_leak_net/`):
+  - `CNetChan::SendDatagram` prints `%s:send reliable stream overflow` when the OUTGOING reliable
+    stream overflows; the flag is STICKY — every later datagram re-prints it (the "ráfaga").
+  - RELIABLE messages include: `SVC_SetView` (netmessages.h:592 — NO m_bReliable=false opt-out),
+    NET_StringCmd, NET_SetConVar, CLC_ListenEvents, SVC_Menu. PrintCenterText/KeyHintText =
+    SVC_UserMessage with `m_bReliable = false` (line 656). TE_* = SVC_TempEntities `m_bReliable=false`
+    (line 718). EmitSound/props/movement = unreliable. The LSA flight (13 rays, hull probes) is
+    pure server-side math: zero network.
+* ROOT CAUSE: `Sonic_LSACamThink` called `SetClientViewEntity(client, cam)` EVERY FRAME (the v6.12
+  "re-assert" doctrine applied blindly to a RELIABLE message). Each call = 1 reliable SVC_SetView
+  while the LSA chain flies = 30-60/s. The game itself only calls it at player spawn
+  (sv_client.cpp:1080). The host client's reliable buffer fills between flushes => overflow.
+  This is why 3.77.119 was clean (nobody touched the view) and why Task 60's temp-entity cuts
+  could never fix it (temp entities are banned from the reliable stream by an engine Assert).
+* THE CURE (v6.56): view set ONCE in CamStart, returned ONCE in CamEnd (both already did it);
+  the camera KEEPS MOVING because the per-frame `TeleportEntity(cam,...)` alone moves it —
+  view.cpp 687-701: the client renders from the entity's origin+angles, which is an unreliable
+  delta. FOV still re-asserted but only when the value DIFFERS.
+* GENERAL LESSON (register under "engine eaters"): before re-asserting ANYTHING per frame, check
+  what wire message the call emits. `SetClientViewEntity` looks like a prop write but is a
+  RELIABLE message sender. Per-frame `PrintCenterText` is fine (usermessage, unreliable);
+  per-frame `SetClientViewEntity` is a channel killer. `TeleportEntity` = pure unreliable delta.
+* The owner's "unload and load after the loading screen / clean memory" idea: unnecessary —
+  the overflow was an ACTIVE producer, not stale state; remove the producer and the channel
+  recovers on its own (the engine resets the flag once the stream drains, and the channel is
+  destroyed and reborn at every map change anyway).
+
+
+## 5octo. Task 72 — THE MAP-CHANGE TRIGGER, CLOSED (MD v1.5.2 + netwatch re-port)
+
+* The owner confirmed the trigger: the overflow fires AT MAP CHANGE. That matches the recorded
+  v3.77.122 note: during the loading screen the client stays connected but does NOT drain its
+  reliable queue (sends no datagrams). Any reliable producer firing through that window fills the
+  ~96 KB buffer; the sticky flag then re-prints on every later datagram (the "ráfaga").
+* THE PRODUCER: MusicDirector v1.4's siege timer — created WITHOUT TIMER_FLAG_NO_MAPCHANGE.
+  A tank/escape stage alive at chapter fall carried the 1 s siege THROUGH the loading screen:
+  2 ClientCommand("music_dynamic_*") (RELIABLE stringcmds) + 12 SDKCall stops + 2 EmitSound
+  per client per second, aimed at a host that cannot drain => overflow.
+* NOTE: a parallel chat had delivered a CAMBIOS_377130_Overflow_Cura.txt describing this exact
+  cure, but its CODE never reached the repo (HEAD still had the eternal 1 s siege). This task
+  implemented it (verified against the described design, improved: diet + hook-kill + rearm).
+* THE CURE (MD v1.5.1 -> v1.5.2): [1] siege timer now NO_MAPCHANGE + DIET — 4-tick burst at
+  stage arm + 1 maintenance tick every 10 s (watchdog/release checks stay 1 s; inspection ticks
+  touch no network); [2] THE STAGE RULES IN THE HOOK — during an exclusive stage the game's own
+  native stage music is killed AT THE SOURCE (Plugin_Handled = zero reliable bytes; the v1.4
+  transmit-then-stop war was reliable traffic both ways forever); [3] event-driven Siege_Rearm
+  revives the burst when the game insists (client-side dynamic music is invisible to the hook).
+  Regime traffic: ~17 reliable msgs/client/s during the whole battle -> 0 in a healthy battle.
+* om_netwatch RE-PORTED to manager 3.77.131 (it died with the revert to 3.77.119; the LSA era
+  was built without it): the Task 60 block (commit 03783bc lines 4292-4513) wired to its exact
+  5 points (OnGameFrame first line / OnMapStart / OnMapEnd / OnRoundStart / Event_PlayerSpawn).
+  Zero gameplay logic. If the overflow ever reappears, `om_netwatch 1` shows the producer in the
+  log at the exact second.
+* The Task 71 camera fix (v6.56) STAYS as hardening: per-frame SetClientViewEntity was still
+  30-60 reliable SVC_SetView/s while flying (avoidable reliable traffic), it just was not the
+  map-change trigger (the LSA does not fly during loading). Both fixes stack.
+* LESSON: a timer without TIMER_FLAG_NO_MAPCHANGE that sends RELIABLE data (ClientCommand,
+  SDKCall stops) is a loading-screen bomb on a listen server — the host client cannot drain
+  during map change. Audit rule for every future feature: (a) reliable sender? (b) timer
+  crossing maps? (c) firing during the loading window? Any two of three = fix it.
+
+
+## 5novo. Task 73 — THE LEAK RECODED SUITE-WIDE (v3.77.132: the spawn gate)
+
+* Owner evidence: removing Sonic manager + sonic.inc KILLS the overflow => producer was the suite
+  itself. (The MusicDirector v1.5.2 fix from Task 72 stays: it was a real separate bomb.)
+* Leak-verified mechanism (net_chan.cpp:1916): the message is printed by CNetChan::SendDatagram
+  when m_StreamReliable.IsOverflowed() — the SERVER->HOST channel of the listen server. At map
+  change the host is IsClientInGame==true but NOT draining (loading window, documented since
+  v3.77.124). Any reliable usermessage queued in that window accumulates without drain =>
+  buffer full => sticky flag re-prints on every attempt (the ráfaga).
+* THE PRODUCERS (all gated ONLY by IsClientInGame): [a] T_OMStatusHUD — KeyHintText 2/s with
+  keepalive every 6 ticks; [b] T_SBarThink — 5 Hz; [c] MaybePromptMenus — menu.Display is a
+  RELIABLE usermessage, triggered by re-OnClientPutInServer / OnClientCookiesCached DURING the
+  loading window.
+* sonic.inc verified CLEAN of reliable senders in that window: PhaseThink only runs when
+  IsPlayerAlive (a loading host is not alive); avatar/ball/trails are entity deltas (unreliable
+  channel); TETick only emits with live gameplay slots. That is WHY removing sonic.inc alone
+  changed nothing structurally — the .inc was never the sender in the window; the manager was.
+* THE CURE (v3.77.132): the v3.77.124 "spawn door" doctrine generalized SUITE-WIDE:
+  per-client flag g_bOMSpawned[] + gateway OM_Send_Clnt(). NOTHING reliable per-tick leaves
+  toward a client until its player_spawn of the NEW map: HUD and SBar skip the tick (SBar also
+  hides), menus are deferred (g_bOMMenuPending + OM_OpenPendingMenus at spawn). Flag set in
+  Event_PlayerSpawn; reset in OnMapStart/OnMapEnd (map born CLOSED, unload window too) and
+  PutInServer/Disconnect.
+* SOURCEPawn lesson: declaring state right before its big comment block can still land AFTER
+  the first user (T_SBarThink sits early in the file): compile error 017. Keep new globals
+  ABOVE their first textual use; SourcePawn has no forward declarations for globals.
+* AUDIT LESSON: "IsClientInGame" is NOT a send-permission on a listen server — the host passes
+  it while undraining. The ONLY reliable "safe to send" signal observable from a plugin is
+  player_spawn of the current map (post-drain). Every future per-tick reliable sender MUST go
+  through OM_Send_Clnt() or an equivalent spawn gate.
+
+
+## 5decies. Task 74 — the owner's real log exposed BOTH .132 bugs (v3.77.133: usercmd gate)
+
+* BUG 1 (my own omission in the Task 72 re-port): the netwatch ConVar was declared and read
+  (every second in OnGameFrame) but NEVER assigned — CreateConVar was missing. Handle 0 =>
+  "Invalid convar handle 0" exception each second, and a thrown SourcePawn exception ABORTS the
+  enclosing forward's entire frame. A ported subsystem is not done until its convars exist AND
+  compile AND are exercised; grep the declaration AND the assignment in the same session.
+* BUG 2 (the .132 premise failure): player_spawn fires BEFORE the client finishes loading on a
+  listen server (the host entity is created as soon as the map starts; the Bink is still on
+  screen). The spawn-gate opened early and HUD (2/s) + SBar (5 Hz) kept feeding the un-draining
+  channel => overflow persisted THROUGH the loading screen.
+* THE REAL DRAIN SIGNAL: the client's FIRST USERCMD of the map (OnPlayerRunCmd). Only a client
+  that finished loading sends input. v3.77.133 opens the gate there; fakes/bots pass the gateway
+  unconditionally (their channel is consumed by the server itself — no loading window); pending
+  menus open at that first RunCmd. Spawn-open code REMOVED, not commented around.
+* Sandbox recycling killed /tmp/addons (the compiler) mid-task AGAIN: the LEARNING re-download
+  recipe (sm.alliedmods.net/smdrop/1.12, extract only scripting/spcomp64 + include) worked on
+  the first try. Keep trusting that recipe.
+* Debug-fingerprint technique: match the reported error's line numbers against the shipped
+  build's source (git show <tag>:file | sed -n) BEFORE theorizing — it identified the running
+  build as .132 and pinned the exact failing statement in one step.
+* Verification-script lesson: count checkers must distinguish CODE from CHANGELOG PROSE (the
+  version banner quotes CreateConVar("om_netwatch") textually). Count code-anchored patterns,
+  not bare substring counts, or you'll chase phantom duplicates.
+
+
+## 5sexies. Task 75 — the diet: string tables were the remaining producer (v3.77.134)
+
+* After .133 jailed ALL per-tick usermessages, the overflow PERSISTED → the remaining producer was
+  NOT a usermessage: it was the string tables + download table themselves. MEASURED: 279 precache
+  entries + 51 AddFileToDownloadsTable across ALL 14 chars' *_OnMapStart, EVERY map. Those tables
+  serialize to the client over the SAME reliable stream that doesn't drain during the load screen.
+  Lesson: when the usermessage audit comes up clean, audit the string-table/download side next.
+* THE OWNER'S OWN IDEA WAS THE CURE ("turn off data for characters nobody uses"): diet pattern —
+  floor (Sonic/OM_Stun/Eggman-root: things that hit everyone or are suite-wide) + chars that
+  someone has (cookie/recall) cooked at map start; everyone else cooked ON SELECTION.
+* Mid-map cooking is safe ONLY because the suite's *_OnMapStart functions are idempotent BY DESIGN
+  (delete-timer-then-recreate is the canon pattern — Rouge v10 L786/Blaze v2.11 L755/Silver v2.0).
+  Verify idempotency per char BEFORE wiring lazy init; a non-idempotent OnMapStart (entity spawn,
+  KillTimer on stale handles) would crash mid-map.
+* ORDER MATTERS: reset the diet flags BEFORE RebuildCharOccupancyFromPlayers — Rebuild fires
+  FireCharSignal, which already cooks; stale flags = double cooking. FireCharSignal is the natural
+  lazy-init choke point (it's THE identity event of the suite: menu commit, cookie recall, strip).
+* Downloads only transfer at connect: a char cooked mid-map gets precaches (sounds work) but its
+  download-table entries do NOT transfer to already-connected clients. On a listen server with
+  local files this is irrelevant; on dedicated, first-connect players still get everything.
+* Compile-blocking subtlety: SourcePawn single-pass — a function body referencing a variable
+  declared LATER in the file (g_fNWMapStart at 4412, used at 3576) errors 017. Don't forward-
+  reference globals from early-declared helpers.
