@@ -263,7 +263,8 @@
 //  dos viejos, la musica se pelea.
 // =====================================================================================
 
-#define MD_VERSION "1.5.3-unificado"   // v1.5.3 (2026-12-13): RE-APLICA la cura v1.5.2 sobre la base 1.5.1 (perdida en el revert 88a43e7). v1.5.2 original (2026-12-12): LA CURA DEL SEND RELIABLE STREAM OVERFLOW (disparador confirmado por el owner: sucede AL CAMBIAR DE MAPA). Durante la pantalla de carga el cliente NO DRENA su cola fiable (v3.77.122 ya lo documentaba: "la 1ª carga va perfecta; al cambiar de capítulo, el cliente sigue conectado en la ventana de carga sin drenar su canal fiable") — y el asedio de la v1.4 podia CRUZAR el cambio de mapa: el timer SIN TIMER_FLAG_NO_MAPCHANGE seguia vivo entrando al mapa nuevo y disparaba cada 1 s: 2 ClientCommand ("music_dynamic_play/stop" = stringcmds FIABLES) + 12 stops SDKCall + 2 EmitSound POR CLIENTE hacia un cliente que no drena -> desborde la cola fiable -> el flag sticky re-imprime "send reliable stream overflow" en cada datagrama (la rafaga). LA CURA: [1] EL TIMER ya no cruza mapas (NO_MAPCHANGE) y nace en DIETA: burst de 4 ticks al armar la etapa + mantenimiento de 1 tick cada 10 s (el watchdog del tank y el soltar del timer siguen mirando cada 1 s — el tick de inspeccion no toca la red); [2] LA ETAPA MANDA EN EL HOOK: durante etapa exclusiva la musica nativa de la etapa se mata EN LA FUENTE (Plugin_Handled = cero bytes en el canal fiable, no se transmite-para) y si el juego insiste el re-arma dirigido por eventos revive el burst; [3] trafico fiable del asedio en regimen: antes ~17 msg/s/cliente TODO el battle -> ahora 0 en battle sana.   // v1.5.1 (2026-12-12): [1] FIX del spam del log reportado por el owner ("SV_StartSound: music/tank/tank.wav not precached (0)" ×N/segundo + el [NATIVO] del hook delante): el juego emite su música nativa server-side y esas rutas stock NUNCA estaban en la tabla de precache — ahora PrecacheAndDownload() precachea las 5 rutas del tank (g_TankWavs) + las 2 del boomer (pukricide): el SV_StartSound muere y la música nativa puede sonar de verdad (el bloqueo per-cliente de la v1.4 recién puede funcionar sobre algo audible); [2] md_native_debug ahora DEFAULT 0 (la tabla ya está COMPLETA y CONFIRMADA con datos reales; con 1 el [NATIVO] spamea varias veces por segundo — encenderlo solo para depurar rutas nuevas).
+#define MD_VERSION "1.5.1-unificado"   // v1.5.1 (2026-12-12): [1] FIX del spam del log reportado por el owner ("SV_StartSound: music/tank/tank.wav not precached (0)" ×N/segundo + el [NATIVO] del hook delante): el juego emite su música nativa server-side y esas rutas stock NUNCA estaban en la tabla de precache — ahora PrecacheAndDownload() precachea las 5 rutas del tank (g_TankWavs) + las 2 del boomer (pukricide): el SV_StartSound muere y la música nativa puede sonar de verdad (el bloqueo per-cliente de la v1.4 recién puede funcionar sobre algo audible); [2] md_native_debug ahora DEFAULT 0 (la tabla ya está COMPLETA y CONFIRMADA con datos reales; con 1 el [NATIVO] spamea varias veces por segundo — encenderlo solo para depurar rutas nuevas).
+
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -380,10 +381,7 @@ float    g_fPausedRemain = 0.0;              // tiempo que le quedaba a la etapa
 bool     g_bResumePending = false;           // reanudar cuando el fade de cierre termine
 
 // ---- bloqueo de musica nativa del juego (v1.4: generalizado) ----
-Handle   g_hSpamTimer = null;                  // el asedio (v1.5.3: burst/mantenimiento, NO_MAPCHANGE)
-int      g_iSiegeTicks = 0;                   // v1.5.3: ticks de burst restantes
-float    g_fNextSiege = 0.0;                  // v1.5.3: cuenta atras del mantenimiento (s)
-
+Handle   g_hSpamTimer = null;                  // el asedio de 1s (perfil completo o quirurgico)
 Handle   hSDK_StopMusic = null;                // Music::StopPlaying (SDKCall)
 
 // ---- deteccion de final ----
@@ -568,8 +566,6 @@ public void OnPluginEnd()
 // =====================================================================================
 public void OnMapStart()
 {
-    g_iSiegeTicks = 0;        // v1.5.3: dieta del asedio nace limpia
-    g_fNextSiege = 0.0;
     g_iStage = MDST_NONE;
     g_iStagePrio = 0;
     g_sStageSound[0] = '\0';
@@ -1123,21 +1119,6 @@ public Action SoundHook(int clients[64], int &numClients, char sample[PLATFORM_M
     if (g_cvNativeDebug.BoolValue && cat != MDNAT_IGNORE)
         LogMessage("[NATIVO] sample='%s' categoria=%s", sample, g_CatNames[cat]);
 
-// v1.5.3 LA ETAPA MANDA EN EL HOOK: durante una etapa EXCLUSIVA
-    // (tank/escape/LMS) la musica nativa de la MISMA etapa se mata EN LA
-    // FUENTE (Plugin_Handled = CERO bytes en el canal fiable: no se
-    // transmite y luego se para — era la guerra juego-reemite vs asedio-
-    // para de la v1.4, trafico fiable por ambos lados sin fin). Si el
-    // juego insiste (musica dinamica del CLIENTE, que este hook no ve),
-    // el re-arma dirigido por eventos revive el burst del asedio.
-    if ((g_iStage == MDST_TANK   && cat == MDNAT_TANK)
-     || (g_iStage == MDST_ESCAPE && cat == MDNAT_HORDE)
-     || (g_iStage == MDST_LMS     && cat == MDNAT_HORDE))
-    {
-        Siege_Rearm();
-        return Plugin_Handled;
-    }
-
     bool blockThis = false;
     if      (cat == MDNAT_TANK)   blockThis = g_cvBlockTank.BoolValue;
     else if (cat == MDNAT_HORDE)  blockThis = g_cvBlockHorde.BoolValue;
@@ -1228,39 +1209,13 @@ bool MD_ClientHearsCustom(int i)
 // exclusiva: receta original con truco del boomer + parada blanket) y
 // QUIRURGICO (menu/arranque/personal: solo stops por nombre — el vomito
 // real del boomer no se toca). Se suelta solo cuando ya no suena nada custom.
-// v1.5.3 LA DIETA DEL ASEDIO: el timer v1.4-era nacia eterno (1 tick/s por
-// siempre mientras durara la etapa) y SIN TIMER_FLAG_NO_MAPCHANGE — si la
-// etapa estaba viva al caer el capitulo, el asedio CRUZABA la pantalla de
-// carga disparando ClientCommand/SDKCall-stops a un cliente que NO DRENA su
-// cola fiable durante la carga = el disparador del "send reliable stream
-// overflow" al cambiar de mapa (el reporte del owner). AHORA: [a] el timer
-// es NO_MAPCHANGE (muere con el mapa); [b] nace como BURST de 4 ticks
-// seguidos (mata lo que ya estuviera sonando) y luego baja a un
-// mantenimiento de 1 tick cada 10 s; [c] el watchdog del tank y el soltar
-// del timer siguen mirando CADA 1 s (el tick de inspeccion es barato; lo
-// caro — el ClientCommand/stop por cliente — solo si hay algo que matar).
-#define MD_SIEGE_BURST   4     // ticks de burst al armar la etapa
-#define MD_SIEGE_EVERY  10.0  // s de mantenimiento entre pasadas
-
 void StartSpamTimer()
 {
     if (g_hSpamTimer == null)
     {
-        g_iSiegeTicks = MD_SIEGE_BURST;
         Timer_ApplyAllFixes(null);
-        g_hSpamTimer = CreateTimer(1.0, Timer_ApplyAllFixes, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+        g_hSpamTimer = CreateTimer(1.0, Timer_ApplyAllFixes, _, TIMER_REPEAT);
     }
-}
-
-// v1.5.3: re-arma dirigido por eventos — el juego volvio a intentar su
-// musica nativa (el SoundHook lo vio): burst corto otra vez (la musica
-// dinamica del CLIENTE solo la para el asedio; el hook no la ve).
-void Siege_Rearm()
-{
-    if (g_hSpamTimer == null)
-        StartSpamTimer();
-    else
-        g_iSiegeTicks = MD_SIEGE_BURST;
 }
 
 void StopSpamTimer()
@@ -1309,24 +1264,6 @@ public Action Timer_ApplyAllFixes(Handle timer)
     // v1.4: dos perfiles por cliente
     bool fullProfile = (g_iStage == MDST_TANK || g_iStage == MDST_ESCAPE || g_iStage == MDST_LMS);
 
-    // v1.5.3 LA DIETA: el asedio solo dispara su PASADA COMPLETA (la cara:
-    // ClientCommand + stops + truco del boomer por cliente) durante el
-    // burst de armado o el mantenimiento espaciado. Los ticks de 1 s entre
-    // medias SOLO miran (watchdog del tank + soltar del timer): un tick de
-    // inspeccion no toca la red.
-    bool fireNow = false;
-    if (g_iSiegeTicks > 0)
-    {
-        g_iSiegeTicks--;
-        fireNow = true;
-    }
-    else
-    {
-        g_fNextSiege -= 1.0;
-        if (g_fNextSiege <= 0.0) { g_fNextSiege = MD_SIEGE_EVERY; fireNow = true; }
-    }
-
-    if (fireNow)
     for (int i = 1; i <= MaxClients; i++)
     {
         if (!IsClientInGame(i) || IsFakeClient(i)) continue;
