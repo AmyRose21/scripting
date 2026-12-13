@@ -1,0 +1,109 @@
+===========================================================================
+ SUITE 3.77.137 — LA TRIPLE RETIRADA: CST-Guard + PathSense + NetWatch
+ Manager 3.77.134 -> 3.77.137 | UN archivo modificado (Sonic_ability_manager.sp)
+===========================================================================
+
+EL PEDIDO (del owner)
+--------------------------------
+"retirale a sonic habiliti manager CST-Guard y PathSense y NetWatch tambien,
+esos 3... el 1 lo tenia para que usara automaticamente el coso este de usar
+cuerpos especificos.. pero viendo todo el peo que se formo... mejor retirarlo,
+es mejor quitar funciones que puedan generar demasiadas peticiones y comandos
+no?"
+
+Respuesta directa a su pregunta: SÍ. Tras toda la guerra del overflow la
+regla es: todo lo que DISPARA tráfico (comandos, sondas VScript, haces TE,
+stats por segundo) puede encolarse en la ventana de carga de un cambio de
+mapa. Plugin callado = plugin a prueba de overflow. Y confirmado por
+evidencia propia del owner: quitando el manager el overflow desaparecía —
+el problema siempre fueron los PRODUCTORES, no el peso del smx.
+
+LO QUE SALIÓ DEL SMX (3 módulos completos, ~3.500 líneas fuente)
+--------------------------------
+[1] CST-Guard (cstguard.inc v3.1.0 — 2.694 líneas) — el guard de identidad
+    CST. Era TODO un sistema de peticiones:
+      * CSTGuard_Signal EJECUTABA el comando sm_<clave> (sm_amy / sm_sonic
+        / sm_rouge / ...) EN EL CONTEXTO del jugador cada vez que se
+        asignaba/recordaba un personaje (pedido viejo del owner de la
+        v3.77.55: "cuando se seleccione un personaje se llamara
+        directamente el sm_(cfg disponible)").
+      * Watchdog de barridos cada 30s que re-verificaba modelos y
+        re-disparaba applies con reintentos.
+      * Sonda/who VScript: Convars.SetValue (cstguard_probe / who) —
+        peticiones al DirectorScript.
+      * AutoExecConfig propio (cst_skinchange.cfg) + mapa de 14 perfiles.
+    FUERA: el #include, CSTGuard_Init(), CSTGuard_Clear/Signal en
+    FireCharSignal, el forward CSTGuard_OnResyncRequested(),
+    CSTGuard_Diag del sm_omdiag, la línea CST del sm_sjsver y la tabla
+    g_sCstCharKeys[MAX_CHARS] (su único consumidor vivo era PathSense,
+        también retirado — nadie más la leía, verificado).
+
+[2] PathSense (PathSense.inc v1.3 — 593 líneas) — la pasiva «Sentido de la
+    Ruta». Su latido de 1s disparaba trazos de 30+ haces TE hacia el canal
+    del cliente JUSTO cuando podía estar a media carga en el cambio de
+    mapa (las v1.2 y v1.3 de ese archivo eran parches PARA esa era de
+    overflow: gracia de 12s, lotes escalonados, puerta por spawn — quitar
+    el productor vence a parcharlo eternamente).
+    FUERA: el #include, PathSense_Init(), PathSense_OnMapStart /
+    OnClientDisconnect / OnCharSignal, la sonda del sm_sjsver y su
+    categoría del SuiteCfg (prefijo pathsense_ y sección de g_SuiteCat*).
+    Los comandos sm_pathall / sm_pathpassive y los cvars pathsense_* DEJAN
+    DE EXISTIR. l4d_path_to_goal.smx (plugin aparte, si lo tienes) sigue
+    siendo 100% funcional por sí mismo.
+
+[3] OM_NETWATCH (el bloque NW_* de ~230 líneas del manager) — el vigía de
+    red. Muestreaba por cliente por segundo GetClientAvgData / Packets /
+    Loss / Choke / Latency y lo escupía a consola+log — vigilancia que
+    genera peticiones para vigilar peticiones.
+    FUERA: el bloque NW_* completo, el convar om_netwatch, las 5 llamadas
+    (NetWatch_Frame / MapStart / MapEnd / RoundStart / Spawn) y los hooks
+    OnClientCommand + OnClientSettingsChanged (que eran EXCLUSIVAMENTE
+    suyos — verificado: ningún otro módulo del suite los declara).
+    Con esto el manager ya no toca NINGÚN comando entrante: cero
+    interceptación de la cola C>S.
+
+LO QUE QUEDA INTACTO (regression checks — todos PASS)
+--------------------------------
+ * La PUERTA ANTI-OVERFLOW del .133: el primer usercmd del cliente
+   (OnPlayerRunCmd: !IsFakeClient && !g_bOMSpawned -> OM_OpenPendingMenus)
+   sigue abriendo el canal de HUD/SBar y los menús pendientes. ES LA CURA.
+ * AvatarHide: Init + OnCharSignal vivos — la ocultación de equipo ligada
+   al avatar OM real funciona igual (FireCharSignal solo perdió a sus dos
+   invitados ruidosos).
+ * T_OMStatusHUD + T_SBarThink detrás de la puerta; el pulso de pausa de
+   Tails sigue siendo la primera línea de OnGameFrame.
+ * El forward global Sonic_OnCharacterChanged y el native
+   Sonic_GetPlayerCharIndex siguen vivos para plugins de terceros.
+ * MusicDirector v1.5.2 (plugin aparte) — intacto, no se toca.
+ * Los 14 kits de personajes: CERO cambios de gameplay. Nada de sus
+   includes se movió en esta entrega.
+
+NÚMEROS
+--------------------------------
+ Manager .sp: 7.212 -> 6.904 líneas (-308)
+ Compilación: 0 errores / 0 warnings (spcomp64 1.12.0.7265; el único
+   warning del output es halflife.inc:655 "CreateDialog deprecated",
+   del SDK, pre-existente en la 3.77.134 también)
+ smx: 728.436 -> 686.308 B (-42.128 B, -5,8%)
+ Code 2.062.664 / data 1.085.932 B
+
+FOLLOW-UP MANUAL EN TU SERVER (no es código — 3 pasos de higiene)
+--------------------------------
+ 1. addons/sourcemod/plugins/cst_skinchange.smx: BÓRRALO si algún día lo
+    reinstalaste (debe seguir FUERA — el guard embebido ya no existe, y el
+    suelto duplicaría comandos).
+ 2. cfg/sourcemod/cst_skinchange.cfg y las líneas pathsense_* /
+    cstguard_* del Sonic_Suite.cfg: quedan como TEXTO INERTE (nadie los
+    lee ya). Se pueden borrar por higiene; no rompe nada dejarlos.
+ 3. Los cuerpos específicos CST (amy.cfg / sonic.cfg / rouge.cfg...) ya NO
+    se aplican solos por el guard: el suite monta los avatares OM como
+    siempre desde su propio menú (blaze/silver/sonic/... espejo R/L). Si
+    algún día quieres los cuerpos CST de vuelta, es reincorporar el
+    cstguard.inc (está en el repo, intacto) + recompilar.
+
+MEMORIA ACTUALIZADA
+--------------------------------
+ LEARNING.md §Task 76 (§5duodecies) + WORKLOG + CACHE_suite_code.md +
+ CACHE_function_index.txt (entradas purgadas + nota de remoción) + este
+ CAMBIOS_377137. Zip = SOLO el manager .sp + memoria + el smx compilado.
+===========================================================================

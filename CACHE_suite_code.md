@@ -1,13 +1,7 @@
 # SUITE CODE CACHE — safety cache (what each file does and how it connects)
 
-Last updated: 2026-12-13 (Task 75) · repo HEAD `8faf534` -> delivery **v3.77.134 = THE SMX DIET**
-(Task 75: prose-only QoL — sm_sjsver banner 40.7KB->285 chars + module banners + convar descs capped
-~90 chars across 17 includes; smx 751,096->728,436 B; ZERO logic/FX/network lines touched; smx
-anatomy MEASURED: code 2.15MB=51% real logic of 1,736 live functions (0 dead code), data 1.31MB
-(578KB per-client arrays + 302KB strings), dbg 580KB NOT disable-able in spcomp 1.12) · previous
-delivery v3.77.133 (Task 74: FIX convar om_netwatch + PUERTA POR USERCMD — first RunCmd of the map
-is the real drain signal; Task 73: suite-wide gate; Task 72: MD siege) · manager **v3.77.134** (7,213
-lines) + **sonic.inc v6.55-OM** (10,592
+Last updated: 2026-12-12 (Task 70) · repo HEAD `218a2e0` (Tasks 63-69 docs still uncommitted
+in the working tree) · manager **v3.77.129** (6,896 lines) + **sonic.inc v6.55-OM** (10,592
 lines) + **MusicDirector v1.5.1** (2,458 lines) — **the LSA is LIVE as Sonic's ability 4 (key
 B): chain + chase camera (T65) + anti-stuck (T66) + bounce layer (T67) + rail doctrine (T68)
 + anti-glue cure (T69) + THE TREE CURE (T70: the engine moves players with HULL traces, never
@@ -31,7 +25,7 @@ in git history and in LEARNING.md §6 if the owner ever wants it back.)**
 | 3458 | `#define PLUGIN_VERSION "3.77.129"` + the full changelog notes (one giant line: v3.77.129 tree cure + MusicDirector fix first, then v3.77.128 anti-glue, v3.77.127 rail doctrine, v3.77.126 bounce layer, v3.77.125 anti-stuck, v3.77.124 LSA camera, v3.77.123 LSA ability 4, v3.77.122 tank combo, then the v3.77.119/v3.77.118 notes; 3.77.120/121 were the reverted LSA versions) |
 | ~2093-3890 | Includes (30): `sourcemod`, `sdktools`, `sdkhooks`, `clientprefs`, `left4dhooks`, `sdktools_trace`, then the suite in dependency order: `OM_Stun`, `colors`, `SBar`, `Speed_sonic`, `Tails`, `sonic`, `Metal`, `Witch_Flight`, `SI_Stagger`, `Knuckles`, `Amy`, `Sally`, `Shadow`, `Cream`, `Eggman`, `Blaze`, `Silver`, `Kolossos`, `Rouge`, `Sage`, `Doll_System`, `cstguard`, `PathSense`, `AvatarHide`. Order matters (comments give the reasons) |
 | 4290 | `public void OnPluginStart()` (creates every convar of the suite, registers the commands) |
-| 5125 | `Cmd_ShowSuiteVersion` (version reply — Task 75 diet: the reply banners are now ONE short line each: manager version line + cstguard + MD + avatarhide + pathsense; the 40.7KB single-literal banner is GONE from the data segment) |
+| 5125 | `Cmd_ShowSuiteVersion` (version reply) |
 | 5530 | `OnGameFrame` |
 | 5914 / 5971 / 6033 | `OnMapStart` / `OnMapEnd` / `OnRoundStart` |
 | 6052 | `OnClientPutInServer` |
