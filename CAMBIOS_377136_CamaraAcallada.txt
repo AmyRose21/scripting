@@ -1,0 +1,108 @@
+===========================================================================
+ SUITE 3.77.136 — SONIC v6.57: "LA CÁMARA ACALLADA, CON PRUEBA EN VIVO"
+ sonic.inc v6.56-OM -> v6.57-OM | Manager 3.77.134 -> 3.77.136
+===========================================================================
+
+EL PEDIDO (del owner)
+--------------------------------
+"crearas una version nueva del lsa con el fix de la camara para ver si
+acallamos eso 1 vez y para siempre" (tras descartar la 135 de sonidos y
+restaurar la 3.77.134). Base: el RESTORE del owner (3.77.134 / sonic.inc
+v6.56b) — que YA trae el fix v6.56 del overflow. Esta entrega lo vuelve
+INVARIANTE y le pone medidor.
+
+QUÉ TRAE LA 3.77.134 RESTAURADA (ya la tienes montada)
+------------------------------------------------------
+El fix v6.56: la vista se escribe UNA vez al montar la cámara (CamStart)
+y UNA vez al devolverla (CamEnd); el TeleportEntity del info_target mueve
+la cámara cada frame SIN tocar el canal; el FOV solo si difiere. El
+asesio del MusicDirector v1.4 ya no cruza mapas (v1.5.2) y el HUD/SBar
+no le hablan al canal en la pantalla de carga (puerta del usercmd .133).
+TODO eso sigue igual — la 136 no toca NADA de eso.
+
+QUÉ AÑADE ESTA 3.77.136 (3 piezas, sonic.inc + manager)
+--------------------------------------------------------
+[1] EL WRAPPER DE LA VISTA — Sonic_OM_SetView (sonic.inc v6.57):
+    TODO SetClientViewEntity del suite pasa por él — queda UN solo call
+    site de SetClientViewEntity en TODO el árbol (verificado: 1 uso real;
+    los demás eran comentarios). Cada llamada = 1 SVC_SetView FIABLE (leak
+    netmessages.h: m_bReliable=true por defecto; el juego solo lo emite
+    al spawn del player), y cada una cuenta en 2 contadores vivos:
+      g_iSonicLSAViewWrites — total desde el load del plugin
+      g_iSonicLSAViewChain  — las de la cadena ACTUAL (se resetea al
+                              montar cada cámara)
+[2] LA PRUEBA EN VIVO — sm_lsacamstat (manager 3.77.136): imprime los
+    dos contadores y el VEREDICTO:
+      - cadena actual 0  = no hay cadena LSA abierta
+      - cadena actual 1  = cámara montada, cadena en vuelo (normal)
+      - cadena actual 2  = SANA — la cadena cerró su ciclo exacto
+                           (1 montaje + 1 devolución)
+      - MÁS DE 2         = algo volvió a escribir la vista por frame:
+                           EL BUG DE LA v6.50 VOLVIÓ y el comando lo
+                           canta en el acto.
+    (El hardening suma 1 si mató una huérfana — ver [3]; cualquier otra
+    cifra extra es regresión.)
+[3] EL HARDENING DEL MONTAJE — CamStart: si una cámara previa sobrevivió
+    (crash/huérfana), la mata ANTES de crear la nueva (Kill + ref=0) y
+    restaura viewmodel+vista si el cliente sigue en juego. La cámara
+    huérfana ya no puede quedar transmitiéndose (FL_EDICT_ALWAYS) con su
+    ref muerto. CamEnd ahora devuelve la vista por el WRAPPER (contado).
+
+POR QUÉ ESTO "ACALLA 1 VEZ Y PARA SIEMPRE"
+------------------------------------------
+El bug nació de aplicar la doctrina v6.12 (re-afirmar cada frame) a un
+MENSAJE DE RED — la cura v6.56 lo quitó, pero quedaba invisible: nada
+auditable impedía que un futuro cambio lo reintrodujera. Ahora la
+escritura de vista del suite pasa por un embudo con contador, y el
+contador se lee en vivo desde consola: si el número por cadena se pasa
+de 2, LO SABES AL INSTANTE, sin esperar al overflow ni a la ráfaga del
+flag sticky. El bug dejó de ser posible-en-silencio.
+
+CONVARS: ninguno nuevo (sonicom_lsa_cam sigue siendo la palanca: 0 =
+primera persona v6.49 exacta). El LOOK no cambia: cámara de persecución
+idéntica, misma transición, mismo FOV.
+
+COMPILACIÓN
+-----------
+spcomp64 1.12.0.7265 linux (el de siempre), -i árbol del repo:
+0 errores / 1 warning pre-existente (halflife.inc CreateDialog — el
+mismo compilando la baseline 3.77.134 restaurada, verificado antes de
+tocar nada). Code 2.157.476 -> 2.158.436 (+960). smx 753.210 B.
+Forense del payload zlib @482: 15/15 marcadores (v6.57-OM x2, 3.77.136
+x4, Sonic_OM_SetView x2, los 2 contadores, sm_lsacamstat + Cmd_LSACamStat,
+Sonic_LSACamStart/Think/End x2 c/u, sonicom_lsa_cam, el texto del
+veredicto, SetClientViewEntity, LIGHT SPEED ATTACK x3).
+Diff vs 3.77.134 restaurada: SOLO 2 archivos (sonic.inc 57 líneas /
+manager 27), 5 hunks en sonic.inc (header versión, bloque contadores,
+wrapper+CamStart, CamEnd).
+
+INSTALACIÓN (3 archivos de siempre)
+-----------------------------------
+  1. plugins/Sonic_ability_manager.smx   (el de este paquete)
+  2. scripting/Sonic_ability_manager.sp  (3.77.136)
+  3. scripting/include/sonic.inc          (v6.57-OM)
+sm plugins reload Sonic_ability_manager
+Verifica: sm_sjsver -> 3.77.136 con "LA CÁMARA ACALLADA".
+
+PLAN DE PRUEBA (4 puntos — el juicio del LSA)
+---------------------------------------------
+1. sm_sjsver dice 3.77.136 / sonic.inc v6.57-OM.
+2. LA PRUEBA EN VIVO: usa el LSA (B) 5-10 veces contra especiales y
+   al terminar cada cadena corre sm_lsacamstat — la cadena actual debe
+   leer 2 (SANA) y el total debe crecer de a 2 por cadena. Con la
+   v6.50 una sola cadena larga ya disparaba la ráfaga; con esta, si
+   el contador por cadena se pasa de 2, el comando te dice QUE algo
+   está escribiendo la vista de más — y si se mantiene en 2, tienes la
+   PRUEBA NUMÉRICA de que el canal fiable de la cámara está acallado.
+3. El LOOK de la cámara: idéntico al de siempre (persecución lenta,
+   pull-out, FOV 110, viewmodel fuera/vuelta). Nada visible cambió.
+4. Consola limpia: ni un "send reliable stream overflow" tras cadenas
+   largas + cambio de mapa (el asedio del MusicDirector sigue curado
+   desde la 1.5.2).
+
+ROLLBACK
+--------
+- Solo el medidor/wrapper no se puede desactivar (es estructura, no
+  gameplay) — pero NO cambia comportamiento visible: la 3.77.134
+  restaurada ES el rollback (mismo fix v6.56 sin contador).
+- Solo la cámara: sonicom_lsa_cam 0 (primera persona de la v6.49).

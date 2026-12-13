@@ -1,0 +1,130 @@
+===========================================================================
+ EL EXPERIMENTO DEL OWNER: EL LSA AISLADO EN UN PLUGIN PROPIO
+ Manager 3.77.119-LB  +  Sonic_LSA.smx v1.0-aislado (por lsa_bridge.inc)
+===========================================================================
+
+EL PEDIDO
+---------
+"haremos esto pondremos el LSA como un plugin aparte y usare la version
+que te pase cual es la estrategia simple agarra el LSA de sonic y
+tranformalo en un plugin aparte que conecte con el manager (usaras la
+base que te subi la 119)" — tras ver que la 3.77.136 seguia dando el
+"send reliable stream overflow" en el listen server.
+
+POR QUÉ LA 119 ES LA BASE PERFECTA
+-----------------------------------
+La 119 es la ULTIMA version que NO conocio el LSA (nacio en la 3.77.124)
+y LA QUE TU MISMO CONFIRMASTE que "funciona sin dar overflow". Su arbol
+es tu restore exacto: sonic.inc v6.45, cero SetClientViewEntity, cero
+camara. La usamos como CUERPO LIMPIO y le damos el puente.
+
+LO QUE HAY EN EL PAQUETE
+------------------------
+1. Sonic_ability_manager_119LB.smx  — TU manager 3.77.119 exacto +
+   4 parches quirurgicos de puente (ver abajo). sm_sjsver dice
+   "3.77.119-LB".
+2. Sonic_LSA.smx + Sonic_LSA.sp     — EL LSA COMPLETO en plugin
+   PROPIO: la cadena SRB2 (busqueda puntuada + golpe + siguiente),
+   el vuelo de rastreo (13 rayos + doctrina del commit + giro
+   acotado), anti-atasco (desvios + skip), capa de rebote especular,
+   doctrina del riel + nudge, Y LA CAMARA v6.56/57 con el fix del
+   overflow (vista 1x al montar + 1x al devolver, TODO por el wrapper
+   con contadores) + sm_lsacamstat (el medidor en vivo del canal
+   fiable de ESTE plugin).
+3. include/lsa_bridge.inc           — el contrato: 4 natives
+   OPCIONALES (TryAbility4 / ForceEnd / IsActive / CamStat) +
+   guards. El manager las marca MarkNativeAsOptional: si Sonic_LSA.smx
+   NO esta cargado, NADA rompe.
+4. include/sonic.inc                — TU sonic.inc v6.45 de la 119,
+   INTACTO (byte a byte: no se toco para nada).
+5. diffs/manager_119_vs_119LB.diff  — los 63 lineas EXACTAS que
+   separan tu 119 del 119-LB (audita la cirugia).
+
+LOS 4 PARCHES DEL MANAGER (nada de gameplay toca)
+--------------------------------------------------
+[1] #include <lsa_bridge> (despues de <sonic>).
+[2] En AskPluginLoad2: LSABridge_MarkOptional() — sin esto, un native
+    de un plugin ausente = error fatal al cargar. Con esto: opcional.
+[3] OnAllPluginsLoaded/OnLibraryAdded/OnLibraryRemoved prenden/apagan
+    g_bLSABridgeOn con LibraryExists("sonico_lsa").
+[4] La B de SONIC en Command_Ability4: si el bridge esta prendido
+    delega Sonic_LSA_TryAbility4 (el plugin hace TODOS sus gates);
+    si no, avisa "[LSA] El plugin Sonic_LSA.smx NO esta cargado" y el
+    juego corre normal. + el bind "bind b sm_sjs_ability4" para
+    SONIC_INDEX + los funnels (CleanupCharModuleState y
+    OnClientDisconnect) cortan la cadena externa.
+
+QUE CAMBIA EN EL JUEGO (importante)
+------------------------------------
+El plugin aislado es FIEL a la fisica/red del LSA pero NO trae lo
+visual del suite (la bola, el avatar escondido, el OM_Stun con
+estrellas): Sonic vuela "a cara descubierta" con estela laserbeam,
+el golpe hace dano directo SDKHooks (witch x2) y congelado corto
+nativo. El medidor y el canal fiable son EXACTOS — que era lo que
+el experimento pide. Convars propios: lsax_* (mismos defaults que
+sonicom_lsa*). Comandos: sm_lsacamstat (medidor) + sm_lsatest
+(activa desde consola sin bind).
+
+===========================================================================
+ LA MATRIZ DIAGNOSTICA — EL JUICIO
+===========================================================================
+Corre el listen server con el manager 119-LB SIEMPRE puesto, y alterna
+SOLO el plugin del LSA:
+
+ ESCENARIO A (sin LSA):
+   plugins/Sonic_LSA.smx RETIRADO (o "sm plugins unload Sonic_LSA")
+   + B de Sonic -> "[LSA] El plugin Sonic_LSA.smx NO esta cargado"
+   + cambia de mapa 2-3 veces, juga cadenas largas de otras habilidades
+   RESULTADO ESPERADO: cero overflow (la 119 limpia de siempre).
+
+ ESCENARIO B (con LSA):
+   plugins/Sonic_LSA.smx PUESTO (o "sm plugins load Sonic_LSA")
+   + B de Sonic -> el LSA vuela (cadenas de golpes, camara, todo)
+   + usa el LSA 10-15 veces, cadenas largas, + cambios de mapa
+   + tras cada cadena: sm_lsacamstat (debe decir cadena=2 SANA)
+   RESULTADOS:
+   [B1] SIN overflow  -> EL LSA NO ES EL CULPABLE: la sobrecarga
+        viene del CUERPO del manager (interaccion de la masa de .inc
+        en el mismo smx / string tables / usermessages) — la teoria
+        del owner gana y se investiga por otro lado.
+   [B2] CON overflow (y sm_lsacamstat en 2) -> el productor NO es la
+        camara ni el vuelo: es otra pieza del LSA que solo se enciende
+        con el (sonidos por golpe, trails TE, el info_target...) o la
+        COEXISTENCIA manager+plugin en el listen. Con el plugin
+        aislado cada pieza se apaga por convar (lsax_cam 0 = sin
+        camara; lsax_bounce 0; etc) para acorralarlo.
+
+LA PROMESA DEL EXPERIMENTO: si A esta limpio y B revienta, el LSA
+esta JUZGADO culpable por aislamiento — y cada pieza suya tiene
+convar para acorralar al productor exacto. Si A y B estan limpios,
+el LSA esta ABSUELTO y el culpable es el resto del suite — y la
+3.77.136 (que ya tienes) es la linea de base sana con la que seguir.
+
+INSTALACION (3 archivos + el opcional)
+--------------------------------------
+  1. plugins/Sonic_ability_manager.smx   <- el 119-LB de este paquete
+  2. scripting/Sonic_ability_manager.sp  <- el 119-LB
+  3. scripting/include/sonic.inc         <- el de la 119 (INTACTO)
+  4. scripting/include/lsa_bridge.inc     <- NUEVO (necesario)
+  5. plugins/Sonic_LSA.smx + scripting/Sonic_LSA.sp  <- EL LSA
+     (ponlo o quitale segun el escenario de la matriz)
+
+sm plugins reload Sonic_ability_manager  (el LSA se carga despues,
+o antes: da igual — el bridge se prende en OnAllPluginsLoaded)
+
+ROLLBACK
+--------
+- Escenario A = tu 119 de siempre (quita Sonic_LSA.smx nada mas).
+- Todo de vuelta: usa tu paquete suite_377119_dos_variantes.zip
+  original (los 4 archivos de siempre) — cero rastro del experimento.
+
+COMPILACION (ambos)
+-------------------
+spcomp64 1.12.0.7265: manager 0 errores (2096008 code, smx 735137 B);
+plugin 0 errores (56156 code, smx 23462 B); 1 warning SDK pre-existente
+en ambos (halflife.inc CreateDialog — el mismo de la 119 baseline).
+Forense: manager trae el bridge completo (natives + bind + funnels);
+plugin trae los 25 simbolos (LSAX_Think/CamStart/Scan/Detour/End...),
+1 SOLO SetClientViewEntity REAL en el codigo (linea 1130 — el wrapper
+LSAX_SetView) y CERO en el manager/sonic.inc. sm_lsacamstat vive en el
+plugin aislado: el numero del juicio.

@@ -762,28 +762,3 @@ verify before delivering; never present an untested fix as confirmed.
 * Verification-script lesson: count checkers must distinguish CODE from CHANGELOG PROSE (the
   version banner quotes CreateConVar("om_netwatch") textually). Count code-anchored patterns,
   not bare substring counts, or you'll chase phantom duplicates.
-
-
-## 5sexies. Task 75 — the diet: string tables were the remaining producer (v3.77.134)
-
-* After .133 jailed ALL per-tick usermessages, the overflow PERSISTED → the remaining producer was
-  NOT a usermessage: it was the string tables + download table themselves. MEASURED: 279 precache
-  entries + 51 AddFileToDownloadsTable across ALL 14 chars' *_OnMapStart, EVERY map. Those tables
-  serialize to the client over the SAME reliable stream that doesn't drain during the load screen.
-  Lesson: when the usermessage audit comes up clean, audit the string-table/download side next.
-* THE OWNER'S OWN IDEA WAS THE CURE ("turn off data for characters nobody uses"): diet pattern —
-  floor (Sonic/OM_Stun/Eggman-root: things that hit everyone or are suite-wide) + chars that
-  someone has (cookie/recall) cooked at map start; everyone else cooked ON SELECTION.
-* Mid-map cooking is safe ONLY because the suite's *_OnMapStart functions are idempotent BY DESIGN
-  (delete-timer-then-recreate is the canon pattern — Rouge v10 L786/Blaze v2.11 L755/Silver v2.0).
-  Verify idempotency per char BEFORE wiring lazy init; a non-idempotent OnMapStart (entity spawn,
-  KillTimer on stale handles) would crash mid-map.
-* ORDER MATTERS: reset the diet flags BEFORE RebuildCharOccupancyFromPlayers — Rebuild fires
-  FireCharSignal, which already cooks; stale flags = double cooking. FireCharSignal is the natural
-  lazy-init choke point (it's THE identity event of the suite: menu commit, cookie recall, strip).
-* Downloads only transfer at connect: a char cooked mid-map gets precaches (sounds work) but its
-  download-table entries do NOT transfer to already-connected clients. On a listen server with
-  local files this is irrelevant; on dedicated, first-connect players still get everything.
-* Compile-blocking subtlety: SourcePawn single-pass — a function body referencing a variable
-  declared LATER in the file (g_fNWMapStart at 4412, used at 3576) errors 017. Don't forward-
-  reference globals from early-declared helpers.
