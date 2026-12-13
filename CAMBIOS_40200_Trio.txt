@@ -1,0 +1,71 @@
+===========================================================================
+ SONIC JUMP SURVIVORS — MANAGER v4.02.00-trio
+===========================================================================
+
+QUE ES
+------
+El manager con el TRÍO re-incluido y el menú de personaje habilitado de
+nuevo, sin un solo comentario en el .sp (el log/notes viven en este
+archivo aparte, como pediste).
+
+EL TRÍO (sus includes vuelven al .sp)
+-------------------------------------
+* SONIC — con TODO su sistema de EVA: anillos (el daño golpea los
+  anillos antes que la vida), esquiva de agarres (lengua/pounce/jockey/
+  charger/vómito/boomer/witch con sus convars sonic_dodge_*), Spindash/
+  DropDash (Z), Peel Out (X), Homing Attack, Super Jump (C), LIGHT SPEED
+  ATTACK (B), revive con anillos, avatar sonic_avatar_om.
+* AMY — golpe en área + defensa (Z), CARTAS DEL TAROT (X), HAMMER THROW
+  (C), modo propio con V y B (binds c/v/b dedicados), Furia cuando Sonic
+  la protege, counter de tanque y agarres, avatar amy_avatar_om.
+* METAL SONIC — Destructive Charge (Z), V. Maximum Overdrive (C),
+  Self Repair (X), inmunidad de control en embestida, pasiva de daño 0
+  durante la embestida, avatar metal_avatar_om.
+
+LA COBERTURA (para que NO se repita lo de la carga infinita)
+------------------------------------------------------------
+LA PUERTA v3.77.133 va COMPLETA en esta build:
+* Ningún panel (HUD/SBar/KeyHintText) se envía a un humano hasta su
+  PRIMER COMANDO DE USUARIO del mapa — la ventana de carga del cambio
+  de mapa es zona de no-envío (esa era la causa raíz: los mensajes
+  confiables a 5 Hz hacia un cliente que no drena = overflow del canal).
+* Los menús pendientes se aplazan (g_bOMMenuPending) y se abren al
+  entrar de verdad.
+* Reset por mapa nuevo, por slot nuevo y por desconexión.
+* El medidor de flow (sm_omflow / sm_omflowtop, Task 79) sigue dentro:
+  si algo vuelve a comer banda, lo VES en KB/s por cliente y por canal.
+
+EL MENÚ !sc (completo)
+----------------------
+* 14 personajes + "Sin personaje". Estados: [Actual] / (No disponible)
+  / (Apagado om_char).
+* Persistencia total: cookie por jugador (sj_char_choice) + dueños por
+  SteamID (data/sonic_jump_survivors_owners.cfg) + re-ocupación de slots
+  al cambiar de mapa + re-validación al reconectar (char apagado o
+  ocupado -> menú de nuevo).
+* Amy y Sage: exclusivas de admin (sj_amy / sj_sage).
+* Los 11 personajes NO incluidos aparecen "(Apagado om_char)" — sus
+  convars om_char_* existen pero por defecto en 0 (encenderlos requeriría
+  re-incluir sus .inc; el tree en scripting/include está intacto).
+
+ARCHIVO PELADO
+--------------
+* 0 comentarios en el .sp (2,689 líneas, 100 KB). Los "//" que verás
+  dentro son DATOS (los encabezados del Sonic_Suite.cfg que el plugin
+  escribe), no comentarios.
+* Compilación: 0 errores. Los warnings son parámetros sin uso en los
+  stubs puente (esperables) + 1 nota del SDK.
+
+INSTALACIÓN
+-----------
+1. Sonic_ability_manager.smx -> addons/sourcemod/plugins/ (reemplaza).
+2. Reinicia o sm plugins reload Sonic_ability_manager.
+3. !sc o sm_sc -> menú de personaje. sm_sjsver -> "4.02.00-trio".
+
+VERIFICACIÓN
+-----------
+* Auditoría binaria: trío + EVA + menú + medidor + puerta + native
+  dentro; stubs de los no-incluidos presentes solo como puentes vacíos.
+* Prueba de fuego de la puerta: cambia de capítulo con el HUD activo
+  (sm_omhud 1) — la pantalla de carga NO debe colgarse y los paneles
+  reaparecen al recuperar control.

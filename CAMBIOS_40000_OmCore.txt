@@ -1,0 +1,71 @@
+===========================================================================
+ OM CORE v4.00.0 — LA RECONSTRUCCIÓN DEL MANAGER (Task 79)
+ Manager 3.77.139-sonicoff -> 4.00.0-omcore | sonic.inc v6.57-OM prístino
+===========================================================================
+
+TU PLAN (oficial, entregado completo)
+--------------------------------------
+1. "Volver a colocar como confiables las cosas que quité" — los efectos de
+   Amy que no funcionaban tenían DOS causas, y las dos se retiraron:
+   a) LA PUERTA (Task 77): suprimía Print*/HintText/KeyHintText a clientes
+      en ventana de carga — se eliminó COMPLETA (12 sitios, auditada).
+   b) LOS STUBS (Task 78): los helpers compartidos de sonic.inc (ragdolls,
+      TEs, breakables — el motor de Amy/Knuckles/Rouge) — sonic.inc volvió
+   PRÍSTINO v6.57-OM. Ahora los efectos salen cuando deben salir: otra vez
+   confiables como antes.
+2. "Inhabilitar a todos los personajes" — HECHO con switches de runtime:
+   om_master (default 0) + om_char_<clave> x14 (todas default 0). Nadie
+   puede seleccionar personaje: el menú los muestra "(Apagado om_char)" en
+   gris, la cookie de un personaje apagado se resetea, y el handler los
+   rechaza. Encender uno es UN convar — sin recompilar.
+3. "Reconstrucción mejor optimizada y eficaz" — el manager renació como
+   OM CORE v4.00.0: el gameplay queda intacto (probado en vivo), la puerta
+   fuera, y entra EL MEDIDOR DE FLOW.
+
+EL MEDIDOR DE FLOW (la pieza de tu diseño)
+------------------------------------------
+* sm_omflow — el reporte de banda: KB/s por cliente, % del presupuesto
+  (om_flow_budget, default 2.0 KB/s), y desglose por canal: chat (SayText2
+  = confiable), hud (HintText/KeyHintText = confiable), fx (Shake/Fade =
+  confiable).
+* sm_omflowtop — el ranking de productores: bytes acumulados por
+  usermessage (el que más manda, arriba).
+* Mide 12 usermessages con HookUserMessage (normal, NO intercept: medir
+  nunca debe bloquear el flujo). Los bytes = tamaño del payload
+  (BfGetNumBytesLeft). Ventana móvil de 10s por cliente.
+* ATRIBUCIÓN HONESTA: SourceMod no expone "quién llamó PrintToChat" — el
+  hook ve el mensaje ya emitido. El reporte ES por receptor (el flujo que
+  cada jugador consume en su canal) + desglose por canal de contenido.
+  Para tu plan de control: enciende personajes 1x1 con om_char_* y mira
+  cómo cambia el KB/s de cada cliente — ahí está "cuánto manda cada uno".
+
+CÓMO USARLO (tu protocolo de control)
+-------------------------------------
+1. Instala (smx -> plugins/). sm_sjsver debe decir "4.00.0-omcore".
+2. En la consola: sm_omflow  (banda por cliente) / sm_omflowtop (ranking).
+3. Enciende UN personaje: om_char_sonic 1 (o el que quieras probar).
+4. Juega con él y mira su KB/s en sm_omflow. Ese es su costo real.
+5. Enciende el siguiente, mide de nuevo. Cuando algún canal dispare el
+   presupuesto (om_flow_budget), ahí está el productor a domesticar.
+
+COMPILACIÓN / VERIFICACIÓN
+--------------------------
+spcomp64 1.12.0.7265: 0 errores / 1 warning pre-existente del SDK
+(halflife.inc CreateDialog — idéntico a la .138). Auditoría binaria
+(scripts/omcore_verify.py): VÁLIDA — el medidor DENTRO (sm_omflow,
+om_master, OM_FlowHook...), la puerta y el sonicoff FUERA (0 apariciones
+de g_bOMSpawned/OM_Send_Clnt/SONIC_TEST_DISABLE en la image).
+
+INSTALACIÓN
+-----------
+1. Cierra el servidor (o sm plugins unload Sonic_ability_manager).
+2. Sonic_ability_manager.smx -> addons/sourcemod/plugins/ (reemplaza).
+3. El .sp y sonic.inc -> scripting/ solo si recompilas por tu cuenta.
+4. Arranca: sm_sjsver -> "4.00.0-omcore". sm_omflow para el medidor.
+5. (Opcional) cfg/sourcemod/Sonic_Suite.cfg: om_master 1 + los
+   om_char_* que quieras — o déjalo 0 y pruébalos 1x1 desde consola.
+
+MEMORIA ACTUALIZADA (va siempre en el zip)
+------------------------------------------
+LEARNING.md (Task 79) · worklog.md · CAMBIOS_40000 (este) ·
+DECOMPILE_DICT (build v4.00.0) · CACHE_function_index + CACHE_suite_code.

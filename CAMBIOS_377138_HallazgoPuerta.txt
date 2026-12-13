@@ -1,0 +1,105 @@
+===========================================================================
+ SUITE 3.77.138 — EL HALLAZGO DEL OWNER + LA CARGA TARDÍA (DOCTRINA)
+ Manager 3.77.129 -> 3.77.138 | sonic.inc v6.55 -> v6.57-OM | MusicDirector
+ v1.5.1 -> v1.5.3
+===========================================================================
+
+EL HALLAZGO (la pieza que faltaba)
+--------------------------------------
+Tu nota: "Si estás programando tus propios plugins en SourceMod, evita usar
+USERMSG_RELIABLE dentro de OnGameFrame o timers muy rápidos como 0.1s;
+déjalo en 0 para mensajes visuales frecuentes" + tu pregunta: "¿hasta los
+movimientos están usando todo lo que está ahí? es confiable y no creo que
+todos deban ser así, ¿verdad? excepto casos muy concretos".
+
+VERIFICADO contra el fuente de SourceMod (no contra foros):
+* PrintCenterText / PrintToChat / PrintHintText / KeyHintText / SayText2 /
+  VGUIMenu (menús) — TODOS salen con USERMSG_RELIABLE. El core lo tiene
+  hard-codeado (HalfLife2.cpp: TextMsg ~627, HintTextMsg ~704, VGUIMenu
+  ~775). No hay forma de "dejarlo en 0" desde un plugin: la bandera la
+  pone el core, no el script.
+* Los que SÍ son no-confiables (la lista corta real): TE_* (las haces de
+  efectos), EmitSound (audio), y los deltas de entidades (origin/angles/
+  velocity/netprops — los "movimientos"). AHÍ tenías razón: los
+  movimientos ya iban por el canal correcto (TeleportEntity = delta no
+  confiable; verificado en Task 71 contra la leak y re-confirmado).
+* La nota de Task 71 que decía lo contrario era ERRÓNEA y quedó corregida
+  en LEARNING.md. Tu hallazgo corrigió el mapa mental completo.
+
+LA DOCTRINA (a partir de ahora, para todo el suite)
+--------------------------------------------------
+1. "Visual" ≠ no-confiable. En SourceMod stock, TODO usermessage se asume
+   confiable. La única lista corta de excepciones: TE_*, EmitSound, deltas.
+2. Antes de re-afirmar algo por frame, preguntar QUÉ MENSAJE DE RED emite.
+3. La ventana de carga (cambio de mapa) es zona SIN ENVÍOS: nada confiable
+   hacia un cliente que no drena. La señal de "cargó de verdad" es el
+   PRIMER USERCMD (no player_spawn — dispara antes de que el host termine
+   de cargar; no IsClientInGame — es true durante la pantalla de carga).
+4. Un productor eliminado le gana a un productor parcheado (regla Task 76).
+
+LO ENTREGADO (todo sobre la base revertida 88a43e7 que subiste)
+----------------------------------------------------------------
+[A] MANAGER 3.77.129 -> 3.77.138 — LA PUERTA (la idea que pediste):
+    "retrazar la carga... hasta el punto donde finalmente haya de verdad
+    cargado completamente... esa cosa debería ejecutarse después de que el
+    juego haya realmente cargado". Implementada con la receta .133/.134
+    que ya probaste en vivo (perdida en el revert en bloque):
+    * g_bOMSpawned[cliente] = la puerta: FALSE desde que el mapa empieza
+      a cargar hasta el PRIMER USERCMD del cliente en ese mapa. Ese es el
+      "límite de la llamada": mientras la puerta esté cerrada, el suite
+      NO envía NADA confiable hacia ese humano (HUD KeyHintText, barras
+      SBar hint/chat, menús VGUIMenu diferidos con g_bOMMenuPending).
+    * OM_Send_Clnt() = la pasarela que todo emisor por-tick consulta.
+      Los fakes pasan directo. Los emisores de EVENTO no la usan (un
+      aviso aislado tras el drain es inofensivo).
+    * Reset completo: OnMapStart/OnMapEnd (todos los slots — la descarga
+      del mapa viejo también es zona sin drenaje), PutInServer, Disconnect.
+[B] MUSICDIRECTOR v1.5.1 -> v1.5.3 — LA DIETA (receta v1.5.2 probada,
+    re-aplicada por transplante de funciones enteras):
+    * El timer del asedio YA NO CRUZA MAPAS (TIMER_FLAG_NO_MAPCHANGE) —
+      era el disparador del overflow al cambiar de mapa.
+    * Nace en BURST de 4 ticks + mantenimiento de 1 tick cada 10s (antes:
+      eterno de 1s). El watchdog del tank y el soltar siguen mirando cada
+      1s (mirar no toca la red; lo caro solo si hay algo que matar).
+    * LA ETAPA MANDA EN EL HOOK: la música nativa de la etapa se mata EN
+      LA FUENTE (Plugin_Handled = 0 bytes confiables; antes era la guerra
+      juego-reemite vs asedio-para sin fin).
+[C] SONIC.INC v6.55 -> v6.57-OM — LA CÁMARA ACALLADA:
+    * SetClientViewEntity 1x al montar + 1x al devolver (antes: CADA FRAME
+      = 30-60 SVC_SetView confiables/segundo volando — el productor que la
+      era LSA añadió). La cámara se sigue moviendo: TeleportEntity es un
+      delta NO confiable.
+    * + el fix manual que el diff almacenado no cubría (el re-afirme
+      per-frame en Sonic_LSACamThink con doctrina v6.12 — eliminado).
+    * Invariantes v6.57: un solo call-site en todo el árbol
+      (Sonic_OM_SetView), contador de cadena (debe leer 2 por cámara) y
+      sm_lsacamstat para auditarlo en vivo.
+
+COMPILACIÓN / VERIFICACIÓN
+--------------------------
+spcomp64 1.12.0.7265 (drop completo re-descargado). 0 errores / 1 warning
+pre-existente del SDK (halflife.inc:655 CreateDialog deprecated — existe
+en TODAS las builds desde 3.77.116, verificado). Regresión de los 10
+parches del manager: PASS. Llaves balanceadas. Forense del smx: builds
+consecutivos difieren SOLO en el timestamp del header FFPS (cuerpo
+idéntico) — el no-determinismo esperado, no un problema de fuente.
+
+INSTALACIÓN
+-----------
+1. Cierra el servidor (o sm plugins unload en los tres: Sonic_ability_manager,
+   MusicDirector).
+2. Sonic_ability_manager.smx y MusicDirector.smx ->
+   addons/sourcemod/plugins/ (reemplazan).
+3. El .sp/.inc van a scripting/ SOLO si recompilas por tu cuenta.
+4. Arranca y verifica: sm_sjsver debe reportar 3.77.138; sm_lsacamstat
+   durante un LSA debe mostrar el contador de cadena en 2.
+
+MEMORIA ACTUALIZADA (regla de oro: va SIEMPRE en el zip)
+-------------------------------------------------------
+LEARNING.md (Task 71 corregida + Task 76 recuperada + Task 77 completa) ·
+CACHE_suite_code.md (sección 0 nueva: EL SEND GATE) ·
+CACHE_function_index.txt (regenerado manager/sonic.inc + MusicDirector
+indexado por primera vez) · worklog.md (Task 77) ·
+DECOMPILE_DICT/ (diccionarios — sin cambios, intactos desde Task 75).
+
+ZIP = SOLO lo modificado/creado (regla de oro 2): 9 archivos + memoria.

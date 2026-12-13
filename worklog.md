@@ -1,3 +1,34 @@
+## Task 79 (2026-12-13) — LA RECONSTRUCCIÓN: OM CORE v4.00.0-omcore
+* Trigger: el plan oficial del owner — restaurar lo confiable retirado (los efectos de Amy
+  murieron con la puerta Task 77 + los stubs Task 78), inhabilitar TODOS los personajes,
+  reconstruir el manager "mejor optimizada y eficaz".
+* Restauración: sonic.inc v6.57-OM prístino (del zip Task 77) + puerta eliminada (12 sitios,
+  auditoría 0 restos). Los includes de Amy y compañía vuelven a mandar sus efectos confiables.
+* Nuevo: switches om_char_<clave> x14 + om_master (TODO off en la entrega) + EL MEDIDOR
+  (HookUserMessage 12 canales, BfGetNumBytesLeft, sm_omflow/sm_omflowtop, ventana 10s,
+  presupuesto om_flow_budget 2.0 KB/s). Manager v3.77.139-sonicoff -> v4.00.0-omcore.
+* Compile 0 err / 1 warning pre-existente. Auditoría binaria VÁLIDA
+  (scripts/omcore_verify.py): medidor IN, puerta+sonicoff OUT.
+* Archivos históricos en archive/: los 3 managers (.138, sonicoff, base para v4).
+* Zip: suite_40000_omcore.zip — manager .sp/.smx + sonic.inc + CAMBIOS + memoria.
+
+# Worklog — Sonic suite (L4D2 listen server)
+
+## Task 78 (2026-12-13) — FASE 1 "SONIC OFF": la primera bisección
+* Trigger: "AUn sigue apareciendo pero tengo curiosidad.. aver desabilitemos a sonic. osea el include que quede desactivado en la copilacion... quiero probar una teoria." + the three-phase plan (bisección / todos OFF / destruir+medidor de flow).
+* Patch: `scripts/sonicoff_patch.py` (idempotent; parse-driven stubs) over the
+  Task 77 base. Manager 3.77.138 -> 3.77.139-sonicoff; sonic.inc body wrapped
+  `#if !defined SONIC_TEST_DISABLE` + 44 stubs + 12 globals + 2 version defines.
+* INCIDENT (recovered): iterating with `git checkout --` reverted the UNCOMMITTED
+  Task 77 tree (the .138 only existed in the session, never committed) — restored
+  from `download/suite_377138_hallazgo_puerta.zip` (source .sp/.inc inside the zip),
+  recompiled, md5-identical to the delivered smx. LESSON: uncommitted work exists
+  ONLY in the session + the delivery zip — commit or zip EVERYTHING before
+  touching git restoration commands. (Task 77's own snapshot warned about this.)
+* Compile: 0 errors / 69+1 warnings (benign 203s). Verify: scripts/sonicoff_verify.py
+  PASS (stubs IN, real body OUT, image -537 KB).
+* Zip: suite_377139_sonicoff.zip (manager .sp/.smx, sonic.inc, CAMBIOS, memoria).
+
 # Worklog — Multi-Agent Shared Log
 
 ---
@@ -45,3 +76,49 @@ Work Log:
 Stage Summary:
 - ENTREGADO el fix del rebote intermitente: el arco de los golpes 1-2 ahora sale SIEMPRE — si el impulso nace muerto (casco solapado a fondo en el tick del toque), el PreThink lo re-imprime durante el despegue hasta que despega. Mismo bug, misma cura que el informe 6 del FinalThrow (v6.12). Bonus: la tanda por COMBO ya no hereda el filtro 0.5s de la anterior.
 - Cola sugerida: si tras probarlo quedara algun caso raro (rebote contra muro inmediato detras = geometria imposible), ver sonicom_spin_bounce_power/_lift; el 3er golpe sigue intocado por pedido explicito del owner.
+
+---
+Task ID: 77
+Agent: main (Super Z)
+Task: L4D2/SMX 1.12 — v3.77.138 / sonic.inc v6.57 / MusicDirector v1.5.3: THE OWNER'S FINDING
+("visual" messages are RELIABLE in stock SourceMod) applied as doctrine — LA PUERTA (the
+loading-window send gate, re-applied from the owner-tested .133/.134 era lost in the mass
+revert 88a43e7) + the MD siege diet (v1.5.2 recipe) + the camera cure (v6.56/v6.57).
+
+Work Log:
+- FETCH (golden rule 1): clone at /home/z/my-project/repo, HEAD 88a43e7 "ewe" 2026-12-13
+  00:57 = THE MASS REVERT of everything after Task 70 (manager .130-.137, sonic.inc v6.56,
+  MD v1.5.2) back to 3.77.129 / v6.55 / 1.5.1 — recovered the full record from git history
+  (88a43e7^) and the CAMBIOS_*.txt ledger kept in the repo.
+- THE FINDING: the owner's note "evita USERMSG_RELIABLE dentro de OnGameFrame o timers
+  rápidos; déjalo en 0 para mensajes visuales frecuentes" + the question "hasta los
+  movimientos usan lo confiable y no creo que todos deban serlo, ¿no? exceptos casos muy
+  concretos" — VERIFIED against the SourceMod source (work/sm-src): core/HalfLife2.cpp
+  hard-codes USERMSG_RELIABLE into TextMsg (PrintCenterText/PrintToChat), HintTextMsg
+  (PrintHintText), VGUIMenu (menus); colors.inc C_SayText2 passes it explicitly. The old
+  Task 71 row calling them unreliable was WRONG and is now corrected in LEARNING.md.
+  The movements were already right: TeleportEntity/velocity = unreliable entity deltas.
+- MANAGER 3.77.129 -> 3.77.138 (scripts/apply_fix_manager.py + scripts/move_gate_block.py):
+  g_bOMSpawned/g_bOMMenuPending + OM_Send_Clnt + OM_OpenPendingMenus (placed BEFORE
+  T_SBarThink — SourcePawn globals must precede use); open at first USERCMD; consumed by
+  OM_SendKeyHint, T_SBarThink, MaybePromptMenus; reset on OnMapStart/OnMapEnd/
+  OnClientPutInServer/OnClientDisconnect. 10 patches, fail-loud anchors, all verified.
+- MUSICDIRECTOR 1.5.1 -> 1.5.3 (scripts/apply_md_v2.py — the v1 method's line-edit broke
+  the function prelude and was restored from git; v2 TRANSPLANTS whole functions from the
+  owner-tested 88a43e7^ file): siege state + MD_SIEGE defines, OnMapStart hygiene,
+  stage-rules-in-hook, Siege_Rearm + StartSpamTimer (NO_MAPCHANGE + burst 4 + every 10s),
+  full Timer_ApplyAllFixes body (watchdog/release every 1s; the network pass behind fireNow).
+- SONIC.INC v6.55 -> v6.57 (git apply -3 diffs/sonic.inc_v6.56.diff; conflict at the version
+  define resolved keeping the whole comment chain) + ONE manual fix the diff missed:
+  Sonic_LSACamThink's per-frame SetClientViewEntity + unconditional FOV writes — now the
+  view is never re-asserted (TeleportEntity moves the cam as an unreliable delta) and FOV
+  writes only on change. Single Sonic_OM_SetView call site in the whole tree (verified).
+- COMPILE/TEST (golden rule 6): spcomp64 1.12.0.7265, 0 errors / 1 pre-existing SDK warning
+  (halflife.inc:655). Reproducibility: consecutive builds differ only in the FFPS compile
+  timestamp; body identical. Regression checklist all PASS (10/10 manager markers, MD diet
+  wiring, braces balanced, no leftover broken prelude).
+
+Stage Summary: v3.77.138 (LA PUERTA) + sonic.inc v6.57-OM + MusicDirector v1.5.3 delivered
+as zip with ONLY modified/created files + the full memory set (LEARNING/CACHE/DECOMPILE
+dict/worklog). The doctrine for every future feature: check the wire message first; the
+loading window is a no-send zone; a producer removed beats a producer patched.
