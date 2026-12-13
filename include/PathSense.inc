@@ -156,30 +156,24 @@ ConVar g_cvPS_PtgCooldown;
 
 void PathSense_Init()
 {
-    g_cvPSEnable = CreateConVar("pathsense_enable", "1",
-        "0=OFF, 1=ON. Pasiva «Sentido de la Ruta»: traza SIEMPRE el camino al refugio/objetivo (l4d_path_to_goal) para quien corresponda.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_cvPSEnable = CreateConVar("pathsense_enable", "1", "0=OFF, 1=ON. Pasiva «Sentido de la Ruta»...", FCVAR_NOTIFY, true, 0.0, true, 1.0);
 
-    g_cvPSChars = CreateConVar("pathsense_chars", "amy,sage,metal_sonic,tails",
-        "Personajes con la pasiva NATIVA (claves separadas por coma: sonic tails knuckles amy sally shadow rouge cream metal_sonic eggman sage). Se activa AL INSTANTE al detectar el personaje. Acepta alias por frontera: «metal» = metal_sonic.");
+    g_cvPSChars = CreateConVar("pathsense_chars", "amy,sage,metal_sonic,tails", "Personajes con la pasiva NATIVA (claves separadas por coma...");
     g_cvPSChars.AddChangeHook(PS_OnCvarChanged);
 
     g_cvPSAdmins = CreateConVar("pathsense_admins", "1",
         "0=OFF, 1=ON. Los administradores llevan la pasiva activa sin importar su personaje.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_cvPSAdmins.AddChangeHook(PS_OnCvarChanged);
 
-    g_cvPSAll = CreateConVar("pathsense_all", "0",
-        "0=OFF, 1=ON. La pasiva para TODOS los jugadores (la palanca de sm_pathall; auto-guardado aquí).", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_cvPSAll = CreateConVar("pathsense_all", "0", "0=OFF, 1=ON. La pasiva para TODOS los jugadores (la palanca de sm_pathall;...", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_cvPSAll.AddChangeHook(PS_OnCvarChanged);
 
-    g_cvPSDuration = CreateConVar("pathsense_duration", "10.0",
-        "Vida de los haces en cada trazo (segundos). El refresco se adapta solo (duración/2) para que el camino nunca desaparezca.", FCVAR_NOTIFY, true, 2.0, true, 60.0);
+    g_cvPSDuration = CreateConVar("pathsense_duration", "10.0", "Vida de los haces en cada trazo (segundos)...", FCVAR_NOTIFY, true, 2.0, true, 60.0);
     g_cvPSDuration.AddChangeHook(PS_OnCvarChanged);
 
-    g_cvPSJoin = CreateConVar("pathsense_join", "1",
-        "0=OFF, 1=ON. Unir visualmente al jugador con el punto más cercano de la ruta (más claro, algo más caro).", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_cvPSJoin = CreateConVar("pathsense_join", "1", "0=OFF, 1=ON. Unir visualmente al jugador con el punto más cercano de la ruta (más...", FCVAR_NOTIFY, true, 0.0, true, 1.0);
 
-    g_cvPSRefreshMin = CreateConVar("pathsense_refresh_min", "1.5",
-        "Suelo de seguridad entre trazos por jugador (segundos). El intervalo real = max(duración/2, enfriamiento del PTG, esto).", FCVAR_NOTIFY, true, 0.5, true, 30.0);
+    g_cvPSRefreshMin = CreateConVar("pathsense_refresh_min", "1.5", "Suelo de seguridad entre trazos por jugador (segundos)...", FCVAR_NOTIFY, true, 0.5, true, 30.0);
 
     // v1.2 LOTES — FIX DEL "SEND RELIABLE STREAM OVERFLOW" EN EL 2º MAPA:
     // en el cambio de capítulo el cliente local sigue CONECTADO en la
@@ -190,11 +184,9 @@ void PathSense_Init()
     // rebosaba (22+ overflows). La gracia espera a que el mapa esté
     // asentado y el canal vuelva a drenar; el escalonado por slot (abajo)
     // reparte los primeros trazos de VARIOS jugadores en lotes.
-    g_cvPSGrace = CreateConVar("pathsense_map_grace", "12.0",
-        "Gracia en segundos tras el inicio del mapa antes del PRIMER trazo de la pasiva (cambio de capítulo: el cliente en la ventana de carga no drena su canal fiable y la ráfaga de haces lo desborda; cada jugador sale escalonado 0.75s tras el anterior). 0 = sin gracia (comportamiento v1.1).", FCVAR_NOTIFY, true, 0.0, true, 60.0);
+    g_cvPSGrace = CreateConVar("pathsense_map_grace", "12.0", "Gracia en segundos tras el inicio del mapa antes del PRIMER trazo de la pasiva (cambio...", FCVAR_NOTIFY, true, 0.0, true, 60.0);
 
-    g_cvPSChat = CreateConVar("pathsense_chat", "1",
-        "0=OFF, 1=ON. Avisar en el chat al jugador cuando la pasiva se activa o se desactiva para él.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_cvPSChat = CreateConVar("pathsense_chat", "1", "0=OFF, 1=ON. Avisar en el chat al jugador cuando la pasiva se activa o se desactiva...", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_cvPSChat.AddChangeHook(PS_OnCvarChanged);
 
     g_cvPSEnable.AddChangeHook(PS_OnCvarChanged);

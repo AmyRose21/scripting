@@ -770,3 +770,49 @@ Task: El owner pegó el log real de las 19:57 con DOS problemas de la .132 en vi
 **Stage Summary:**
 
 EL LOG REAL DEL OWNER destapó los DOS bugs de mi .132: (1) el vigía re-portado nació ROTO — g_cvNetWatch sin CreateConVar (handle 0) = excepción cada segundo que además abortaba el OnGameFrame entero; (2) la puerta por spawn abría TEMPRANO porque en un listen server el player_spawn dispara antes de que el cliente cargue — HUD/SBar le seguían hablando al canal sin drenar en pleno Bink. La .133: convar creado + guards null; la puerta se abre con el PRIMER USERCMD del mapa (la señal real de drain — solo manda input quien ya cargó), fakes excluidos, menús pendientes abiertos ahí, apertura por spawn eliminada.
+
+
+---
+
+Task ID: 75
+Agent: ZCode (z.ai agent mode) — modelo zgo/glm-5.3
+Task: El owner pidió optimización/simplificación de TODO el suite (Sonic manager + personajes +
+accesorios) para evitar el "send reliable stream overflow" y bajar el smx de ~740KB a un máximo
+de 400KB; preguntó además si conviene separar los personajes de .inc a .sp como smx independientes.
+
+**Work Log (2026-12-13):**
+
+1. Fetch (regla 1): HEAD 8faf534. Memoria recuperada (LEARNING Tasks 71-74): el overflow YA está
+   curado en .133 (puerta por primer usercmd) + MD v1.5.2 — el peso del smx era otra cosa.
+2. ANATOMÍA DEL SMX medida parseando el FFPS v2 directamente (receta anotada en LEARNING):
+   file 751.096 B = zlib-9 de imagen 4.23MB => .code 2.15MB (51%) / .data 1.31MB (31%) /
+   .dbg 580KB (14%) / .names 123KB (3%).
+3. AUDITORÍA de "código basura": 0 funciones muertas de 1.736; 7 grupos de código duplicado que
+   suman 3.4KB (triviales); los comentarios (196KB) NO afectan el smx (verificado compilando una
+   copia sin comentarios: mismo tamaño). CONCLUSIÓN: el peso es LÓGICA REAL de 23 personajes.
+4. HALLAZGO ESTRELLA: el banner de sm_sjsver era UNA cadena literal de 40.787 chars (el
+   changelog entero de la era LSA dentro de un ReplyToCommand) + banners de módulos (722/697/
+   442/415) + 44KB de descripciones de convars.
+5. LA DIETA (v3.77.134, solo PROSA — 0 líneas de lógica/FX/red): banners recortados conservando
+   TODOS los argumentos %s (las 14 versiones siguen impresas) + descs de convars capadas a ~90
+   chars en 17 includes (defaults/rangos/flags intactos). Raw: -54KB de strings.
+6. Resultado: smx 751.096 -> 728.436 B (-3%). Respuesta honesta al 400KB: NO alcanzable
+   recortando texto — zlib aplasta la prosa 2.7x; los levers reales son split o quitar features.
+7. RESPUESTA AL SPLIT: NO recomendado ahora — estado compartido enorme (gate OM_Send_Clnt, SBar,
+   cstguard, dispatchers, helpers del avatar de Tails usados por 8 includes) = natives entre
+   plugins = semanas + riesgo de regresión en un suite estable; el split no cura nada del
+   overflow (ya curado). Si algún día se quiere, prototipar con Shadow primero.
+8. Compilación: 0 errores / 0 warnings (spcomp64 1.12.0.7265). Regression checks del gate .133:
+   puerta en OnPlayerRunCmd + om_netwatch + OM_Send_Clnt intactos (verificado por grep del
+   código compilado). Memoria actualizada: LEARNING §5undecies + WORKLOG + CAMBIOS_377134.
+
+**Stage Summary:**
+
+DIETA DEL SMX entregada (3.77.134): medí la anatomía real del smx (51% código lógico de 1.736
+funciones vivas — cero dead code, cero basura; 31% datos; 14% debug NO desactivable en spcomp
+1.12) y recorté toda la prosa inútil: el banner de sm_sjsver de 40.7KB -> 285 chars y las
+descripciones de convars de 17 includes -> ~90 chars. smx: 751 -> 728KB (-3%) con CERO cambios
+de gameplay. El 400KB no existe por el camino del recorte: zlib ya comprime la prosa 2.7x. El
+overflow sigue curado por el gate .133 (intacto, verificado). Split a .sp independientes: no
+recomendado por ahora (riesgo de regresión alto, no cura nada); prototipo futuro con Shadow si
+se quiere desactivar personajes individualmente.

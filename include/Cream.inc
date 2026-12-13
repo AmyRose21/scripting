@@ -330,7 +330,7 @@ char  g_sCreamDashSndUse[3][64];
 public void Cream_OnPluginStart()
 {
     g_cvCreamHealCD       = CreateConVar("cream_heal_cooldown", "15.0", "Cooldown de la habilidad de curar", _, true, 0.0, true, 120.0);
-    g_cvCreamHealRadius   = CreateConVar("cream_heal_radius", "125.0", "v7.3: radio de la cura [90 -> 125 pedido del owner; el MONTO y la velocidad de cura quedan IGUAL]", _, true, 50.0, true, 2000.0);
+    g_cvCreamHealRadius   = CreateConVar("cream_heal_radius", "125.0", "v7.3: radio de la cura [90 -> 125 pedido del owner; el MONTO y la velocidad de cura...", _, true, 50.0, true, 2000.0);
 
     // v7.1-OM: EL DASH del Lua GMod (survivors2 L2252-2281) — convars
     g_cvCreamDashCd     = CreateConVar("cream_dash_cd",     "15",  "Lua: Cream_Dash_cd 15");
@@ -343,13 +343,12 @@ public void Cream_OnPluginStart()
         "v7.3: daño MINIMO del dash a los infectados ESPECIALES");
     g_cvCreamDashDmgSiMax  = CreateConVar("cream_dash_dmg_si_max", "180",
         "v7.3: daño MAXIMO del dash a los SI (120-180 por dash)");
-    g_cvCreamDashDmgCommonMult = CreateConVar("cream_dash_dmg_commonmult", "1.5",
-        "v7.3: los comunes pagan el daño del dash x esto (1.5 = moderadamente más que los SI: 180-270)");
+    g_cvCreamDashDmgCommonMult = CreateConVar("cream_dash_dmg_commonmult", "1.5", "v7.3: los comunes pagan el daño del dash x esto (1.5 = moderadamente más que los SI:...");
     g_cvCreamDashBoost  = CreateConVar("cream_dash_boost",  "1.6", "Lua: OM_SpeedBoost_Damage +800 por 5s -> 1.6x en L4D2");
     g_cvCreamDashBoostT = CreateConVar("cream_dash_boosttime", "5", "Lua: 5s de speed boost");
 
     // v7.0-OM: avatar espejo (patron rouge_avatar / knux_avatar / shadow_avatar)
-    g_cvCreamAvatar = CreateConVar("cream_avatar", "1", "Cream OM: avatar espejo (cream.mdl del VPK de recursos, patron Sonic/Tails/Amy/Metal/Knuckles/Rouge/Shadow)", _, true, 0.0, true, 1.0);
+    g_cvCreamAvatar = CreateConVar("cream_avatar", "1", "Cream OM: avatar espejo (cream.mdl del VPK de recursos, patron...", _, true, 0.0, true, 1.0);
 
     // v7.0-OM: la MUERTE del avatar en el POST propio (lección Rouge
     // v3.77.49: ni el PRE ni el POST del manager tocan el avatar de Cream)

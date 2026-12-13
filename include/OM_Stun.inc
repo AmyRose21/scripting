@@ -694,21 +694,17 @@ public void OM_Stun_OnPluginStart()
         true, 0.0, true, 1.0);
 
     // v2.3: stagger al ENTRAR (aborta la acción en curso del SI)
-    g_cvOMStunInterrupt = CreateConVar("om_stun_interrupt", "1",
-        "v2.3: stagger al ENTRAR del stun — ABORTA la acción en curso del infectado (roca del tank, pounce del hunter, lengua del smoker, embestida del charger). 0 = comportamiento v2.2 (congelar sin abortar)",
+    g_cvOMStunInterrupt = CreateConVar("om_stun_interrupt", "1", "v2.3: stagger al ENTRAR del stun...",
         FCVAR_NOTIFY, true, 0.0, true, 1.0);
 
     // v2.2: EL AMPLIFICADOR HIBRIDO (pedido del owner: "el dano de los
     // cuerpos de OM es una miseria... no busco que esten rotos pero
     // deberían pegar algo")
-    g_cvSuiteDmgScale  = CreateConVar("suite_dmg_scale", "2.0",
-        "v2.2: multiplicador PLANO del dano de TODAS las habilidades del suite (1.0 = como antes; 2.0 = doble)",
+    g_cvSuiteDmgScale  = CreateConVar("suite_dmg_scale", "2.0", "v2.2: multiplicador PLANO del dano de TODAS las habilidades del suite (1.0 = como...",
         FCVAR_NOTIFY, true, 0.0, true, 10.0);
-    g_cvSuiteDmgBossHP = CreateConVar("suite_dmg_boss_hp", "1000",
-        "v2.2: umbral de JEFE: objetivos con esta vida (o más) reciben el % extra (tank 8000, meatwall 50k, scp 15k)",
+    g_cvSuiteDmgBossHP = CreateConVar("suite_dmg_boss_hp", "1000", "v2.2: umbral de JEFE: objetivos con esta vida (o más) reciben el % extra (tank 8000,...",
         FCVAR_NOTIFY, true, 0.0);
-    g_cvSuiteDmgBossPct = CreateConVar("suite_dmg_boss_pct", "0.035",
-        "v2.2: % de la vida ACTUAL sumado al dano contra jefes (0.035 = 3.5%: +280 al tank experto, +1750 al meatwall)",
+    g_cvSuiteDmgBossPct = CreateConVar("suite_dmg_boss_pct", "0.035", "v2.2: % de la vida ACTUAL sumado al dano contra jefes (0.035 = 3.5%: +280 al tank...",
         FCVAR_NOTIFY, true, 0.0, true, 1.0);
 }
 

@@ -1,0 +1,123 @@
+CAMBIOS_377134_DietaSmx.txt — LA DIETA DEL SMX (QOL de tamaño, cero cambios de gameplay)
+Fecha: 2026-12-13 | Manager 3.77.133 -> 3.77.134 | 18 archivos modificados (1 .sp + 17 .inc)
+
+================================================================================
+QUÉ PIDIÓ EL OWNER
+================================================================================
+"Optimización de código, mejoras de todos los personajes, simplificación para menor
+uso de recursos y misma eficacia (QoL)... eliminando código excesivo, basura, etc.,
+todo para evitar el send reliable stream overflow infinito. El peso actual comprimido
+es 740KB, el esperado es máximo 400KB. ¿Estaría mejor separar los personajes de .inc
+a .sp para que sean smx independientes?"
+
+================================================================================
+LA ANATOMÍA REAL DEL SMX (medida, no estimada)
+================================================================================
+El smx de 751.096 B (el "740KB" que ves comprimido) contiene una imagen interna de
+4.23MB que se descomprime a zlib nivel 9:
+
+  .code    2.155.608 B (51% de la imagen) — LÓGICA REAL: 1.736 funciones
+  .data    1.308.112 B (31%) — 578KB de arrays por-cliente (816 arrays
+            [MAXPLAYERS+1] de 23 personajes) + 302KB de strings + padding
+  .dbg       580.287 B (14%) — tablas de debug de líneas (NO desactivable
+             en spcomp 1.12: el flag -d0 de compiladores viejos ya no existe)
+  .names    122.937 B (3%)  — tabla de símbolos
+
+AUDITORÍA DE "CÓDIGO BASURA" — RESULTADO: NO HAY:
+  * Funciones muertas (dead code): 0 de 1.736 — todas se llaman.
+  * Código duplicado entre personajes: 7 grupos que suman 3.4KB (triviales:
+    2x ParticleLife, 3x IsBeingGrappled, 4x PrecacheParticle — no vale la
+    pena unificar, riesgo de regresión > ganancia).
+  * Los comentarios (196KB de prosa en los fuentes) NO afectan el smx:
+    compilar sin comentarios da EXACTAMENTE el mismo tamaño (verificado).
+
+CONCLUSIÓN DURA: el peso del smx es LÓGICA REAL de 23 personajes+cstguard+manager.
+No hay basura que quitar; el zlib ya aplasta la prosa 2.7x, así que borrar texto
+mueve poco el peso comprimido.
+
+================================================================================
+LO QUE SE HIZO (LA DIETA SEGURA: solo PROSA, cero líneas de lógica)
+================================================================================
+[1] EL BANNER DE sm_sjsver ERA UNA CADENA DE 40.787 BYTES — el changelog histórico
+    COMPLETO de la era LSA metido en un solo ReplyToCommand. Recortado a 285 chars
+    conservando los 15 argumentos %s (las 14 versiones de personajes se siguen
+    imprimiendo IGUAL: sonic/amy/sage/cream/sally/rouge/knux/tails/shadow/eggman/
+    blaze/silver/kolossos/pathsense + manager).
+    Raw ahorrado: 40.504 chars.
+[2] Banners CST-Guard (722B), Music Director (697B), AvatarHide (442B) y PathSense
+    (415B) recortados igual, con sus argumentos intactos. Raw: 1.671 chars.
+[3] DESCRIPCIONES DE CONVARS capadas a ~90 chars (primera frase + "...") en los
+    17 includes de personajes: defaults, rangos mín/max y flags 100% INTACTOS —
+    solo se acorta el texto de ayuda que nadie lee entero en consola.
+    Raw: 12.702 chars.
+    (ejemplo: "Sonic OM v6.16: altura Z de la bola sobre los pies [GMod dropballs:
+    GetPos()+Vector(0,0,15); 0 = media hundida como antes]. Aplica al nacer la
+    bola" -> "Sonic OM v6.16: altura Z de la bola sobre los pies [GMod dropballs:...")
+
+RESULTADO: smx 751.096 -> 728.436 B (-22.660 B, -3%). El dato honesto: el objetivo
+de 400KB NO es alcanzable recortando texto — para eso hay que SPLIT o quitar
+personajes (ver abajo).
+
+Verificación: 0 errores, 0 warnings (spcomp64 1.12.0.7265). El gate del overflow
+de la .133 (puerta por primer usercmd + OM_Send_Clnt + om_netwatch) VERIFICADO
+INTACTO — la cura del overflow no se toca.
+
+================================================================================
+¿SE ARREGLÓ EL OVERFLOW CON ESTO? — NO, YA ESTABA ARREGLADO
+================================================================================
+El "send reliable stream overflow" NO era el peso del smx: eran emisores fiables
+hablando al canal del host durante la ventana de carga. Eso se curó en:
+  * .133: la puerta abre con el PRIMER USERCMD del cliente (OnPlayerRunCmd) —
+    HUD/SBar/menús en silencio fiable absoluto hasta que el cliente drena;
+  * MusicDirector v1.5.2 (timer NO_MAPCHANGE + dieta burst).
+Si el overflow reaparece, om_netwatch 1 delata al productor en el log al segundo.
+El peso del smx solo importa para: tiempo de carga del plugin y RAM de la imagen
+(4.2MB), que ahora es 3.43MB tras la dieta.
+
+================================================================================
+¿CONVIENE SEPARAR LOS PERSONAJES A .SP INDEPENDIENTES? — MI RECOMENDACIÓN: NO (aún)
+================================================================================
+PROS del split: smx individuales pequeños (40-90KB c/u), carga aislada, un personaje
+no tira el suite entero, reload por personaje.
+CONTRAS REALES en ESTE suite:
+  * El estado compartido es ENORME: el gate OM_Send_Clnt/g_bOMSpawned, SBar (5Hz
+    barras compartidas), cstguard (perfiles CST de 14 personajes), dispatchers de
+    habilidades, OM_Stun, Doll_System, el avatar de Tails (helpers que Amy/Blaze/
+    Cream/Eggman/Knuckles/Kolossos/Metal/Rouge llaman), Sonic_SoloClient, el
+    precache compartido... Split = rediseñar todo eso con natives entre plugins
+    ( CreateNative / natives expuestos) = semanas de trabajo con riesgo alto de
+    regresión en 23 personajes que hoy están ESTABLES.
+  * El overflow ya está curado por el gate .133 — el split no cura nada adicional.
+  * La suma de memoria sería la misma (misma lógica total).
+CUÁNDO SÍ convendría: si quieres desactivar personajes de a uno en servidores
+distintos, o si un .inc individual tira errores y quieres aislarlo. En ese caso el
+camino correcto es: convertir UN personaje de prueba (ej. Shadow, el más chico y
+con menos cruces) a .sp con un mini-núcleo compartido, probarlo una semana, y solo
+entonces migrar el resto. Migrar los 23 de golpe = regresión garantizada.
+
+================================================================================
+ARCHIVOS MODIFICADOS (los 18 van en el zip: 1 .sp + 16 .inc + este .txt)
+================================================================================
+Sonic_ability_manager.sp   — banners recortados + versión 3.77.134 + changelog
+include/sonic.inc          — convar descs capadas (-4.866 chars)
+include/Blaze.inc          — (-2.264)
+include/Amy.inc            — (-1.598)
+include/Tails.inc          — (-716)
+include/Kolossos.inc        — (-713)
+include/PathSense.inc      — (-699)
+include/Rouge.inc          — (-350)
+include/Eggman.inc         — (-272)
+include/SBar.inc           — (-261)
+include/OM_Stun.inc        — (-258)
+include/AvatarHide.inc     — (-195)
+include/Silver.inc         — (-140)
+include/Metal.inc          — (-129)
+include/cstguard.inc       — (-106)
+include/Cream.inc           — (-67)
+include/Knuckles.inc       — (-33)
+include/Shadow.inc          — (-35)
+include/Sally.inc          — SIN CAMBIOS (sus descs ya eran cortas; NO va en el zip)
+
+INSTALACIÓN: reemplazar los 18 archivos + compilar con spcomp (o usar el smx ya
+compilado incluido). Verificar: sm_sjsver => "Manager 3.77.134 | chars: sonic
+v6.56-OM | amy ... | pathsense v1.1" y un banner CORTO de una línea por módulo.

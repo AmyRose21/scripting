@@ -1,17 +1,20 @@
 # LEARNING.md — memory of hits, errors and knowledge (Sonic suite / L4D2 listen server)
 
-Last updated: 2026-12-12 (Task 71). Repo: https://github.com/AmyRose21/scripting (clone at
-`/home/z/my-project/repo`, HEAD `3dac09f` = Task 70; this delivery is manager **v3.77.130** + **sonic.inc v6.56-OM** (THE OVERFLOW FIX: the LSA camera v6.50 re-asserted SetClientViewEntity EVERY FRAME = 30-60 reliable SVC_SetView/sec, the only massive reliable-stream producer of the LSA era — that was the "send reliable stream overflow"; cure: view set once at cam start, returned once at cam end, camera moved by TeleportEntity which is an unreliable delta) (THE TREE CURE:
-the engine moves players with HULL traces, never rays — the 13 ray-lines straddle thin tree
-trunks; cured with a forward HULL probe feeding the whole anti-glue stack + hull-based bounce
-and detour probes) + **MusicDirector v1.5.1** (precache the stock native tank/boomer music
-the game emits server-side — kills the SV_StartSound "not precached" log spam; native debug
-default off). Environment: L4D2 listen server
+Last updated: 2026-12-13 (Task 75). Repo: https://github.com/AmyRose21/scripting (clone at
+`/home/z/my-project/scripting`, HEAD `8faf534`; this delivery is manager **v3.77.134 = THE SMX
+DIET** — prose-only cut: sm_sjsver 40.7KB banner -> 285 chars + module banners + convar descs
+capped at ~90 chars across 17 includes; smx 751,096 -> 728,436 B; ZERO logic/FX/network lines
+touched; the overflow cure stays the .133 first-usercmd gate. The clone dir is now
+`/home/z/my-project/scripting` (older notes say `repo`/`repo-scripting` — same repo, the path
+was renamed). Repo HEAD before this task carried: manager **v3.77.133** (usercmd gate) +
+**sonic.inc v6.56-OM** (the overflow-fix era) + **MusicDirector v1.5.2** + the standalone
+**Sonic_LSA.sp** experiment (commit dfe1cce). Environment: L4D2 listen server
 `127.0.0.1:27015`, SourceMod 1.12, the owner is the host. NOTE: the sandbox is recycled between
 sessions — re-clone if `/home/z/my-project/repo-scripting` is missing and re-download the compiler
 (newest `sourcemod-1.12.0-gitXXXX-linux.tar.gz` from https://sm.alliedmods.net/smdrop/1.12/, use
-`addons/sourcemod/scripting/spcomp64`; the current one survived at
-`/tmp/my-project/work/ref/addons/sourcemod/scripting/spcomp64`). The shell cwd also resets to
+`addons/sourcemod/scripting/spcomp64`; this task re-downloaded it to
+`/tmp/smcompiler/addons/sourcemod/scripting/spcomp64` (sourcemod-1.12.0-git7265-linux.tar.gz worked
+first try; the sandbox recycles /tmp between sessions — expect to re-download)). The shell cwd also resets to
 `/home/z/my-project` at the start of a turn — `git` commands must run from `repo-scripting/` or
 with `-C`.
 
@@ -762,3 +765,44 @@ verify before delivering; never present an untested fix as confirmed.
 * Verification-script lesson: count checkers must distinguish CODE from CHANGELOG PROSE (the
   version banner quotes CreateConVar("om_netwatch") textually). Count code-anchored patterns,
   not bare substring counts, or you'll chase phantom duplicates.
+
+
+## 5undecies. Task 75 — THE SMX DIET (v3.77.134) + the honest size math
+
+* Owner ask: "optimize all characters, remove excess code, avoid the reliable stream overflow;
+  current compressed weight 740KB, expected max 400KB; should I split the chars from .inc to .sp?"
+* THE ANATOMY (measured by parsing the flat FFPS smx itself, not guessing): file 751,096 B =
+  zlib-9 compressed image of 4,233,603 B. Sections (parsed from the section table: entries are
+  (nameIdx, addr, size) starting at byte 24, names blob at 264): .code 2,155,608 (51%),
+  .data 1,308,112 (31%), .dbg* 580,287 (14%), .names 122,937 (3%).
+* THE AUDIT (what is "excess code"): dead functions 0 of 1,736 (all called); duplicated function
+  bodies across .inc files: 7 trivial groups totaling 3.4KB (not worth unifying); comments
+  196KB in sources DO NOT affect the smx at all (compiled a fully comment-stripped copy: same
+  size +547B). The 51% code = 1,920-ish real functions of 23 characters. THE WEIGHT IS REAL.
+* The string inventory: sm_sjsver banner = ONE 40,787-char literal (the whole LSA-era changelog
+  inside a single ReplyToCommand) + 4 more module banners (722/697/442/415) + convar descriptions
+  44,309B suite-wide. All cut to <=90 chars in v3.77.134 (17 .inc + manager .sp): raw string
+  bytes -54KB, smx 751,096 -> 728,436 (-3%). LESSON: zlib crushes prose 2.7x, so string diets
+  barely move the compressed size — do them for QoL, never as a size strategy.
+* THE 400KB VERDICT: unreachable by trimming. The only levers that move 51%+31% are SPLITTING
+  into separate plugins or deleting features. Debug info (14%) CANNOT be disabled: spcomp 1.12
+  has no -d0; the option list in the binary (--compress-level, --syntax-only, ...) has no debug
+  switch; dbg.lines scales with source lines touched by code.
+* THE SPLIT ANSWER (owner's own idea): recommended NO for now. The suite's shared state is huge
+  (OM_Send_Clnt gate, g_bOMSpawned, SBar 5Hz shared, cstguard profiles for 14 chars, ability
+  dispatchers, OM_Stun, Doll_System, Tails avatar helpers called by 8 includes, Sonic_SoloClient,
+  shared precache); splitting = natives across plugins = weeks + high regression risk on a suite
+  that is STABLE post-.133, and the overflow is already cured by the .133 usercmd gate (this diet
+  changes ZERO reliable-send behavior). When to revisit: if per-char disable/reload is ever
+  needed, prototype with Shadow (smallest, fewest crossings) first.
+* THE OVERFLOW STATUS: it was NEVER the smx weight — it was reliable senders during the loading
+  window, cured in .133 (first-usercmd gate) + MD v1.5.2. sm_sjsver still verifies installs.
+* COMPILE LAW re-verified: 0 errors / 0 warnings, code 2,155,588 B / data 1,253,232 B,
+  smx 728,436 B. Regression checks: usercmd gate intact (!IsFakeClient && !g_bOMSpawned ->
+  true + OM_OpenPendingMenus in OnPlayerRunCmd), om_netwatch convar exists, OM_Send_Clnt present,
+  version bumped, old 40KB banner gone. All PASS.
+* SourcePawn smx parsing recipe (worked): FFPS v2 header = magic(4) ver(1) nsec(1) compact(1)
+  disksize(4) imagesize(4); section entries from byte 24 as 12B triples (nameIdx, addr, size)
+  where nameIdx is a byte offset into the names blob at file offset 264; the IMAGE (all sections
+  concatenated) is ONE zlib stream starting at file offset 482 (right after the names blob ends).
+  Decompress with zlib.decompress(d[482:]) to read .data content directly.

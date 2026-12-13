@@ -917,7 +917,7 @@ public void Metal_OnPluginStart()
 
     // v6.0: kill-switch de la tormenta eléctrica del Destructive Charge
     // (metalom_ = auto-guardado en el Sonic_Suite.cfg del suite)
-    g_cvMetalFXCharge = CreateConVar("metalom_fx_charge", "1", "Metal Sonic OM: tormenta eléctrica del Destructive Charge (flame_blue en el torso durante la embestida + efx_arc_new1/XXL/XXL2 sobre la victima arrastrada + electrical_arc_01_system al estrellarla contra la pared)", _, true, 0.0, true, 1.0);
+    g_cvMetalFXCharge = CreateConVar("metalom_fx_charge", "1", "Metal Sonic OM: tormenta eléctrica del Destructive Charge (flame_blue en el torso...", _, true, 0.0, true, 1.0);
     CreateTimer(0.1, T_MetalAvatarThink, _, TIMER_REPEAT);
     HookEvent("player_death", Metal_Event_DeathPost);
 }

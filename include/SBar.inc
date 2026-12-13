@@ -307,12 +307,12 @@ void SBar_Paint(int client, bool visible)
 // si quedan en cfgs viejos
 void SBar_OnPluginStart()
 {
-    g_cvSBarOn      = CreateConVar("sbar_enable",  "1",  "v3.77.85: 1 = barras de recurso visibles (Llama Sol de Blaze / Vuelo de Silver / Anillos de Sonic / Combustible de Vuelo de Tails / Energía de Rouge)");
-    g_cvSBarChannel = CreateConVar("sbar_channel", "0",  "v3.77.84: CANAL de la barra: 0 = CHAT abajo-izquierda con los colores del colors.inc (donde la pidió el owner) | 1 = la caja negra del hint con texto plano (sin color)", _, true, 0.0, true, 1.0);
+    g_cvSBarOn      = CreateConVar("sbar_enable", "1", "v3.77.85: 1 = barras de recurso visibles (Llama Sol de Blaze / Vuelo de Silver /...");
+    g_cvSBarChannel = CreateConVar("sbar_channel", "0", "v3.77.84: CANAL de la barra: 0 = CHAT abajo-izquierda con los colores del colors.inc...", _, true, 0.0, true, 1.0);
     g_cvSBarCells   = CreateConVar("sbar_cells",   "20", "v3.77.84: segmentos de la barra (tope 26 = la línea del chat no hace wrap)", _, true, 4.0, true, 26.0);
     g_cvSBarLines   = CreateConVar("sbar_lines",   "1",  "v3.77.84: filas de la barra (SOLO el canal hint 1; el chat es UNA línea)", _, true, 1.0, true, 2.0);
-    g_cvSBarChatIv  = CreateConVar("sbar_chat_interval", "1.0", "v3.77.84: seg mínimos entre líneas del chat cuando cambia el contenido (las transiciones de tag LEVITANDO!/VACÍA! pasan antes, 0.3s)", _, true, 0.30, true, 5.0);
-    g_cvSBarChatRf  = CreateConVar("sbar_chat_refresh",  "12.0", "v3.77.84: re-impresión de la barra QUIETA para que no se apague (12 = hud_saytext_time default: siempre visible; 0 = dejarla desvanecer en reposo)", _, true, 0.0, true, 30.0);
+    g_cvSBarChatIv  = CreateConVar("sbar_chat_interval", "1.0", "v3.77.84: seg mínimos entre líneas del chat cuando cambia el contenido (las...", _, true, 0.30, true, 5.0);
+    g_cvSBarChatRf  = CreateConVar("sbar_chat_refresh", "12.0", "v3.77.84: re-impresión de la barra QUIETA para que no se apague (12 = hud_saytext_time...", _, true, 0.0, true, 30.0);
     g_cvSBarFill    = CreateConVar("sbar_fill",   "#",  "v3.77.84: celda LLENA (ASCII seguro para la fuente del chat)");
     g_cvSBarEmpty   = CreateConVar("sbar_empty",  "-",  "v3.77.84: celda VACÍA");
 }

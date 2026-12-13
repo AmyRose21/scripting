@@ -306,9 +306,9 @@ stock void CSTGuard_Init()
     g_cstg_cvDelay      = CreateConVar("cstguard_delay",      "0.5", "Demora tras spawn antes de evaluar el modelo", FCVAR_NOTIFY, true, 0.1, true, 5.0);
     g_cstg_cvDebug      = CreateConVar("cstguard_debug",      "0",   "Logs extendidos del guard", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_cstg_cvSignal     = CreateConVar("cstguard_signal",     "1",   "Capa de señal del manager (natives CSTGuard_*): 1 = la señal es la autoridad", FCVAR_NOTIFY, true, 0.0, true, 1.0);
-    g_cstg_cvWatchdog   = CreateConVar("cstguard_watchdog",     "1",    "Watchdog: barrido periodico que re-verifica personajes (solo actua si el modelo no corresponde)", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_cstg_cvWatchdog   = CreateConVar("cstguard_watchdog", "1", "Watchdog: barrido periodico que re-verifica personajes (solo actua si el modelo no...", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_cstg_cvWatchdogSec= CreateConVar("cstguard_watchdog_sec", "30.0", "Segundos entre barridos del watchdog", FCVAR_NOTIFY, true, 10.0, true, 120.0);
-    g_cstg_cvSweepMode  = CreateConVar("cstguard_sweepmode",    "1",    "v3.1.0: 1 = barrido INTELIGENTE (el watchdog solo consulta si algo cambio desde el ultimo barrido limpio: cero VScript en reposo) / 0 = clasico (consulta en cada ciclo)", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_cstg_cvSweepMode  = CreateConVar("cstguard_sweepmode", "1", "v3.1.0: 1 = barrido INTELIGENTE (el watchdog solo consulta si algo cambio desde el...", FCVAR_NOTIFY, true, 0.0, true, 1.0);
 
     g_cstg_hProbeConVar = CreateConVar("cstguard_probe", "0", "Handshake interno con el CST (lo escribe el VScript; no tocar)", FCVAR_DONTRECORD);
     g_cstg_hWhoConVar   = CreateConVar("cstguard_who",   "", "Identidad por survivor que reporta el manager (lo escribe el VScript; no tocar)", FCVAR_DONTRECORD);

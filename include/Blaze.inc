@@ -453,11 +453,11 @@ public void Blaze_OnPluginStart()
 {
     // v1.0-OM: avatar espejo (patron rouge_avatar / knux_avatar /
     // shadow_avatar / cream_avatar)
-    g_cvBlazeAvatar = CreateConVar("blaze_avatar", "1", "Blaze OM: avatar espejo (blaze.mdl del VPK de recursos; se activa con el modelo blaze aplicado por el CST)", _, true, 0.0, true, 1.0);
+    g_cvBlazeAvatar = CreateConVar("blaze_avatar", "1", "Blaze OM: avatar espejo (blaze.mdl del VPK de recursos; se activa con el modelo blaze...", _, true, 0.0, true, 1.0);
     // v2.1-OM: el pedido del owner — "los enfriamientos de las habilidades
     // de blaze reducen un 50% (para poder limpiar zombies)". Escala TODOS
     // los cooldowns del kit (kick/dash/javelin/solflame); 1.0 = como el Lua.
-    g_cvBlazeCdScale = CreateConVar("blaze_cd_scale", "0.5", "v2.1: multiplicador de TODOS los cooldowns de Blaze (0.5 = -50% pedido del owner; 1.0 = valores del Lua)", _, true, 0.1, true, 1.0);
+    g_cvBlazeCdScale = CreateConVar("blaze_cd_scale", "0.5", "v2.1: multiplicador de TODOS los cooldowns de Blaze (0.5 = -50% pedido del owner; 1.0...", _, true, 0.1, true, 1.0);
 
     // v2.0-OM: EL KIT — convars con los DEFAULTS EXACTOS del Lua
     // (register_noodles_blaze.lua L6-47). Nombres blaze_* como alla.
@@ -466,8 +466,8 @@ public void Blaze_OnPluginStart()
     g_cvBlazeKickCdMiss= CreateConVar("blaze_kick_cooldownmiss",   "25",  "Lua: kick_cooldownmiss");
     g_cvBlazeKickCdLand= CreateConVar("blaze_kick_cooldownland",   "17",  "Lua: kick_cooldownland");
     g_cvBlazeKickStun  = CreateConVar("blaze_kick_basestun",       "4",   "Lua: kick_basestun (seg)");
-    g_cvBlazeKickDmg   = CreateConVar("blaze_kick_basedamage",      "25",  "DEPRECATED v2.11: reemplazado por blaze_kick_dmg_min/_max (escalado 200-550 por el meter Sol). Registrado para no ensuciar el Sonic_Suite.cfg — YA SIN EFECTO");
-    CreateConVar("blaze_kick_solflamemeter",   "35",  "DEPRECATED v2.12: reemplazado por blaze_sol_charge_common/_special/_tank/_witch (el ataque principal carga POR TIPO DE VICTIMA). Registrado para no ensuciar el Sonic_Suite.cfg — YA SIN EFECTO");
+    g_cvBlazeKickDmg   = CreateConVar("blaze_kick_basedamage", "25", "DEPRECATED v2.11: reemplazado por blaze_kick_dmg_min/_max (escalado 200-550 por el...");
+    CreateConVar("blaze_kick_solflamemeter", "35", "DEPRECATED v2.12: reemplazado por blaze_sol_charge_common/_special/_tank/_witch (el...");
     CreateConVar("blaze_kick_solflamemeterSolflame", "15", "DEPRECATED v2.12: ya sin efecto (ver blaze_sol_charge_*)");
     g_cvBlazeKickSolPen= CreateConVar("blaze_kick_solflamemeter_penalty", "15", "Lua: penal del miss con sol>=50");
     g_cvBlazeKickBurn  = CreateConVar("blaze_kick_canburn",        "1",   "Lua: kick_canburn (quemar en modo Sol)");
@@ -475,15 +475,14 @@ public void Blaze_OnPluginStart()
     // enfriamiento" AL ACERTAR: se le devuelve el 65% del cd de aterrizaje
     // (cd efectivo al pegar = cooldownland * (1-0.65) = 17 -> 5.95s, antes
     // de blaze_cd_scale). El miss conserva su cd completo (cooldownmiss).
-    g_cvBlazeKickRefund = CreateConVar("blaze_kick_cdrefund", "0.65",
-        "v2.5: % del enfriamiento que se DEVUELVE al acertar la patada (pedido del owner). 0.65 = espera solo el 35% (17s -> 5.95s antes de blaze_cd_scale); 1.0 = sin cd al pegar; 0 = como el Lua", _, true, 0.0, true, 1.0);
+    g_cvBlazeKickRefund = CreateConVar("blaze_kick_cdrefund", "0.65", "v2.5: % del enfriamiento que se DEVUELVE al acertar la patada (pedido del owner)...", _, true, 0.0, true, 1.0);
     g_cvBlazeDashUse   = CreateConVar("blaze_soldash_useable",     "1",   "Lua: SolDash_useable");
     g_cvBlazeDashStack = CreateConVar("blaze_soldash_stunstack",   "0",   "Lua: SolDash_stunstack");
     g_cvBlazeDashCdMiss= CreateConVar("blaze_soldash_cooldownmiss", "25", "Lua: SolDash_cooldownmiss");
     g_cvBlazeDashCdLand= CreateConVar("blaze_soldash_cooldownland", "17", "Lua: soldash_cooldownland");
     g_cvBlazeDashStun  = CreateConVar("blaze_soldash_basestun",    "4",   "Lua: SolDash_basestun (seg)");
-    g_cvBlazeDashDmg   = CreateConVar("blaze_soldash_basedamage",   "25",  "DEPRECATED v2.11: reemplazado por blaze_dash_dmg_min/_max (escalado 800-1650 por el meter Sol). Registrado para no ensuciar el Sonic_Suite.cfg — YA SIN EFECTO");
-    CreateConVar("blaze_soldash_solflamemeter", "35", "DEPRECATED v2.12: reemplazado por blaze_sol_charge_common/_special/_tank/_witch. Registrado para no ensuciar el Sonic_Suite.cfg — YA SIN EFECTO");
+    g_cvBlazeDashDmg   = CreateConVar("blaze_soldash_basedamage", "25", "DEPRECATED v2.11: reemplazado por blaze_dash_dmg_min/_max (escalado 800-1650 por el...");
+    CreateConVar("blaze_soldash_solflamemeter", "35", "DEPRECATED v2.12: reemplazado por blaze_sol_charge_common/_special/_tank/_witch...");
     CreateConVar("blaze_soldash_solflamemeterSolflame", "15", "DEPRECATED v2.12: ya sin efecto (ver blaze_sol_charge_*)");
     g_cvBlazeDashBurn  = CreateConVar("blaze_soldash_canburn",     "1",   "Lua: SolDash_canburn");
     g_cvBlazeDashSpeed = CreateConVar("blaze_soldashspeed",        "1400", "Lua: soldashspeed (u/s del dash)");
@@ -492,8 +491,8 @@ public void Blaze_OnPluginStart()
     g_cvBlazeJavCd     = CreateConVar("blaze_javelin_cooldown",     "25",  "Lua: javelin_cooldown");
     g_cvBlazeJavSol    = CreateConVar("blaze_javelin_solflamemeter", "15", "Lua: javelin_solflamemeter");
     g_cvBlazeJavSpeed  = CreateConVar("blaze_javelin_speed",       "3000", "Lua: 10000 en GMod; 3000 = lo mas rapido fiable del tick de L4D2 (como el martillo de Amy)");
-    g_cvBlazeJavRadius = CreateConVar("blaze_javelin_radius",       "120", "v2.8: radio de CAZA de la lanza en unidades (esfera alrededor del recorrido; 80 fijo antes — pedido del owner: mas alcance)");
-    g_cvBlazeJavPitch  = CreateConVar("blaze_javelin_pitch",         "90", "v2.8: giro del modelo al disparar (90 = la lanza apunta AL FRENTE en vuelo; -90 si quedara al reves; 0 = vertical como antes)");
+    g_cvBlazeJavRadius = CreateConVar("blaze_javelin_radius", "120", "v2.8: radio de CAZA de la lanza en unidades (esfera alrededor del recorrido; 80 fijo...");
+    g_cvBlazeJavPitch  = CreateConVar("blaze_javelin_pitch", "90", "v2.8: giro del modelo al disparar (90 = la lanza apunta AL FRENTE en vuelo; -90 si...");
     g_cvBlazeSolfUse   = CreateConVar("blaze_solflame_useable",    "1",   "Lua: solflame_useable");
     g_cvBlazeSolfCd    = CreateConVar("blaze_solflame_cooldown",    "25",  "Lua: solflame_cooldown");
     g_cvBlazeSolfDrain = CreateConVar("blaze_solflame_drain",      "2.5", "SolFlame: sol por segundo (Lua: 0.25/tick)");
@@ -505,35 +504,27 @@ public void Blaze_OnPluginStart()
     g_cvBlazeSolOnSpawn=CreateConVar("blaze_SolfalemOnSapwn",      "0",   "Lua: SolfalemOnSapwn");
 
     // v2.2-OM: LOS EFECTOS DEL FUEGO (pedido del owner 2026-10-15)
-    g_cvBlazeFXFlameName = CreateConVar("blaze_fx_flame_name", "env_fire_medium",
-        "v2.3: particula de los TRAMOS del cono del Sol Flame. env_fire_medium = las llamas de los fuegos ambientales de los mapas (solo CP0: SIEMPRE visible). inferno_wall_primary = el muro del molotov (dibuja el tramo ENTRE punto y punto). La inferno_wall_occlusion del pedido original es la CAPA DE MASCARA del muro — por eso nunca se vio");
+    g_cvBlazeFXFlameName = CreateConVar("blaze_fx_flame_name", "env_fire_medium", "v2.3: particula de los TRAMOS del cono del Sol Flame...");
     g_cvBlazeFXFlameMouth = CreateConVar("blaze_fx_flame_mouth", "env_fire_large",
         "v2.3: particula de la BOCA del cono (la llama grande junto a Blaze)");
-    g_cvBlazeFXFlamePitch = CreateConVar("blaze_fx_flame_pitch", "-90.0",
-        "v2.3: PITCH de las particulas del cono (solo afecta a la familia inferno_wall_*; las env_fire_* arden hacia arriba siempre)", _, true, -180.0, true, 180.0);
+    g_cvBlazeFXFlamePitch = CreateConVar("blaze_fx_flame_pitch", "-90.0", "v2.3: PITCH de las particulas del cono (solo afecta a la familia inferno_wall_*; las...", _, true, -180.0, true, 180.0);
     g_cvBlazeFXFlameLife = CreateConVar("blaze_fx_flame_life", "1.5",
         "v2.2: vida (seg) de cada segmento del muro de fuego del Sol Flame", _, true, 0.1, true, 10.0);
-    g_cvBlazeFXDashLife = CreateConVar("blaze_fx_dash_life", "25.0",
-        "v2.4: tope de seguridad (seg) de las particulas del fuego del cuerpo del Sol Dash (el Drain Dash puede durar hasta ~20s); la habilidad las remueve ANTES al terminar", _, true, 1.0, true, 30.0);
-    g_cvBlazeFXDashName = CreateConVar("blaze_fx_dash_name", "env_fire_medium",
-        "v2.4: particula del FUEGO DEL CUERPO del Sol Dash (capa TORSO). env_fire_medium = fuego ambiental de los mapas (solo CP0: SIEMPRE visible, en loop — la rodea entera). OJO: la inferno_wall_primary del pedido original es un muro de DOS puntos (dibuja ENTRE su origen y el cpoint1): parentada sola al cuerpo NO dibuja nada — por eso el fuego del dash era invisible");
-    g_cvBlazeFXDashName2 = CreateConVar("blaze_fx_dash_name2", "env_fire_small",
-        "v2.4: segunda capa del fuego del Sol Dash (PIES, env_fire_small). Vacio = solo la capa del torso");
+    g_cvBlazeFXDashLife = CreateConVar("blaze_fx_dash_life", "25.0", "v2.4: tope de seguridad (seg) de las particulas del fuego del cuerpo del Sol Dash (el...", _, true, 1.0, true, 30.0);
+    g_cvBlazeFXDashName = CreateConVar("blaze_fx_dash_name", "env_fire_medium", "v2.4: particula del FUEGO DEL CUERPO del Sol Dash (capa TORSO)...");
+    g_cvBlazeFXDashName2 = CreateConVar("blaze_fx_dash_name2", "env_fire_small", "v2.4: segunda capa del fuego del Sol Dash (PIES, env_fire_small)...");
     // v2.5-OM: el fuego del JAVELIN — la molotov_trail de la v2.2 no
     // existe en L4D2 (estela invisible en silencio). La familia env_fire_*
     // es la confirmada por el owner en el Sol Flame v2.3 y el dash v2.4.
-    g_cvBlazeFXJavName = CreateConVar("blaze_fx_jav_name", "env_fire_small",
-        "v2.5: particula de FUEGO del Burning Javelin (parentada al picon en vuelo). env_fire_small = fuego ambiental de los mapas (solo CP0: SIEMPRE visible — familia confirmada Sol Flame v2.3 / dash v2.4). Vacio = sin fuego, solo el picon");
+    g_cvBlazeFXJavName = CreateConVar("blaze_fx_jav_name", "env_fire_small", "v2.5: particula de FUEGO del Burning Javelin (parentada al picon en vuelo)...");
     g_cvBlazeFXSolfCadence = CreateConVar("blaze_fx_solf_cadence", "0.35",
         "v2.2: cadencia (seg) de refresco de los segmentos del muro del Sol Flame", _, true, 0.1, true, 2.0);
     g_cvBlazeAoeRadius = CreateConVar("blaze_aoe_radius", "250",
         "v2.2: radio del dano en area a commons alrededor del impacto (kick/dash/javelin)", _, true, 0.0);
     g_cvBlazeAoeDmg = CreateConVar("blaze_aoe_damage", "80",
         "v2.2: dano base del AOE a commons (amplificado por suite_dmg_scale como todo el suite)", _, true, 0.0);
-    CreateConVar("blaze_javelin_damage", "45",
-        "v2.2: dano del Burning Javelin al ENGANCHAR a la victima (antes no hacia dano, solo arrastraba)", _, true, 0.0);
-    g_cvBlazeJavModelCfg = CreateConVar("blaze_jav_model", "",
-        "v2.5: modelo manual del javelin (vacio = cadena automatica pitchfork->katana->gascan). El pitchfork es del PROPIO L4D2 (The Sacrifice): TODO cliente lo tiene, siempre visible — decision del owner");
+    CreateConVar("blaze_javelin_damage", "45", "v2.2: dano del Burning Javelin al ENGANCHAR a la victima (antes no hacia dano, solo...", _, true, 0.0);
+    g_cvBlazeJavModelCfg = CreateConVar("blaze_jav_model", "", "v2.5: modelo manual del javelin (vacio = cadena automatica pitchfork->katana->gascan)...");
     g_cvBlazeSolfConeDmg = CreateConVar("blaze_solflame_conedmg", "20",
         "v2.2: dano por pasada (cada 0.5s) del Sol Flame a los commons en el cono", _, true, 0.0);
 
@@ -543,48 +534,35 @@ public void Blaze_OnPluginStart()
     // de 200 base ya reventa al comun de 50HP), la WITCH x2 + su stun
     // correspondiente, la lanza la empuja aplicando su congelacion, y el
     // dash deja DEBILIDAD 6s (x1.5 todas las otras habilidades).
-    g_cvBlazeKickDmgMin = CreateConVar("blaze_kick_dmg_min", "200",
-        "v2.11: daño MINIMO de la patada (meter Sol en 0). Escala lineal hasta blaze_kick_dmg_max con el Sol lleno. Los comunes siguen muriendo de UN golpe", _, true, 0.0);
-    g_cvBlazeKickDmgMax = CreateConVar("blaze_kick_dmg_max", "550",
-        "v2.11: daño MAXIMO de la patada (meter Sol en 100 = 550). Reemplaza al blaze_kick_basedamage del Lua (deprecated)", _, true, 0.0);
-    g_cvBlazeDashDmgMin = CreateConVar("blaze_dash_dmg_min", "800",
-        "v2.11: daño MINIMO del Sol Dash aereo (meter Sol en 0). Escala lineal hasta blaze_dash_dmg_max con el Sol lleno", _, true, 0.0);
-    g_cvBlazeDashDmgMax = CreateConVar("blaze_dash_dmg_max", "1650",
-        "v2.11: daño MAXIMO del Sol Dash aereo (meter Sol en 100 = 1650). Reemplaza al blaze_soldash_basedamage del Lua (deprecated)", _, true, 0.0);
-    g_cvBlazeDashHitRad = CreateConVar("blaze_dash_hitradius", "150",
-        "v2.11: radio de la esfera del barrido del DASH AEREO (100 fijo antes = area mas grande; el kick conserva su 100 de siempre)", _, true, 40.0);
-    g_cvBlazeDashAoeScale = CreateConVar("blaze_dash_aoescale", "1.5",
-        "v2.11: multiplicador del radio del AOE del impacto del dash aereo (1.5 = 250u -> 375u; 1.0 = como kick/javelin)", _, true, 0.1);
-    g_cvBlazeWitchMult = CreateConVar("blaze_witch_dmgmult", "2.0",
-        "v2.11: multiplicador de daño de TODO el kit de Blaze contra la WITCH (2.0 = el doble, pedido del owner) + su stun correspondiente (kick/dash 4s, lanza 1s)", _, true, 0.1);
-    g_cvBlazeWeakDur = CreateConVar("blaze_weak_duration", "6",
-        "v2.11: segundos de DEBILIDAD que deja el dash aereo en su victima (mientras dure, todas las otras habilidades de Blaze le pegan x blaze_weak_dmgmult)", _, true, 0.0);
-    g_cvBlazeWeakMult = CreateConVar("blaze_weak_dmgmult", "1.5",
-        "v2.11: multiplicador de daño de las OTRAS habilidades contra objetivos DEBILES por el dash (el dash que origina la debilidad NO se amplifica a si mismo)", _, true, 0.1);
+    g_cvBlazeKickDmgMin = CreateConVar("blaze_kick_dmg_min", "200", "v2.11: daño MINIMO de la patada (meter Sol en 0)...", _, true, 0.0);
+    g_cvBlazeKickDmgMax = CreateConVar("blaze_kick_dmg_max", "550", "v2.11: daño MAXIMO de la patada (meter Sol en 100 = 550)...", _, true, 0.0);
+    g_cvBlazeDashDmgMin = CreateConVar("blaze_dash_dmg_min", "800", "v2.11: daño MINIMO del Sol Dash aereo (meter Sol en 0)...", _, true, 0.0);
+    g_cvBlazeDashDmgMax = CreateConVar("blaze_dash_dmg_max", "1650", "v2.11: daño MAXIMO del Sol Dash aereo (meter Sol en 100 = 1650)...", _, true, 0.0);
+    g_cvBlazeDashHitRad = CreateConVar("blaze_dash_hitradius", "150", "v2.11: radio de la esfera del barrido del DASH AEREO (100 fijo antes = area mas...", _, true, 40.0);
+    g_cvBlazeDashAoeScale = CreateConVar("blaze_dash_aoescale", "1.5", "v2.11: multiplicador del radio del AOE del impacto del dash aereo (1.5 = 250u -> 375u;...", _, true, 0.1);
+    g_cvBlazeWitchMult = CreateConVar("blaze_witch_dmgmult", "2.0", "v2.11: multiplicador de daño de TODO el kit de Blaze contra la WITCH (2.0 = el doble,...", _, true, 0.1);
+    g_cvBlazeWeakDur = CreateConVar("blaze_weak_duration", "6", "v2.11: segundos de DEBILIDAD que deja el dash aereo en su victima (mientras dure,...", _, true, 0.0);
+    g_cvBlazeWeakMult = CreateConVar("blaze_weak_dmgmult", "1.5", "v2.11: multiplicador de daño de las OTRAS habilidades contra objetivos DEBILES por el...", _, true, 0.1);
 
     // v2.12-OM: LA LANZA + EL SOL + EL CONO (ronda 2 del owner)
-    g_cvBlazeJavDmgMin    = CreateConVar("blaze_javelin_dmg_min", "255",
-        "v2.12: daño BASE del enganche del Burning Javelin (aleatorio min-max por enganche; antes 45 fijo)");
+    g_cvBlazeJavDmgMin    = CreateConVar("blaze_javelin_dmg_min", "255", "v2.12: daño BASE del enganche del Burning Javelin (aleatorio min-max por enganche;...");
     g_cvBlazeJavDmgMax    = CreateConVar("blaze_javelin_dmg_max", "354",
         "v2.12: tope del aleatorio base del enganche (255-354)");
-    g_cvBlazeJavRamp      = CreateConVar("blaze_javelin_ramp", "0.75",
-        "v2.12: el daño crece +75% al llegar a su distancia maxima (fraccion del vuelo de 6s desde el disparo)", _, true, 0.0, true, 2.0);
+    g_cvBlazeJavRamp      = CreateConVar("blaze_javelin_ramp", "0.75", "v2.12: el daño crece +75% al llegar a su distancia maxima (fraccion del vuelo de 6s...", _, true, 0.0, true, 2.0);
     g_cvBlazeJavExplDmg   = CreateConVar("blaze_javelin_expl_dmg", "1100",
         "v2.12: al TOPE de vuelo (distancia maxima) la lanza EXPLOTA: daño al centro");
     g_cvBlazeJavExplTank  = CreateConVar("blaze_javelin_expl_tankmult", "0.75",
         "v2.12: la explosion de la lanza es -25% efectiva contra el tank");
     g_cvBlazeJavExplRad   = CreateConVar("blaze_javelin_expl_radius", "200",
         "v2.12: radio de la explosion de la lanza al tope de vuelo");
-    g_cvBlazeSolChargeCommon = CreateConVar("blaze_sol_charge_common", "2",
-        "v2.12: Sol por COMUN MUERTO con el golpe directo del ataque principal (antes +35 por golpe)");
+    g_cvBlazeSolChargeCommon = CreateConVar("blaze_sol_charge_common", "2", "v2.12: Sol por COMUN MUERTO con el golpe directo del ataque principal (antes +35 por...");
     g_cvBlazeSolChargeSpecial= CreateConVar("blaze_sol_charge_special", "22",
         "v2.12: Sol por golpear a un especial (SI) con el ataque principal");
     g_cvBlazeSolChargeTank   = CreateConVar("blaze_sol_charge_tank", "30",
         "v2.12: Sol por golpear al tank con el ataque principal");
     g_cvBlazeSolChargeWitch  = CreateConVar("blaze_sol_charge_witch", "25",
         "v2.12: Sol por golpear a la witch con el ataque principal");
-    g_cvBlazeFlameWeakMax = CreateConVar("blaze_flameweak_max", "1.5",
-        "v2.12: tope del stack de DEBILIDAD del Sol Flame (+1% cada 0.5s de fuego del cono; 1.5 = +150%)");
+    g_cvBlazeFlameWeakMax = CreateConVar("blaze_flameweak_max", "1.5", "v2.12: tope del stack de DEBILIDAD del Sol Flame (+1% cada 0.5s de fuego del cono; 1.5...");
     g_cvBlazeBurnEnable   = CreateConVar("blaze_burn_enable", "1",
         "v2.10-witch: kill-switch — 0 = CERO IgniteEntity desde Blaze (palanca de diagnostico)", _, true, 0.0, true, 1.0);
 

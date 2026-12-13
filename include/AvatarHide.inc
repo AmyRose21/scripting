@@ -163,11 +163,9 @@ stock bool AvatarHide_PlayerHasAvatar(int client)
 
 stock void AvatarHide_Init()
 {
-    g_cvAHEnable = CreateConVar("avatarhide_enable", "1",
-        "AvatarHide: 1 = oculta TODO el equipo (armas, botiquin, pastillas, lanzables) de quien lleva un AVATAR OM real; sin avatar las armas se ven.\n0 = sistema apagado (todos ven su equipo).", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_cvAHEnable = CreateConVar("avatarhide_enable", "1", "AvatarHide: 1 = oculta TODO el equipo (armas, botiquin, pastillas, lanzables) de quien...", FCVAR_NOTIFY, true, 0.0, true, 1.0);
 
-    g_cvAHViewModel = CreateConVar("avatarhide_viewmodel", "0",
-        "AvatarHide: 1 = oculta TAMBIÉN los brazos y el arma en 1a persona del dueño del avatar.\n0 (recomendado) = el dueño juega normal; solo se oculta lo que ven los demas.", _, true, 0.0, true, 1.0);
+    g_cvAHViewModel = CreateConVar("avatarhide_viewmodel", "0", "AvatarHide: 1 = oculta TAMBIÉN los brazos y el arma en 1a persona del dueño del...", _, true, 0.0, true, 1.0);
 
     // Tabla de estado para el owner: quien usa avatar real y quien no
     RegAdminCmd("sm_avatarhide", AvatarHide_CmdStatus, ADMFLAG_GENERIC,

@@ -1633,13 +1633,13 @@ public void Amy_OnPluginStart()
     // despierta y empuja el cuerpo vphysics dormido: receta del tank)
     g_cvAmyPropWakeForce = CreateConVar("amy_propwake_force", "200.0", "v75: empujon físico real del golpe (u/s, escalado por masa: igual para todo objeto)", _, true, 0.0, true, 1000.0);
     g_cvAmyPropWakeDmg   = CreateConVar("amy_propwake_dmg", "10.0", "v75: dano del golpe real (0 = desactivado: el objeto dormido no despega)", _, true, 0.0, true, 500.0);
-    g_cvAmyPropWakeBlast = CreateConVar("amy_propwake_blast", "300.0", "v76: potencia del despertador nativo env_physexplosion (receta del plugin de autos explosivos; 0 = desactivado)", _, true, 0.0, true, 5000.0);
+    g_cvAmyPropWakeBlast = CreateConVar("amy_propwake_blast", "300.0", "v76: potencia del despertador nativo env_physexplosion (receta del plugin de autos...", _, true, 0.0, true, 5000.0);
     // v78: diagnostico visible (1 = on: pista de modo + "objetos en radio")
-    g_cvAmyPropDebug   = CreateConVar("amy_propdebug", "1.0", "v78: diagnostico en chat de props (pista de modo en la embestida + aviso de escaneo vacío); 0 = silencio", _, true, 0.0, true, 1.0);
+    g_cvAmyPropDebug   = CreateConVar("amy_propdebug", "1.0", "v78: diagnostico en chat de props (pista de modo en la embestida + aviso de escaneo...", _, true, 0.0, true, 1.0);
 
     // v86: OJOS DE AMY — visión de objetos (verde/rojo)
-    g_cvAmyVision       = CreateConVar("amy_vision", "1.0", "v89: AURA AUTOMÁTICA de Amy (master switch de admin): 1 = siempre encendida, aura VERDE = inyectables, aura ROJA = empujables (SOLO Amy y Sage la ven); 0 = apagada", _, true, 0.0, true, 1.0);
-    g_cvAmyVisionRadius = CreateConVar("amy_vision_radius", "700.0", "v89: radio del AURA AUTOMÁTICA de Amy (lo que este a este rango queda rodeado de aura; R26: reducido a 700)", _, true, 200.0, true, 2000.0);
+    g_cvAmyVision       = CreateConVar("amy_vision", "1.0", "v89: AURA AUTOMÁTICA de Amy (master switch de admin): 1 = siempre encendida, aura...", _, true, 0.0, true, 1.0);
+    g_cvAmyVisionRadius = CreateConVar("amy_vision_radius", "700.0", "v89: radio del AURA AUTOMÁTICA de Amy (lo que este a este rango queda rodeado de aura;...", _, true, 200.0, true, 2000.0);
 
     // v73: tracker de props vacío desde el arranque (cubre el late-load:
     // un mapa ya iniciado no vuelve a disparar OnMapStart)
@@ -8579,14 +8579,14 @@ Action Amy_CommandDivaDebug(int client, int args)
 public void Amy_OM_OnPluginStart()
 {
     g_cvAmyOMAvatar        = CreateConVar("amyom_avatar", "1", "Amy OM v92: avatar espejo (amy.mdl del VPK de recursos, patron Tails/Sonic)", _, true, 0.0, true, 1.0);
-    g_cvAmyOMCounterWindow = CreateConVar("amyom_counter_window", "2.0", "Amy OM v92: segundos de la VENTANA DE DEFENSA de la Z tras el golpe en área [GMod Hammer_dur: 2]", _, true, 0.2, true, 10.0);
-    g_cvAmyOMCounterStun   = CreateConVar("amyom_counter_stun", "3.5", "Amy OM v92: segundos de la CONTRA (pre-stun SIN ragdoll) [owner: 3.5 | GMod base: 3] + bonus de cartas", _, true, 0.5, true, 12.0);
-    g_cvAmyOMCounterRadius = CreateConVar("amyom_counter_radius", "130", "Amy OM v92: radio de la contra (el que la toque dentro de este radio la activa) [GMod FindInSphere: 130]", _, true, 40.0, true, 400.0);
+    g_cvAmyOMCounterWindow = CreateConVar("amyom_counter_window", "2.0", "Amy OM v92: segundos de la VENTANA DE DEFENSA de la Z tras el golpe en área [GMod...", _, true, 0.2, true, 10.0);
+    g_cvAmyOMCounterStun   = CreateConVar("amyom_counter_stun", "3.5", "Amy OM v92: segundos de la CONTRA (pre-stun SIN ragdoll) [owner: 3.5...", _, true, 0.5, true, 12.0);
+    g_cvAmyOMCounterRadius = CreateConVar("amyom_counter_radius", "130", "Amy OM v92: radio de la contra (el que la toque dentro de este radio la activa) [GMod...", _, true, 40.0, true, 400.0);
     g_cvAmyOMCounterDmg    = CreateConVar("amyom_counter_dmg", "20", "Amy OM v92: dano de la contra (viaja DENTRO del OM_Stun, como el GMod)", _, true, 0.0, true, 500.0);
     g_cvAmyOMTarotCD       = CreateConVar("amyom_tarot_cd", "18", "Amy OM v92: cooldown del robo de cartas (X) [GMod CardSwap_cd: 18]", _, true, 0.0, true, 120.0);
-    g_cvAmyOMTarotDelay    = CreateConVar("amyom_tarot_delay", "4", "Amy OM v92: CardUsageDelay del GMod: segundos tras robar en los que no se puede volver a robar", _, true, 0.0, true, 30.0);
-    g_cvAmyOMTarotSpeed    = CreateConVar("amyom_tarot_speed", "1", "Amy OM v92: las cartas también modifican la VELOCIDAD (Emperador +15%, Fuerza -20%, Loco +10%, Luna +-15%); 0 = desactivado", _, true, 0.0, true, 1.0);
-    g_cvAmyOMTarotHeal     = CreateConVar("amyom_tarot_heal", "1", "Amy OM v92: la carta SOL cura +1hp cada 2s (tope 75) a los personajes del suite en 200 a la redonda; 0 = desactivado", _, true, 0.0, true, 1.0);
+    g_cvAmyOMTarotDelay    = CreateConVar("amyom_tarot_delay", "4", "Amy OM v92: CardUsageDelay del GMod: segundos tras robar en los que no se puede volver...", _, true, 0.0, true, 30.0);
+    g_cvAmyOMTarotSpeed    = CreateConVar("amyom_tarot_speed", "1", "Amy OM v92: las cartas también modifican la VELOCIDAD (Emperador +15%, Fuerza -20%,...", _, true, 0.0, true, 1.0);
+    g_cvAmyOMTarotHeal     = CreateConVar("amyom_tarot_heal", "1", "Amy OM v92: la carta SOL cura +1hp cada 2s (tope 75) a los personajes del suite en 200...", _, true, 0.0, true, 1.0);
     g_cvAmyOMThrowCD       = CreateConVar("amyom_throw_cd", "24", "Amy OM v92: cooldown del LANZAMIENTO (V) [GMod Throw_cd: 24]", _, true, 0.0, true, 120.0);
     g_cvAmyOMThrowPower    = CreateConVar("amyom_throw_power", "3000", "Amy OM v92: velocidad del martillo lanzado [GMod: 10000*0.3 = 3000]", _, true, 500.0, true, 6000.0);
     g_cvAmyOMThrowDmg      = CreateConVar("amyom_throw_dmg", "25", "Amy OM v92: dano del impacto del martillo a especiales y tank", _, true, 0.0, true, 500.0);
@@ -8594,9 +8594,9 @@ public void Amy_OM_OnPluginStart()
     g_cvAmyOMThrowReturn   = CreateConVar("amyom_throw_return", "8", "Amy OM v92: segundos hasta que el martillo VUELVE SOLO volando a la mano [GMod: 8]", _, true, 1.0, true, 60.0);
     g_cvAmyOMThrowGrab     = CreateConVar("amyom_throw_grab", "140", "Amy OM v92: distancia de recogida acercándose al martillo tirado [GMod: 140]", _, true, 40.0, true, 400.0);
     g_cvAmyOMTrails        = CreateConVar("amyom_trails", "1", "Amy OM v92: trail blanco del martillo lanzado (el SpriteTrail del GMod)", _, true, 0.0, true, 1.0);
-    g_cvAmyOMThrowHitbox   = CreateConVar("amyom_throw_hitbox", "1.35", "Amy OM v96: multiplicador del HITBOX AÉREO del martillo lanzado (1.35 = 35% más grande que su cuerpo, pedido del owner; 1.0 = solo su colisión física)", _, true, 1.0, true, 3.0);
-    g_cvAmyOMThrowFling    = CreateConVar("amyom_throw_fling", "550", "Amy OM v105: velocidad (u/s) del IMPULSO DIRECCIONAL GMod a comunes golpeados por el martillo lanzado (desde abajo = hacia arriba; desde arriba = hacia abajo; en el suelo = dirección contraria + elevación). La receta del barrido de la bola: el ragdoll de muerte hereda la velocidad", _, true, 0.0, true, 3000.0);
-    g_cvAmyOMThrowSpin     = CreateConVar("amyom_throw_spin", "700", "Amy OM v105: velocidad angular (deg/s) del TUMBLE REAL del martillo en vuelo (cartwheel alrededor del eje derecho del rumbo + wobble random — como el coche que gira cuando lo pega el tank). Directo al IPhysicsObject (SDKCall del motor v6.33)", _, true, 0.0, true, 3000.0);
+    g_cvAmyOMThrowHitbox   = CreateConVar("amyom_throw_hitbox", "1.35", "Amy OM v96: multiplicador del HITBOX AÉREO del martillo lanzado (1.35 = 35% más grande...", _, true, 1.0, true, 3.0);
+    g_cvAmyOMThrowFling    = CreateConVar("amyom_throw_fling", "550", "Amy OM v105: velocidad (u/s) del IMPULSO DIRECCIONAL GMod a comunes golpeados por el...", _, true, 0.0, true, 3000.0);
+    g_cvAmyOMThrowSpin     = CreateConVar("amyom_throw_spin", "700", "Amy OM v105: velocidad angular (deg/s) del TUMBLE REAL del martillo en vuelo...", _, true, 0.0, true, 3000.0);
 
     // v107: BOOMERANG HAMMER + AUTOS + CONTRA VERTICAL (pedido del owner
     // 2026-10-13: "se le cambiara por otro tipo de lanzamiento llamado
@@ -8605,15 +8605,15 @@ public void Amy_OM_OnPluginStart()
     // mover objetos (autos y demas, como hace el aura del impacto de
     // defensa)... el golpe pueda impulsar verticalmente hacia arriba,
     // o sea pueda ser controlado")
-    g_cvAmyOMBoomMode      = CreateConVar("amyom_boom_mode", "1", "Amy OM v108: DEFAULT de fábrica del modo del martillo (1 = BOOMERANG, 0 = tiro recto clasico). EN PARTIDA el modo se cambia POR JUGADOR con la B (sm_sjs_ability4): ese toggle es la preferencia real; este convar solo decide como arranca cada Amy. El buff de autos aplica en AMBOS modos", _, true, 0.0, true, 1.0);
-    g_cvAmyOMBoomDist      = CreateConVar("amyom_boom_dist", "2325", "Amy OM v108: distancia máxima de IDA del bumeran (unidades) — SUBIDA +55% de fábrica (1500 -> 2325, pedido del owner). Al llegar (o chocar de frente una pared) da la vuelta y vuelve. OJO: si tu Sonic_Suite.cfg ya guardo el 1500 viejo, cámbialo a mano a 2325 (o borra la línea)", _, true, 200.0, true, 6000.0);
-    g_cvAmyOMBoomSpin      = CreateConVar("amyom_boom_spin", "720", "Amy OM v108: GIRO PLANO del bumeran en vuelo (deg/s alrededor del eje vertical — como un bumeran de verdad). v108: la ida gira por TeleportEntity (la receta del retorno que SI se ve); el retorno del GMod sigue girando a 720", _, true, 0.0, true, 3000.0);
-    g_cvAmyOMThrowCars     = CreateConVar("amyom_throw_cars", "1", "Amy OM v107: el impacto del martillo lanzado MUEVE OBJETOS con física (autos y demas) con la receta del aura de defensa (golpe real por masa + env_physexplosion); 0 = desactivado", _, true, 0.0, true, 1.0);
-    g_cvAmyOMCarStunSp     = CreateConVar("amyom_car_stun_special", "4.0", "Amy OM v107: segundos de RAGDOLL que sufre un especial rozado por un auto en movimiento golpeado por el martillo", _, true, 0.5, true, 10.0);
-    g_cvAmyOMCarStunTank   = CreateConVar("amyom_car_stun_tank", "3.0", "Amy OM v107: segundos de RAGDOLL del TANK rozado por un auto en movimiento (menos que un especial: es el tank)", _, true, 0.5, true, 10.0);
-    g_cvAmyOMCarWatch      = CreateConVar("amyom_car_watch", "6.0", "Amy OM v107: ventana (s) en la que un auto golpeado por el martillo puede aturdir a un especial que roce mientras se mueve; 1 vez por auto por lanzamiento", _, true, 1.0, true, 20.0);
-    g_cvAmyOMCounterLaunch = CreateConVar("amyom_counter_launch", "1", "Amy OM v107: la CONTRA de la defensa (Z) LANZA a la victima con ragdoll volador (pedido: el golpe pueda impulsar verticalmente hacia arriba); 0 = el congelado quieto de siempre", _, true, 0.0, true, 1.0);
-    g_cvAmyOMCounterFling  = CreateConVar("amyom_counter_fling", "600", "Amy OM v107: velocidad (u/s) del lanzamiento de la CONTRA (mayormente vertical con empujon de separación; 300 = suave, 900 = fuera del mapa)", _, true, 0.0, true, 2000.0);
+    g_cvAmyOMBoomMode      = CreateConVar("amyom_boom_mode", "1", "Amy OM v108: DEFAULT de fábrica del modo del martillo (1 = BOOMERANG, 0 = tiro recto...", _, true, 0.0, true, 1.0);
+    g_cvAmyOMBoomDist      = CreateConVar("amyom_boom_dist", "2325", "Amy OM v108: distancia máxima de IDA del bumeran (unidades)...", _, true, 200.0, true, 6000.0);
+    g_cvAmyOMBoomSpin      = CreateConVar("amyom_boom_spin", "720", "Amy OM v108: GIRO PLANO del bumeran en vuelo (deg/s alrededor del eje vertical...", _, true, 0.0, true, 3000.0);
+    g_cvAmyOMThrowCars     = CreateConVar("amyom_throw_cars", "1", "Amy OM v107: el impacto del martillo lanzado MUEVE OBJETOS con física (autos y demas)...", _, true, 0.0, true, 1.0);
+    g_cvAmyOMCarStunSp     = CreateConVar("amyom_car_stun_special", "4.0", "Amy OM v107: segundos de RAGDOLL que sufre un especial rozado por un auto en...", _, true, 0.5, true, 10.0);
+    g_cvAmyOMCarStunTank   = CreateConVar("amyom_car_stun_tank", "3.0", "Amy OM v107: segundos de RAGDOLL del TANK rozado por un auto en movimiento (menos que...", _, true, 0.5, true, 10.0);
+    g_cvAmyOMCarWatch      = CreateConVar("amyom_car_watch", "6.0", "Amy OM v107: ventana (s) en la que un auto golpeado por el martillo puede aturdir a un...", _, true, 1.0, true, 20.0);
+    g_cvAmyOMCounterLaunch = CreateConVar("amyom_counter_launch", "1", "Amy OM v107: la CONTRA de la defensa (Z) LANZA a la victima con ragdoll volador...", _, true, 0.0, true, 1.0);
+    g_cvAmyOMCounterFling  = CreateConVar("amyom_counter_fling", "600", "Amy OM v107: velocidad (u/s) del lanzamiento de la CONTRA (mayormente vertical con...", _, true, 0.0, true, 2000.0);
 
     // comandos directos (además de las ranuras del manager)
     RegConsoleCmd("sm_amycartas",  Amy_OM_CmdTarot,  "Amy OM v92: robar CARTAS DEL TAROT (ranura X)");

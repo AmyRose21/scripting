@@ -186,7 +186,7 @@ public void Shadow_OnPluginStart()
     HookEvent("player_death", Shadow_Event_PlayerDeath);
 
     // v6.0-OM: avatar espejo (patron rouge_avatar / knux_avatar)
-    g_cvShadowAvatar = CreateConVar("shadow_avatar", "1", "Shadow OM: avatar espejo (shadow.mdl del VPK de recursos, patron Tails/Sonic/Amy/Metal/Knuckles/Rouge)", _, true, 0.0, true, 1.0);
+    g_cvShadowAvatar = CreateConVar("shadow_avatar", "1", "Shadow OM: avatar espejo (shadow.mdl del VPK de recursos, patron...", _, true, 0.0, true, 1.0);
     
     for (int i = 1; i <= MaxClients; i++)
     {

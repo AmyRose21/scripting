@@ -1119,7 +1119,7 @@ public void Kolossos_OnPluginStart()
     g_cvKolHealth      = CreateConVar("kolossos_health", "670", "Kolossos: vida maxima al elegirlo (GMod 670; 0 = sin cambio)", 0, true, 0.0);
     g_cvKolResist      = CreateConVar("kolossos_resistance", "100", "Kolossos: % de dano recibido (100 = neutro, 50 = mitad)", 0, true, 1.0, true, 1000.0);
 
-    g_cvKolChgSpeed    = CreateConVar("kolossos_charge_speed", "750", "Kolossos [Z] Charge: velocidad uu/s de la avalancha (GMod 1400; calibracion L4D2 tipo Metal)", 0, true, 100.0, true, 1400.0);
+    g_cvKolChgSpeed    = CreateConVar("kolossos_charge_speed", "750", "Kolossos [Z] Charge: velocidad uu/s de la avalancha (GMod 1400; calibracion L4D2 tipo...", 0, true, 100.0, true, 1400.0);
     g_cvKolChgDur      = CreateConVar("kolossos_charge_duration", "7", "Kolossos [Z] Charge: duracion base en s (GMod 7)", 0, true, 1.0, true, 30.0);
     g_cvKolChgMaxDur   = CreateConVar("kolossos_charge_maxduration", "20", "Kolossos [Z] Charge: tope total con extensiones por empale (anti-horda infinita)", 0, true, 5.0, true, 60.0);
     g_cvKolChgDmg      = CreateConVar("kolossos_charge_damage", "25", "Kolossos [Z] Charge: dano de empale por victima (GMod 25)", 0, true, 1.0);
@@ -1131,16 +1131,16 @@ public void Kolossos_OnPluginStart()
     g_cvKolGrabWindow  = CreateConVar("kolossos_grab_window", "0.6", "Kolossos [X] Grab: ventana del lunge s (GMod 0.6)", 0, true, 0.1, true, 3.0);
     g_cvKolGrabHold    = CreateConVar("kolossos_grab_hold", "10", "Kolossos [X] Grab: max s con la victima en vilo (GMod 10)", 0, true, 1.0, true, 30.0);
     g_cvKolGrabPunches = CreateConVar("kolossos_grab_punches", "3", "Kolossos [X] Grab: puos antes del lanzamiento (GMod 3)", 0, true, 1.0, true, 10.0);
-    g_cvKolGrabPunchDmg= CreateConVar("kolossos_grab_punchdamage", "550", "Kolossos [X] Grab: dano base por puo (v2.1: 550 — pedido del owner, antes 15; se suma kolossos_grab_punchhpdmg)", 0, true, 1.0);
-    g_cvKolGrabHpDmg  = CreateConVar("kolossos_grab_punchhpdmg", "1.75", "Kolossos [X] Grab: % de la VIDA ACTUAL del agarrado que cada puo quita ademas del dano base (v2.1; 0 = solo el base)", 0, true, 0.0, true, 100.0);
+    g_cvKolGrabPunchDmg= CreateConVar("kolossos_grab_punchdamage", "550", "Kolossos [X] Grab: dano base por puo (v2.1: 550...", 0, true, 1.0);
+    g_cvKolGrabHpDmg  = CreateConVar("kolossos_grab_punchhpdmg", "1.75", "Kolossos [X] Grab: % de la VIDA ACTUAL del agarrado que cada puo quita ademas del dano...", 0, true, 0.0, true, 100.0);
     g_cvKolGrabCancel  = CreateConVar("kolossos_grab_cancel", "0", "Kolossos [X] Grab: X de nuevo suelta a la victima (GMod CanCancelGrab=0)", 0, true, 0.0, true, 1.0);
     // v1.6: el switch de la SERIE GRAB por CAPAS REALES — el avatar se
     // monta en commentary_dummy (la unica entidad tipo prop que hereda
     // de CBaseAnimatingOverlay): pose de sujetar en capa 1 + one-shots
     // en capa 2, piernas vivas en el main (el sistema del GMod). Si el
     // host cae a prop_dynamic: fusion v1.5; modelo viejo: monocapa v1.3.
-    g_cvKolGrabLayers  = CreateConVar("kolossos_grab_layers", "1", "Kolossos [X] Grab: 1 = fusion v1.5 (12 compuestas del .mdl recompilado; sin ellas el agarre queda en locomocion pura — los gestures crudos traen el Root volteado y jamas van como main), 0 = locomocion pura siempre", 0, true, 0.0, true, 1.0);
-    g_cvKolGrabTilt    = CreateConVar("kolossos_grab_tilt", "-35", "Kolossos [X] Grab: pitch en grados de la victima PEGADA a la mano (relativo al frame de la mano; -35 = mirando hacia abajo como el original que la llevaba mirando arriba; 0 = frame de la mano tal cual)", 0, true, -90.0, true, 90.0);
+    g_cvKolGrabLayers  = CreateConVar("kolossos_grab_layers", "1", "Kolossos [X] Grab: 1 = fusion v1.5 (12 compuestas del .mdl recompilado; sin ellas el...", 0, true, 0.0, true, 1.0);
+    g_cvKolGrabTilt    = CreateConVar("kolossos_grab_tilt", "-35", "Kolossos [X] Grab: pitch en grados de la victima PEGADA a la mano (relativo al frame...", 0, true, -90.0, true, 90.0);
     g_cvKolGrabTank    = CreateConVar("kolossos_grab_tank", "1", "Kolossos [X] Grab: 1 = TAMBIEN agarra al tank (v1.4: el veto de la v1.0 fuera)", 0, true, 0.0, true, 1.0);
     g_cvKolGrabWitch   = CreateConVar("kolossos_grab_witch", "1", "Kolossos [X] Grab: 1 = tambien agarra a la witch", 0, true, 0.0, true, 1.0);
 
@@ -1150,21 +1150,21 @@ public void Kolossos_OnPluginStart()
 
     g_cvKolBlockCd     = CreateConVar("kolossos_block_cooldown", "14", "Kolossos [B] Block: cooldown s (GMod 14)", 0, true, 1.0);
     g_cvKolBlockDur    = CreateConVar("kolossos_block_duration", "3.5", "Kolossos [B] Block: duracion s (GMod 3.5)", 0, true, 0.5, true, 10.0);
-    g_cvKolRockDmg     = CreateConVar("kolossos_rock_damage", "75", "Kolossos [B] Block: dano de la roca del contragolpe (v1.9: 75 — 'mucho mas fuerte que la del propio tank', la del tank ~24)", 0, true, 1.0);
+    g_cvKolRockDmg     = CreateConVar("kolossos_rock_damage", "75", "Kolossos [B] Block: dano de la roca del contragolpe (v1.9: 75...", 0, true, 1.0);
     g_cvKolRockScale   = CreateConVar("kolossos_rock_scale", "3", "Kolossos [B] Block: escala de la roca (GMod 3)", 0, true, 0.5, true, 6.0);
     g_cvKolRockStun    = CreateConVar("kolossos_rock_stun", "1", "Kolossos [B] Block: stun s al area del impacto de la roca (0 = solo dano)", 0, true, 0.0, true, 5.0);
 
     // v2.4: LA PASIVA DEL CLIMB (Lua: OUTCOMEMEMORIES_N_Kolosssos_CanClimb)
-    g_cvKolClimb       = CreateConVar("kolossos_climb", "1", "Kolossos: CLIMB pasivo de paredes — ESPACIO en el aire hacia una pared = PEGADO; W sube / S baja, ESPACIO de nuevo = salto fuera (GMod CanClimb)", 0, true, 0.0, true, 1.0);
+    g_cvKolClimb       = CreateConVar("kolossos_climb", "1", "Kolossos: CLIMB pasivo de paredes...", 0, true, 0.0, true, 1.0);
     g_cvKolClimbSpeed  = CreateConVar("kolossos_climb_speed", "500", "Kolossos [Climb]: uu/s verticales de subida/bajada (GMod 500; colgado = 4)", 0, true, 50.0, true, 1000.0);
 
     // v1.9: M1 al click + ragdolls + carry del counter/embestida
-    g_cvKolM1          = CreateConVar("kolossos_m1", "1", "Kolossos: click izq con arma PRIMARIA/SECUNDARIA = PUO basico (el disparo queda pisado; granadas/botiquines/pastillas intactos)", 0, true, 0.0, true, 1.0);
-    g_cvKolM1Dmg       = CreateConVar("kolossos_m1_damage", "350", "Kolossos [M1]: dano MINIMO del puo basico (v2.1: tirada aleatoria 350-450 con kolossos_m1_damage_max; antes 125)", 0, true, 1.0);
+    g_cvKolM1          = CreateConVar("kolossos_m1", "1", "Kolossos: click izq con arma PRIMARIA/SECUNDARIA = PUO basico (el disparo queda...", 0, true, 0.0, true, 1.0);
+    g_cvKolM1Dmg       = CreateConVar("kolossos_m1_damage", "350", "Kolossos [M1]: dano MINIMO del puo basico (v2.1: tirada aleatoria 350-450 con...", 0, true, 1.0);
     g_cvKolM1DmgMax    = CreateConVar("kolossos_m1_damage_max", "450", "Kolossos [M1]: dano MAXIMO del puo basico (la tirada sale entre kolossos_m1_damage y este)", 0, true, 1.0);
-    g_cvKolGrabRag     = CreateConVar("kolossos_grab_ragdoll", "1", "Kolossos [X] Grab: la victima viaja como RAGDOLL (doble ocultando al original, sacudida por puo, lanzamiento con follow congruente; 0 = pegado vivo v1.8)", 0, true, 0.0, true, 1.0);
-    g_cvKolChgCarry    = CreateConVar("kolossos_charge_carry", "1", "Kolossos [Z] Charge: la embestida LLEVA POR DELANTE a quienes engancha (especiales como ragdoll delante, comunes arrastrados; Lua l.1785+)", 0, true, 0.0, true, 1.0);
-    g_cvKolCntRag      = CreateConVar("kolossos_counter_ragdoll", "1", "Kolossos [B] Block: el counter melee manda al atacante en RAGDOLL stun volando (0 = solo el fling)", 0, true, 0.0, true, 1.0);
+    g_cvKolGrabRag     = CreateConVar("kolossos_grab_ragdoll", "1", "Kolossos [X] Grab: la victima viaja como RAGDOLL (doble ocultando al original,...", 0, true, 0.0, true, 1.0);
+    g_cvKolChgCarry    = CreateConVar("kolossos_charge_carry", "1", "Kolossos [Z] Charge: la embestida LLEVA POR DELANTE a quienes engancha (especiales...", 0, true, 0.0, true, 1.0);
+    g_cvKolCntRag      = CreateConVar("kolossos_counter_ragdoll", "1", "Kolossos [B] Block: el counter melee manda al atacante en RAGDOLL stun volando (0 =...", 0, true, 0.0, true, 1.0);
 
     RegConsoleCmd("sm_kolossos", Kolossos_CmdDebug, "Kolossos: estado del kit (debug)");
 

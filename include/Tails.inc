@@ -910,14 +910,14 @@ public void Tails_OnPluginStart()
     // v5.20.3 DEFAULT NUEVO (owner: "el follow debe ser 0 en vez de 1
     // como predeterminado PARA TODO"): 0 = parentado dual (copia L del
     // dueño + R para los demás). Con 1 el avatar es único (v5.5).
-    g_cvTailsFollow        = CreateConVar("tails_follow", "0.0", "Seguimiento del avatar: 0 parentado al survivor (suave, dual L+R, DEFAULT v5.20.3) / 1 teleport por tick (v5.5)", _, true, 0.0, true, 1.0);
+    g_cvTailsFollow        = CreateConVar("tails_follow", "0.0", "Seguimiento del avatar: 0 parentado al survivor (suave, dual L+R, DEFAULT v5.20.3) / 1...", _, true, 0.0, true, 1.0);
     HookConVarChange(g_cvTailsFollow, Tails_OnFollowModeChanged);
 
     // v5.7: compensacion del desfase de interpolacion del avatar en la
     // vista del dueno (ver Tails_AvatarFollow). Lead = vel * esto.
     // Default 0.1 = lerp default de L4D2 (cl_interp 0.1). 0 = off.
     // v5.20 DEFAULT NUEVO (owner): 0 = sin lead de lerp
-    g_cvTailsLerpComp      = CreateConVar("tails_lerpcomp", "0.0", "Lerp a compensar en el avatar (segundos; 0.1 = lerp default de L4D2; 0 = desactivado, DEFAULT v5.20)", _, true, 0.0, true, 0.3);
+    g_cvTailsLerpComp      = CreateConVar("tails_lerpcomp", "0.0", "Lerp a compensar en el avatar (segundos; 0.1 = lerp default de L4D2; 0 = desactivado,...", _, true, 0.0, true, 0.3);
 
     // v5.17-A: WRITES SUAVES. Cada escritura per-tick de m_angRotation /
     // m_vecOrigin es un ESCALÓN que el cliente del dueño nota como
@@ -925,15 +925,15 @@ public void Tails_OnPluginStart()
     // Estos dos convars convierten los escalones en rampas: filtro
     // exponencial con constante de tiempo tau (alpha = dt / (tau + dt)).
     // 0 = writes secos = v5.11 EXACTO (para A/B en vivo).
-    g_cvTailsAngDamp       = CreateConVar("tails_angdamp", "0.05", "Amortiguacion de la contra-rotacion local del avatar (segundos; 0.05 = rampa ~3 ticks; 0 = write seco como v5.11)", _, true, 0.0, true, 0.2);
-    g_cvTailsLeadSmooth    = CreateConVar("tails_leadsmooth", "0.10", "Suavizado del lead de lerp del origen local del avatar (segundos; 0.10 = rampa ~6 ticks; 0 = write seco como v5.11)", _, true, 0.0, true, 0.5);
+    g_cvTailsAngDamp       = CreateConVar("tails_angdamp", "0.05", "Amortiguacion de la contra-rotacion local del avatar (segundos; 0.05 = rampa ~3 ticks;...", _, true, 0.0, true, 0.2);
+    g_cvTailsLeadSmooth    = CreateConVar("tails_leadsmooth", "0.10", "Suavizado del lead de lerp del origen local del avatar (segundos; 0.10 = rampa ~6...", _, true, 0.0, true, 0.5);
 
     // v5.17-B: AVATAR DUAL. Copia L SOLO para el dueño (contra-rotada
     // con sus eye angles = vertical EN SU PANTALLA) + copia R para el
     // resto (v5.11 exacto). 0 = un solo avatar compartido (v5.17-A).
     // Al cambiarlo se recrean los avatares (mismo recreador que
     // tails_follow: la FSM de 10 Hz los remonta en <=0.1s).
-    g_cvTailsLocalParent   = CreateConVar("tails_localparent", "1.0", "Avatar dual: 1 = copia propia del dueno con contra-rotacion de sus eye angles (mata el tilt EN SU PANTALLA) + copia v5.11 para los demas / 0 = un solo avatar compartido", _, true, 0.0, true, 1.0);
+    g_cvTailsLocalParent   = CreateConVar("tails_localparent", "1.0", "Avatar dual: 1 = copia propia del dueno con contra-rotacion de sus eye angles (mata el...", _, true, 0.0, true, 1.0);
 
     // v5.20.2 (hallazgo del owner en campo): el avatar creado DENTRO del
     // player_spawn de inicio de ronda nace con el canal del parent sucio
@@ -943,7 +943,7 @@ public void Tails_OnPluginStart()
     // giro 100% a cargo del motor. Este convar agenda ese refresh
     // automatico tras el round_start: mata el avatar vivo y la FSM
     // (<=0.1s) lo recrea por el camino bueno. 0 = desactivado.
-    g_cvTailsRoundRefresh  = CreateConVar("tails_roundrefresh", "1.0", "Segundos tras round_start para refrescar el avatar de Tails (kill + recreacion por la FSM = el camino del !sc, sin retrazo). 0 = desactivado", _, true, 0.0, true, 10.0);
+    g_cvTailsRoundRefresh  = CreateConVar("tails_roundrefresh", "1.0", "Segundos tras round_start para refrescar el avatar de Tails (kill + recreacion por la...", _, true, 0.0, true, 10.0);
     HookConVarChange(g_cvTailsLocalParent, Tails_OnFollowModeChanged);
 
     // v5.20.5 (forense del pause del owner): el tilt de frente a camara
@@ -954,7 +954,7 @@ public void Tails_OnPluginStart()
     // recibido) + estampa del reloj en cada write (ver AvatarFollow).
     // 0 = interpolacion de red del avatar como v5.20.4 (escape en vivo:
     // aplicar/quitar el flag no recrea nada).
-    g_cvTailsAvInterp      = CreateConVar("tails_avinterp", "1.0", "Avatar sin interpolacion de red (EF_NOINTERP): 1 = fix del tilt que el pause curaba, el avatar nace ya encajado / 0 = como v5.20.4", _, true, 0.0, true, 1.0);
+    g_cvTailsAvInterp      = CreateConVar("tails_avinterp", "1.0", "Avatar sin interpolacion de red (EF_NOINTERP)...", _, true, 0.0, true, 1.0);
     HookConVarChange(g_cvTailsAvInterp, Tails_OnAvInterpChanged);
 
     // v5.20.6 (pedido del owner): usar el PAUSE de verdad. Cada vez
@@ -965,10 +965,10 @@ public void Tails_OnPluginStart()
     // mientras el modulo este cargado (aunque este cvar este en 0,
     // el sv_pausable sigue forzado: asi el pause manual siempre esta
     // disponible, tal como lo pidio).
-    g_cvTailsPauseFix        = CreateConVar("tails_pausefix", "1.0", "Pulso de pausa tras montar el avatar (el fix que el owner descubrio con pause): 1 = automatico / 0 = desactivado", _, true, 0.0, true, 1.0);
-    g_cvTailsPauseFixDelay   = CreateConVar("tails_pausefix_delay", "0.2", "Espera tras montar el avatar antes del pulso de pausa (segundos: hay que dejar que el cliente reciba el avatar primero)", _, true, 0.0, true, 5.0);
+    g_cvTailsPauseFix        = CreateConVar("tails_pausefix", "1.0", "Pulso de pausa tras montar el avatar (el fix que el owner descubrio con pause)...", _, true, 0.0, true, 1.0);
+    g_cvTailsPauseFixDelay   = CreateConVar("tails_pausefix_delay", "0.2", "Espera tras montar el avatar antes del pulso de pausa (segundos...", _, true, 0.0, true, 5.0);
     g_cvTailsPauseFixDuration = CreateConVar("tails_pausefix_duration", "0.1", "Duracion de la pausa del pulso (segundos; imperceptible)", _, true, 0.05, true, 2.0);
-    g_cvTailsPauseFixSpacing  = CreateConVar("tails_pausefix_spacing", "2.0", "v5.21: separacion minima en segundos entre INICIOS de pulso de pausa (anti flicker: cadenas de montaje ya no generan pause/unpause seguidos; tambien aplica a las peticiones SC)", _, true, 0.5, true, 30.0);
+    g_cvTailsPauseFixSpacing  = CreateConVar("tails_pausefix_spacing", "2.0", "v5.21: separacion minima en segundos entre INICIOS de pulso de pausa (anti flicker:...", _, true, 0.5, true, 30.0);
 
     // v5.25 "AVATAR REMOTO POR TP": la pausa solo re-encaja la vista
     // del DUEÑO; la copia R que ven los demas llega rota desde que
@@ -978,15 +978,15 @@ public void Tails_OnPluginStart()
     // sin depender de la pausa). La copia L del dueño NO cambia.
     // Gobierna la R de TODOS los avatares del suite (Tails/Sonic/Amy,
     // mismas reglas que tails_pausefix: UN solo sistema).
-    g_cvTailsAvatarTP = CreateConVar("tails_avatar_tp", "1.0", "La copia R del avatar (la que ven LOS DEMAS) viaja por teleport por tick con interpolacion de red (modo TP del tails_follow): 1 = suave para los demas sin depender de la pausa / 0 = parentada como antes. La copia L del dueno queda parentada+pausa SIEMPRE", _, true, 0.0, true, 1.0);
+    g_cvTailsAvatarTP = CreateConVar("tails_avatar_tp", "1.0", "La copia R del avatar (la que ven LOS DEMAS) viaja por teleport por tick con...", _, true, 0.0, true, 1.0);
     HookConVarChange(g_cvTailsAvatarTP, Tails_OnAvatarTPChanged);
 
     // v5.22: CONGELADO de infectados especiales (el stun de la witch
     // para todos). Reglas del owner: 1er toque del rayo = congelado
     // N segundos FIJOS (el rayo NUNCA reinicia el contador), puede
     // seguir empujando al congelado, y al descongelar SIEMPRE stagger.
-    g_cvTailsSIFreeze     = CreateConVar("tails_sifreeze", "1", "El rayo congela a los infectados especiales (stun de la witch): 1 = on / 0 = solo dano y empuje clasico", _, true, 0.0, true, 1.0);
-    g_cvTailsSIFreezeDur  = CreateConVar("tails_sifreeze_duration", "6.0", "Segundos FIJOS de congelado por 1er toque del rayo (el rayo NO reinicia el contador). Al terminar: stagger SIEMPRE", _, true, 0.5, true, 15.0);
+    g_cvTailsSIFreeze     = CreateConVar("tails_sifreeze", "1", "El rayo congela a los infectados especiales (stun de la witch)...", _, true, 0.0, true, 1.0);
+    g_cvTailsSIFreezeDur  = CreateConVar("tails_sifreeze_duration", "6.0", "Segundos FIJOS de congelado por 1er toque del rayo (el rayo NO reinicia el contador)...", _, true, 0.5, true, 15.0);
 
     // v5.20.7 ZERO-NET: solo CACHE del cvar del motor (ya NO se fuerza a
     // 1: el admin decide; con 0 el pulso se omite y el re-encaje corre

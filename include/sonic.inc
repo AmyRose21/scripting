@@ -1577,11 +1577,11 @@ public void Sonic_OnPluginStart()
     // v6.16: los 2 ajustes de posición del dropballs de GMod que el port
     // no llevaba (la bola es una esfera CENTRADA en su origen y el survivor
     // tiene el origen a los PIES -> sin offset quedaba media hundida)
-    g_cvSonicBallZ         = CreateConVar("sonicom_ball_z", "15", "Sonic OM v6.16: altura Z de la bola sobre los pies [GMod dropballs: GetPos()+Vector(0,0,15); 0 = media hundida como antes]. Aplica al nacer la bola", _, true, 0.0, true, 64.0);
-    g_cvSonicBallScale     = CreateConVar("sonicom_ball_scale", "1.25", "Sonic OM v6.16: tamaño del modelo de la bola [GMod: SetModelScale(1.25); 1 = tamaño natural del mdl]. Aplica al nacer la bola", _, true, 0.25, true, 4.0);
+    g_cvSonicBallZ         = CreateConVar("sonicom_ball_z", "15", "Sonic OM v6.16: altura Z de la bola sobre los pies [GMod dropballs:...", _, true, 0.0, true, 64.0);
+    g_cvSonicBallScale     = CreateConVar("sonicom_ball_scale", "1.25", "Sonic OM v6.16: tamaño del modelo de la bola [GMod: SetModelScale(1.25); 1 = tamaño...", _, true, 0.25, true, 4.0);
     g_cvSonicSpinSpeed     = CreateConVar("sonicom_spin_speed", "600", "Sonic OM: velocidad de la bola [GMod: 1000 GMod-u re-calibrado]", _, true, 100.0, true, 1200.0);
     g_cvSonicSpinDuration  = CreateConVar("sonicom_spin_duration", "8", "Sonic OM: duración de la bola en segundos [GMod: 8]", _, true, 0.5, true, 30.0);
-    g_cvSonicSpinDamage    = CreateConVar("sonicom_spin_damage", "121.5", "Sonic OM: dano de la bola por golpe [90 -> 121.5: +35% pedido del owner v6.32, aplica a TODAS las fases: toque de especiales, x2 comunes/witch, barrido frontal y picoada del dropdash]", _, true, 1.0, true, 500.0);
+    g_cvSonicSpinDamage    = CreateConVar("sonicom_spin_damage", "121.5", "Sonic OM: dano de la bola por golpe [90 -> 121.5: +35% pedido del owner v6.32, aplica...", _, true, 1.0, true, 500.0);
     g_cvSonicSpinCD        = CreateConVar("sonicom_spin_cd", "20", "Sonic OM: cooldown del spindash al terminar normal [GMod: 27]", _, true, 0.0, true, 120.0);
     g_cvSonicSpinCDFinal   = CreateConVar("sonicom_spin_cd_final", "27", "Sonic OM: cooldown tras el golpe FINAL (maxhits) [GMod: 35]", _, true, 0.0, true, 120.0);
     g_cvSonicSpinSlippery = CreateConVar("sonicom_spin_slippery", "1", "Sonic OM: bola deslizante (1 = permite corregir lateral, GMod slippery) / 0 = línea recta", _, true, 0.0, true, 1.0);
@@ -1591,95 +1591,95 @@ public void Sonic_OnPluginStart()
     // dibujo: al impactar un especial/witch, Sonic rebota hacia atras
     // en arco — como el clasico al picar un enemigo con pinchos; el
     // golpe FINAL no cambia: conserva su ritual completo)
-    g_cvSonicSpinBncOn   = CreateConVar("sonicom_spin_bounce", "1", "Sonic OM v6.42: rebote en arco hacia atras al impactar especial/witch con los golpes 1 y 2 de la bola [0 = off; el golpe FINAL conserva su ritual]", _, true, 0.0, true, 1.0);
-    g_cvSonicSpinBncPow  = CreateConVar("sonicom_spin_bounce_power", "420", "Sonic OM v6.42: fuerza horizontal (uu/s) del rebote hacia atras de los golpes 1-2 [el final usa 450]", _, true, 0.0, true, 1200.0);
-    g_cvSonicSpinBncLift = CreateConVar("sonicom_spin_bounce_lift", "340", "Sonic OM v6.42: lift vertical (uu/s) del arco del rebote de los golpes 1-2 [el final usa 500]", _, true, 0.0, true, 1000.0);
+    g_cvSonicSpinBncOn   = CreateConVar("sonicom_spin_bounce", "1", "Sonic OM v6.42: rebote en arco hacia atras al impactar especial/witch con los golpes 1...", _, true, 0.0, true, 1.0);
+    g_cvSonicSpinBncPow  = CreateConVar("sonicom_spin_bounce_power", "420", "Sonic OM v6.42: fuerza horizontal (uu/s) del rebote hacia atras de los golpes 1-2 [el...", _, true, 0.0, true, 1200.0);
+    g_cvSonicSpinBncLift = CreateConVar("sonicom_spin_bounce_lift", "340", "Sonic OM v6.42: lift vertical (uu/s) del arco del rebote de los golpes 1-2 [el final...", _, true, 0.0, true, 1000.0);
 
     // v6.44: cadena del homing — el ATAQUE MÚLTIPLE AÉREO (pedido del
     // owner con 3 dibujos; ver el bloque de Sonic_HomChain* más abajo)
-    g_cvSonicHomChain      = CreateConVar("sonicom_homchain", "1", "Sonic OM v6.44: ataque multiple aereo — el impacto del homing contra un especial/witch EN EL AIRE abre la cadena de golpes en zigzag (golpe -> rebote -> embestida -> spin slash -> rebote en otra direccion...) y el FINISH del spindash si la vida del objetivo cae [0 = off]", _, true, 0.0, true, 1.0);
-    g_cvSonicHomChainAir   = CreateConVar("sonicom_homchain_air", "1", "Sonic OM v6.44: la cadena solo abre contra objetivos EN EL AIRE (el pedido del owner: 'un movimiento super especial para los objetivos en el aire') [0 = tambien contra objetivos de suelo]", _, true, 0.0, true, 1.0);
-    g_cvSonicHomChainHits  = CreateConVar("sonicom_homchain_hits", "4", "Sonic OM v6.44: spin slashes de la cadena tras el impacto inicial [el finisher puede cortarla antes si la vida cae]", _, true, 0.0, true, 10.0);
-    g_cvSonicHomChainDmg   = CreateConVar("sonicom_homchain_dmg", "0", "Sonic OM v6.44: dano por golpe de la cadena [0 = hereda sonicom_spin_damage; el tank usa sonicom_spin_damage_tank y la witch x2]", _, true, 0.0, true, 500.0);
+    g_cvSonicHomChain      = CreateConVar("sonicom_homchain", "1", "Sonic OM v6.44: ataque multiple aereo...", _, true, 0.0, true, 1.0);
+    g_cvSonicHomChainAir   = CreateConVar("sonicom_homchain_air", "1", "Sonic OM v6.44: la cadena solo abre contra objetivos EN EL AIRE (el pedido del owner:...", _, true, 0.0, true, 1.0);
+    g_cvSonicHomChainHits  = CreateConVar("sonicom_homchain_hits", "4", "Sonic OM v6.44: spin slashes de la cadena tras el impacto inicial [el finisher puede...", _, true, 0.0, true, 10.0);
+    g_cvSonicHomChainDmg   = CreateConVar("sonicom_homchain_dmg", "0", "Sonic OM v6.44: dano por golpe de la cadena [0 = hereda sonicom_spin_damage; el tank...", _, true, 0.0, true, 500.0);
     g_cvSonicHomChainBnc   = CreateConVar("sonicom_homchain_bounce", "400", "Sonic OM v6.44: fuerza (uu/s) del rebote hacia afuera entre golpes", _, true, 100.0, true, 1200.0);
     g_cvSonicHomChainLift  = CreateConVar("sonicom_homchain_lift", "130", "Sonic OM v6.44: lift (uu/s) del rebote hacia afuera", _, true, 0.0, true, 600.0);
     g_cvSonicHomChainSpd   = CreateConVar("sonicom_homchain_speed", "1200", "Sonic OM v6.44: velocidad (uu/s) de la embestida de cada spin slash", _, true, 300.0, true, 2200.0);
     g_cvSonicHomChainCd    = CreateConVar("sonicom_homchain_cd", "10", "Sonic OM v6.44: cooldown (s) del ataque multiple aereo", _, true, 0.0, true, 60.0);
-    g_cvSonicHomSpinChance = CreateConVar("sonicom_homspin_chance", "0.5", "Sonic OM v6.45: probabilidad de que el especial aereo salga como SPIN SLASH (el vortice: Sonic orbita a la estatua girando mientras la slashea) — el resto de las veces sale el MULTI ATAQUE en zigzag (golpe -> retroceso -> embestida, en varias direcciones) [0.5 = el 50/50 pedido por el owner: 'son 2 ataques diferentes que pueden ejecutarse de manera al azar con un 50% de posibilidad'; 1.0 = siempre spin slash; 0.0 = siempre zigzag]", _, true, 0.0, true, 1.0);
-    g_cvSonicHomSpinHits   = CreateConVar("sonicom_homspin_hits", "6", "Sonic OM v6.45: spin slashes de la ORBITA (la variante spin slash) tras el impacto inicial — golpean por TIEMPO cada 0.15s mientras Sonic gira alrededor de la estatua [el finisher puede cortarla antes si la vida cae]", _, true, 0.0, true, 12.0);
-    g_cvSonicHomSpinTurn   = CreateConVar("sonicom_homspin_turn", "60", "Sonic OM v6.45: grados de orbita que avanza Sonic por cada spin slash — el golpe siempre nace desde otro punto del circulo (6 slashes x 60 = la vuelta COMPLETA alrededor de la estatua, el vortice del dibujo 3)", _, true, 10.0, true, 180.0);
+    g_cvSonicHomSpinChance = CreateConVar("sonicom_homspin_chance", "0.5", "Sonic OM v6.45: probabilidad de que el especial aereo salga como SPIN SLASH (el...", _, true, 0.0, true, 1.0);
+    g_cvSonicHomSpinHits   = CreateConVar("sonicom_homspin_hits", "6", "Sonic OM v6.45: spin slashes de la ORBITA (la variante spin slash) tras el impacto...", _, true, 0.0, true, 12.0);
+    g_cvSonicHomSpinTurn   = CreateConVar("sonicom_homspin_turn", "60", "Sonic OM v6.45: grados de orbita que avanza Sonic por cada spin slash...", _, true, 10.0, true, 180.0);
     g_cvSonicHomSpinRadius = CreateConVar("sonicom_homspin_radius", "70", "Sonic OM v6.45: radio (u) de la orbita del vortice alrededor de la estatua suspendida", _, true, 30.0, true, 200.0);
-    g_cvSonicHomSpinDmg    = CreateConVar("sonicom_homspin_dmg", "0", "Sonic OM v6.45: dano por slash del vortice [0 = hereda sonicom_homchain_dmg (y ese 0 = sonicom_spin_damage); el tank usa sonicom_spin_damage_tank y la witch x2]", _, true, 0.0, true, 500.0);
-    g_cvSonicHomFinishHp   = CreateConVar("sonicom_homfinish_hp", "0.10", "Sonic OM v6.44: fraccion de vida maxima que dispara el FINISH del spindash (regla del owner: '10% de vida o que la vida sea suficientemente baja para matarlo') [0.10 = 10%]", _, true, 0.0, true, 1.0);
+    g_cvSonicHomSpinDmg    = CreateConVar("sonicom_homspin_dmg", "0", "Sonic OM v6.45: dano por slash del vortice [0 = hereda sonicom_homchain_dmg (y ese 0 =...", _, true, 0.0, true, 500.0);
+    g_cvSonicHomFinishHp   = CreateConVar("sonicom_homfinish_hp", "0.10", "Sonic OM v6.44: fraccion de vida maxima que dispara el FINISH del spindash (regla del...", _, true, 0.0, true, 1.0);
     // v6.48: EL COMBO DEL TANK — el homing no aturde al tank: lo levanta
     // del suelo y lo empuja, y al detectarlo en el aire abre el ataque
     // multiple (1 combo por homing: la puerta vuelve cuando el homing
     // cumple su CD — no cuenta activaciones)
-    g_cvSonicHomTank       = CreateConVar("sonicom_homtank", "1", "Sonic OM v6.48: combo del tank — el homing NO aturde al tank sino que lo LEVANTA del suelo y lo EMPUJA, y al detectarlo en el aire abre el ataque multiple (zigzag o vortice, la moneda del v6.45). UN combo por CD del homing [0 = el impacto v6.45 de siempre: stagger + empuje]", _, true, 0.0, true, 1.0);
+    g_cvSonicHomTank       = CreateConVar("sonicom_homtank", "1", "Sonic OM v6.48: combo del tank — el homing NO aturde al tank sino que lo LEVANTA del...", _, true, 0.0, true, 1.0);
     g_cvSonicHomTankLift   = CreateConVar("sonicom_homtank_lift", "450", "Sonic OM v6.48: lift (uu/s) del lanzamiento del tank (fuerza REGULAR pedida por el owner)", _, true, 100.0, true, 1200.0);
-    g_cvSonicHomTankPush   = CreateConVar("sonicom_homtank_push", "380", "Sonic OM v6.48: empuje horizontal (uu/s) del lanzamiento del tank (fuerza REGULAR pedida por el owner)", _, true, 50.0, true, 1000.0);
+    g_cvSonicHomTankPush   = CreateConVar("sonicom_homtank_push", "380", "Sonic OM v6.48: empuje horizontal (uu/s) del lanzamiento del tank (fuerza REGULAR...", _, true, 50.0, true, 1000.0);
     // v6.49: LA HABILIDAD 4 — EL LIGHT SPEED ATTACK (la B): la cadena de
     // objetivos de la guía SRB2 (guía #1) + el vuelo de rastreo del
     // tracerock (guía #2), como MOVIMIENTO PROPIO (no combo del homing)
-    g_cvSonicLSA           = CreateConVar("sonicom_lsa", "1", "Sonic OM v6.49: LA HABILIDAD 4 (tecla B) — el LIGHT SPEED ATTACK: la cadena de objetivos de la guía SRB2 (buscar el siguiente tras cada golpe, el timer crece con la racha, termina cuando no hay objetivo) + el vuelo de rastreo del tracerock (13 rayos de evasión + doctrina del commit + giro acotado) [0 = off]", _, true, 0.0, true, 1.0);
-    g_cvSonicLSACd         = CreateConVar("sonicom_lsa_cd", "12", "Sonic OM v6.49: cooldown (s) de la habilidad 4 (se paga al ACTIVAR; la cadena entera es una sola activación)", _, true, 0.0, true, 120.0);
-    g_cvSonicLSASpeed      = CreateConVar("sonicom_lsa_speed", "1500", "Sonic OM v6.49: velocidad (uu/s) del vuelo del LSA [crece +40 por golpe de combo, cap 10 — guía #1: base 70+combo*10]", _, true, 300.0, true, 3000.0);
-    g_cvSonicLSADmg        = CreateConVar("sonicom_lsa_dmg", "0", "Sonic OM v6.49: daño por golpe de la cadena [0 = hereda sonicom_spin_damage; el tank usa sonicom_spin_damage_tank y la witch x2, la tabla de siempre]", _, true, 0.0, true, 500.0);
-    g_cvSonicLSARange      = CreateConVar("sonicom_lsa_range", "1000", "Sonic OM v6.49: rango base (u) de búsqueda del siguiente objetivo [CRECE +100 por golpe, cap 6 bonuses — guía #1: 1800+min(chain,8)*100]", _, true, 300.0, true, 2600.0);
-    g_cvSonicLSAMaxHits    = CreateConVar("sonicom_lsa_maxhits", "12", "Sonic OM v6.49: tope de golpes de la cadena [0 = SIN tope: solo el timer por golpe decide, el SRB2 puro]", _, true, 0.0, true, 60.0);
-    g_cvSonicLSALead       = CreateConVar("sonicom_lsa_lead", "0.20", "Sonic OM v6.49: segundos de ANTICIPACIÓN del vuelo (apunta a donde el objetivo VA a estar — guía #1 predict-intercept; el tracerock original solo 1 frame, la forma sana del port v6.47)", _, true, 0.0, true, 1.0);
-    g_cvSonicLSACam        = CreateConVar("sonicom_lsa_cam", "1", "Sonic OM v6.50: LA CÁMARA DEL LSA (guía #1 §10) — durante la cadena la cámara se DESPEGA del personaje (persecución lenta detrás de la bola, se aleja + FOV abierto + viewmodel fuera) y vuelve a la 1a persona al terminar [0 = primera persona de siempre]", _, true, 0.0, true, 1.0);
-    g_cvSonicLSABounce     = CreateConVar("sonicom_lsa_bounce", "1", "Sonic OM v6.52: LA CAPA DE REBOTE DEL VUELO (la receta del l4d_tank_rock_bounce que subió el owner, guía #3) — al acercarse a un muro/suelo el rumbo REBOTA especular ANTES de tocar (banco suave que conserva el 85% de la velocidad ese frame): la molienda ni empieza. Pasados 4 rebotes por objetivo, cada rebote extra escala al desvío/skip del anti-atasco [0 = sin rebotes, el anti-atasco v6.51 exacto]", _, true, 0.0, true, 1.0);
-    g_cvSonicLSAWall       = CreateConVar("sonicom_lsa_wall", "1", "Sonic OM v6.53/54: LA DOCTRINA DEL RIEL + LA CURA DEL PEGADO (los diagramas del owner + su reporte 'se queda pegado en las paredes y aveces en el piso'): al detectar una pared a <150u, [1] el horizonte de TODOS los rayos se DOBLA (encuentran la salida al doble de distancia), [2] la componente del campo y de la VELOCIDAD FINAL que ENTRA al muro se CANCELA + margen que ALEJA (el impulso nunca entra, no hay toque), [3] el giro acelera, [4] el m_MoveCollide del vuelo pasa a FLY_BOUNCE (el engine ya no CERA la velocidad al tocar piso/rampa — solo a <900 uu/s) y [5] si ya hay contacto (<20u), NUDGE de 5u que despega el hull [0 = la v6.52 exacta]", _, true, 0.0, true, 1.0);
+    g_cvSonicLSA           = CreateConVar("sonicom_lsa", "1", "Sonic OM v6.49: LA HABILIDAD 4 (tecla B)...", _, true, 0.0, true, 1.0);
+    g_cvSonicLSACd         = CreateConVar("sonicom_lsa_cd", "12", "Sonic OM v6.49: cooldown (s) de la habilidad 4 (se paga al ACTIVAR; la cadena entera...", _, true, 0.0, true, 120.0);
+    g_cvSonicLSASpeed      = CreateConVar("sonicom_lsa_speed", "1500", "Sonic OM v6.49: velocidad (uu/s) del vuelo del LSA [crece +40 por golpe de combo, cap...", _, true, 300.0, true, 3000.0);
+    g_cvSonicLSADmg        = CreateConVar("sonicom_lsa_dmg", "0", "Sonic OM v6.49: daño por golpe de la cadena [0 = hereda sonicom_spin_damage; el tank...", _, true, 0.0, true, 500.0);
+    g_cvSonicLSARange      = CreateConVar("sonicom_lsa_range", "1000", "Sonic OM v6.49: rango base (u) de búsqueda del siguiente objetivo [CRECE +100 por...", _, true, 300.0, true, 2600.0);
+    g_cvSonicLSAMaxHits    = CreateConVar("sonicom_lsa_maxhits", "12", "Sonic OM v6.49: tope de golpes de la cadena [0 = SIN tope: solo el timer por golpe...", _, true, 0.0, true, 60.0);
+    g_cvSonicLSALead       = CreateConVar("sonicom_lsa_lead", "0.20", "Sonic OM v6.49: segundos de ANTICIPACIÓN del vuelo (apunta a donde el objetivo VA a...", _, true, 0.0, true, 1.0);
+    g_cvSonicLSACam        = CreateConVar("sonicom_lsa_cam", "1", "Sonic OM v6.50: LA CÁMARA DEL LSA (guía #1 §10)...", _, true, 0.0, true, 1.0);
+    g_cvSonicLSABounce     = CreateConVar("sonicom_lsa_bounce", "1", "Sonic OM v6.52: LA CAPA DE REBOTE DEL VUELO (la receta del l4d_tank_rock_bounce que...", _, true, 0.0, true, 1.0);
+    g_cvSonicLSAWall       = CreateConVar("sonicom_lsa_wall", "1", "Sonic OM v6.53/54: LA DOCTRINA DEL RIEL + LA CURA DEL PEGADO (los diagramas del owner...", _, true, 0.0, true, 1.0);
     g_cvSonicPeelSpeed     = CreateConVar("sonicom_peel_speed", "800", "Sonic OM: velocidad del Peel Out [GMod: 1850 GMod-u -> 800 uu/s L4D2 = el 3.5x aprobado]", _, true, 220.0, true, 1200.0);
     g_cvSonicPeelCharge    = CreateConVar("sonicom_peel_charge", "3.0", "Sonic OM: segundos de carga del Peel Out [GMod: 3]", _, true, 0.1, true, 15.0);
     g_cvSonicPeelDuration  = CreateConVar("sonicom_peel_duration", "8", "Sonic OM: duración de la carrera del Peel Out [GMod: 8]", _, true, 0.5, true, 60.0);
     g_cvSonicPeelCDRescue  = CreateConVar("sonicom_peel_cd_rescue", "17", "Sonic OM v6.32: cooldown del Peel si rescato a alguien [25 -> 17: -8s pedido del owner]", _, true, 0.0, true, 120.0);
-    g_cvSonicPeelCDFail    = CreateConVar("sonicom_peel_cd_fail", "37", "Sonic OM v6.32: cooldown del Peel si NO rescato [45 -> 37: -8s pedido del owner; también aplica si le cancelan la carga en pleno windup]", _, true, 0.0, true, 180.0);
-    g_cvSonicPeelRescue    = CreateConVar("sonicom_peel_rescue", "1", "Sonic OM: tocar a un companion incapacitado durante el Peel lo levanta (GMod: agarra y revive)", _, true, 0.0, true, 1.0);
+    g_cvSonicPeelCDFail    = CreateConVar("sonicom_peel_cd_fail", "37", "Sonic OM v6.32: cooldown del Peel si NO rescato [45 -> 37: -8s pedido del owner;...", _, true, 0.0, true, 180.0);
+    g_cvSonicPeelRescue    = CreateConVar("sonicom_peel_rescue", "1", "Sonic OM: tocar a un companion incapacitado durante el Peel lo levanta (GMod: agarra y...", _, true, 0.0, true, 1.0);
     // v6.14: LLEVAR JUGADORES ("el peel out según los lua de GMod puede
     // llevar supervivientes"): tocar a un companion SANO durante la
     // carrera lo MONTA detrás de Sonic — viaja a la velocidad del peel,
     // dispara montado y salta para bajarse. Incap sigue siendo RESCATE.
-    g_cvSonicPeelCarry     = CreateConVar("sonicom_peel_carry", "1", "Sonic OM v6.14: el Peel Out LLEVA supervivientes — tocar a un companion sano durante la carrera lo monta detrás de Sonic hasta el final del viaje (salta para bajarse) [Lua GMod: el peel lleva jugadores]", _, true, 0.0, true, 1.0);
+    g_cvSonicPeelCarry     = CreateConVar("sonicom_peel_carry", "1", "Sonic OM v6.14: el Peel Out LLEVA supervivientes...", _, true, 0.0, true, 1.0);
     g_cvSonicPeelCarryMax  = CreateConVar("sonicom_peel_carry_max", "3", "Sonic OM v6.14: asientos del Peel Out (pasajeros simultaneos detrás de Sonic)", _, true, 0.0, true, 3.0);
-    g_cvSonicRings         = CreateConVar("sonicom_rings", "1", "Sonic OM: escudo de anillos (el dano directo gasta anillos antes que vida; GMod Dodgemeter)", _, true, 0.0, true, 1.0);
+    g_cvSonicRings         = CreateConVar("sonicom_rings", "1", "Sonic OM: escudo de anillos (el dano directo gasta anillos antes que vida; GMod...", _, true, 0.0, true, 1.0);
     g_cvSonicRingsMax      = CreateConVar("sonicom_rings_max", "50", "Sonic OM: anillos máximos [GMod Dodgemeter: 50]", _, true, 1.0, true, 999.0);
 
     // v6.4: stun estilo GMod (el sistema de Metal) para la bola
-    g_cvSonicSpinStun       = CreateConVar("sonicom_spin_stun", "1.5", "Sonic OM: segundos de STUN (congela+estrellas) por golpe de la bola a los especiales [GMod Dropdash_basestun: 1.5]", _, true, 0.0, true, 12.0);
+    g_cvSonicSpinStun       = CreateConVar("sonicom_spin_stun", "1.5", "Sonic OM: segundos de STUN (congela+estrellas) por golpe de la bola a los especiales...", _, true, 0.0, true, 12.0);
     g_cvSonicSpinStunFinal  = CreateConVar("sonicom_spin_stun_final", "4.5", "Sonic OM: STUN del golpe FINAL de la bola [owner v6.5: 4.5s]", _, true, 0.0, true, 12.0);
     g_cvSonicSpinStunStack  = CreateConVar("sonicom_spin_stun_stack", "1", "Sonic OM: re-aturdir a alguien ya aturdido SUMA tiempo (GMod stunstack)", _, true, 0.0, true, 1.0);
     g_cvSonicSpinLockTime   = CreateConVar("sonicom_spin_locktime", "1.0", "Sonic OM: segundos PEGADO a la cara del enemigo en el golpe final [GMod: 1]", _, true, 0.0, true, 3.0);
-    g_cvSonicSpinRagdoll    = CreateConVar("sonicom_spin_ragdoll", "1", "Sonic OM: ragdoll falso del golpe final — sale volando y vive hasta que se pasa el stun (GMod CreateRagdolLCharacter_OM)", _, true, 0.0, true, 1.0);
-    g_cvSonicRagBlast       = CreateConVar("sonicom_ragblast", "700", "Sonic OM v6.33: velocidad de lanzamiento del ragdoll falso en u/s (la receta GMod: SetVelocity dir*700 POR HUESO, directo al vphysics — independiente de la masa). Si el camino directo no esta disponible (sin left4dhooks o sondas falladas), el plan B motor puro (TeleportEntity al hueso raíz, ruta Rouge) usa el mismo número como u/s", _, true, 50.0, true, 5000.0);
+    g_cvSonicSpinRagdoll    = CreateConVar("sonicom_spin_ragdoll", "1", "Sonic OM: ragdoll falso del golpe final...", _, true, 0.0, true, 1.0);
+    g_cvSonicRagBlast       = CreateConVar("sonicom_ragblast", "700", "Sonic OM v6.33: velocidad de lanzamiento del ragdoll falso en u/s (la receta GMod:...", _, true, 50.0, true, 5000.0);
     g_cvSonicSpinStunWitch  = CreateConVar("sonicom_spin_stun_witch", "1", "Sonic OM: la witch recibe el STUN del golpe final (estatua + estrellas)", _, true, 0.0, true, 1.0);
 
     // v6.5: números del owner + inmunidad de la bola
     g_cvSonicSpinDmgTank   = CreateConVar("sonicom_spin_damage_tank", "141.75", "Sonic OM: dano de la bola contra el TANK [105 -> 141.75: +35% pedido del owner v6.32]", _, true, 1.0, true, 500.0);
-    g_cvSonicSpinGrabGuard = CreateConVar("sonicom_spin_grabguard", "1", "Sonic OM: en bola/picoada NINGÚN agarre entra (lengua/hunter/jockey/charger) ni el tank empuja", _, true, 0.0, true, 1.0);
+    g_cvSonicSpinGrabGuard = CreateConVar("sonicom_spin_grabguard", "1", "Sonic OM: en bola/picoada NINGÚN agarre entra (lengua/hunter/jockey/charger) ni el...", _, true, 0.0, true, 1.0);
 
     // v6.5: DODGE de controles (tabla del owner, pagado en anillos)
     g_cvSonicDodge         = CreateConVar("sonicom_dodge", "1", "Sonic OM: dodge de controles con anillos (tabla del owner) + 1.5s de gracia tras esquivar", _, true, 0.0, true, 1.0);
-    g_cvSonicDodgeGrace    = CreateConVar("sonicom_dodge_grace", "1.5", "Sonic OM: segundos de GRACIA tras esquivar (inmune a controles y dano; NO cubre vómito ni spit del spitter) [owner: 1.5]", _, true, 0.0, true, 5.0);
+    g_cvSonicDodgeGrace    = CreateConVar("sonicom_dodge_grace", "1.5", "Sonic OM: segundos de GRACIA tras esquivar (inmune a controles y dano; NO cubre vómito...", _, true, 0.0, true, 5.0);
     g_cvSonicDodgeTongue   = CreateConVar("sonicom_dodge_tongue", "15", "Sonic OM: anillos que cuesta esquivar la LENGUA del smoker [owner: 10-20]", _, true, 0.0, true, 999.0);
     g_cvSonicDodgeHunter   = CreateConVar("sonicom_dodge_hunter", "16", "Sonic OM: anillos que cuesta esquivar el POUNCE del hunter [owner: 12-20]", _, true, 0.0, true, 999.0);
     g_cvSonicDodgeJockey   = CreateConVar("sonicom_dodge_jockey", "16", "Sonic OM: anillos que cuesta esquivar el JOCKEY [owner: rango del hunter]", _, true, 0.0, true, 999.0);
     g_cvSonicDodgeCharger  = CreateConVar("sonicom_dodge_charger", "30", "Sonic OM: anillos que cuesta esquivar al CHARGER (carry/slam/fling) [owner: 30]", _, true, 0.0, true, 999.0);
     g_cvSonicDodgeVomit    = CreateConVar("sonicom_dodge_vomit", "6", "Sonic OM: anillos que cuesta esquivar el VÓMITO del boomer [owner: 5-8]", _, true, 0.0, true, 999.0);
     g_cvSonicDodgeBoom     = CreateConVar("sonicom_dodge_boom", "15", "Sonic OM: anillos que cuesta esquivar la EXPLOSION del boomer [owner: 15]", _, true, 0.0, true, 999.0);
-    g_cvSonicDodgeWitch    = CreateConVar("sonicom_dodge_witch", "22", "Sonic OM: anillos que cuesta esquivar a la WITCH — fijo si su golpe es >25 [owner: 20-25]; si es <=24 gasta exacto el dano", _, true, 0.0, true, 999.0);
+    g_cvSonicDodgeWitch    = CreateConVar("sonicom_dodge_witch", "22", "Sonic OM: anillos que cuesta esquivar a la WITCH...", _, true, 0.0, true, 999.0);
 
     // v6.6 (informe 1 del owner)
-    g_cvSonicSpinRadiusCommons = CreateConVar("sonicom_spin_radius_commons", "140", "Sonic OM: radio del barrido AoE de la bola contra COMUNES (0 = off). Especiales y witch siguen con el alcance del toque — el rango extra es SOLO para comunes [owner: 'sufrimos mucho con los comunes']", _, true, 0.0, true, 400.0);
-    g_cvSonicTrails = CreateConVar("sonicom_trails", "1", "Sonic OM: trails visuales (env_spritetrail) de la bola y la carrera del Peel Out — el look de los SpriteTrail del GMod", _, true, 0.0, true, 1.0);
+    g_cvSonicSpinRadiusCommons = CreateConVar("sonicom_spin_radius_commons", "140", "Sonic OM: radio del barrido AoE de la bola contra COMUNES (0 = off)...", _, true, 0.0, true, 400.0);
+    g_cvSonicTrails = CreateConVar("sonicom_trails", "1", "Sonic OM: trails visuales (env_spritetrail) de la bola y la carrera del Peel Out...", _, true, 0.0, true, 1.0);
     // v6.28: sonicom_trails_mat ELIMINADA por orden del owner ("ya quita
     // la opción... siempre usara los materiales originales"): los trails
     // usan AUTÉNTICOS siempre que los archivos existan (gate FileExists
     // interno, sin palanca); el nativo queda solo como fallback. La
     // nueva palanca es de la NUBE (abajo).
-    g_cvSonicPeelNube = CreateConVar("sonicom_peel_nube", "1", "Sonic OM v6.29: NUBE de la carrera del Peel Out — 1 (DEFAULT, orden del owner 2026-10-09: el humo de la batería nunca se dejo ver en su server) = LA CUBRE EL BEAM NATIVO DEL SPEED: BeamFollow laserbeam 0.6s 10->1 fade 3 azul (la receta exacta del trail de colores del Speed_sonic) naciendo del TORSO (info_target +20z, el attachment Trail del QC); 0 = batería de sprites aditivos (5 humos om_bluesmoke 45-62u azul profundo con sesgo atras + 4 glows cian-blanco + moon). Cambiable EN VIVO (el próximo latido de 0.1s lo aplica, sin reiniciar el peel). OJO: si tu Sonic_Suite.cfg ya tiene sonicom_peel_nube 0 grabado de la 3.77.21, el default nuevo NO lo pisa — ponlo en 1 a mano o borra la línea", _, true, 0.0, true, 1.0);
-    g_cvSonicDodgeGraceDot = CreateConVar("sonicom_dodge_grace_dot", "0.3", "Sonic OM: segundos de gracia CORTA tras esquivar durante los que el vómito del boomer no vuelve a cobrar y el spit del spitter no entra [owner: la eva se consumia demasiado rápido]", _, true, 0.0, true, 2.0);
+    g_cvSonicPeelNube = CreateConVar("sonicom_peel_nube", "1", "Sonic OM v6.29: NUBE de la carrera del Peel Out...", _, true, 0.0, true, 1.0);
+    g_cvSonicDodgeGraceDot = CreateConVar("sonicom_dodge_grace_dot", "0.3", "Sonic OM: segundos de gracia CORTA tras esquivar durante los que el vómito del boomer...", _, true, 0.0, true, 2.0);
 
     // comandos directos (además de Z/X/C del manager)
     RegConsoleCmd("sm_sonicspindash", Command_SonicSpinBind, "Sonic OM: Spindash/DropDash (tecla Z)");

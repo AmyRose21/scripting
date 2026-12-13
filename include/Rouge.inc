@@ -606,12 +606,12 @@ public void Rouge_OnPluginStart()
     // ---- v10-OM: KIT GMOD (defaults del lua) ----
     g_cvRougeEnergyStart = CreateConVar("rouge_energy_start", "75.0", "v10.1: energía inicial (30% del tope nuevo 250 — el lua era 30/100)", _, true, 0.0, true, 500.0);
     g_cvRougeEnergyMax   = CreateConVar("rouge_energy_max", "250.0", "v10.1: energía máxima (el owner: 100 -> 250)", _, true, 10.0, true, 1000.0);
-    g_cvRougeEnergyRegen = CreateConVar("rouge_energy_regen", "3.0", "v10.1: regeneración por segundo (1.2 x 2.5 — el tope subió 100->250, misma velocidad de llenado)", _, true, 0.0, true, 100.0);
+    g_cvRougeEnergyRegen = CreateConVar("rouge_energy_regen", "3.0", "v10.1: regeneración por segundo (1.2 x 2.5...", _, true, 0.0, true, 100.0);
     g_cvRougeLatchMax    = CreateConVar("rouge_latch_max", "2", "v10: agarres de pared por vuelo (lua passive_latches_maximum 2)", _, true, 0.0, true, 10.0);
     g_cvRougeLatchDrain  = CreateConVar("rouge_latch_drain", "11.5", "v10.1: drenaje por segundo agarrada (23 -50% de consumo)", _, true, 0.0, true, 200.0);
     g_cvRougeLatchJumpCost = CreateConVar("rouge_latchjump_cost", "7.5", "v10.1: energía del salto desde pared (15 -50% de consumo)", _, true, 0.0, true, 100.0);
     g_cvRougeLatchLaunch = CreateConVar("rouge_latch_launch", "700.0", "v10: potencia del lanzazo desde pared (lua launchy_power 700)", _, true, 0.0, true, 3000.0);
-    g_cvRougeFlapMax     = CreateConVar("rouge_flap_max", "0", "v10.2: 0 = SIN LIMITE de aleteos — SOLO ENERGÍA (owner); >0 = tope por vuelo (el lua era 3). OJO: si un Sonic_Suite.cfg viejo trae rouge_flap_max 3, ponerlo a 0", _, true, 0.0, true, 100.0);
+    g_cvRougeFlapMax     = CreateConVar("rouge_flap_max", "0", "v10.2: 0 = SIN LIMITE de aleteos...", _, true, 0.0, true, 100.0);
     g_cvRougeFlapCost    = CreateConVar("rouge_flap_cost", "8.0", "v10.1: energía por aleteo (16 -50% de consumo)", _, true, 0.0, true, 100.0);
     g_cvRougeFlapPower   = CreateConVar("rouge_flap_power", "400.0", "v10: impulso vertical del aleteo (lua jumppower 400)", _, true, 0.0, true, 1000.0);
     g_cvRougeFlapCD      = CreateConVar("rouge_flap_cd", "6.0", "v10: cd por aleteo usado al aterrizar (lua cdperjump 6)", _, true, 0.0, true, 60.0);
@@ -624,8 +624,8 @@ public void Rouge_OnPluginStart()
     g_cvRougeKickCharge   = CreateConVar("rouge_kick_charge", "0.35", "v10: carga del Barrido (lua sweepkick_chargeup 0.35)", _, true, 0.0, true, 3.0);
     g_cvRougeKickSpeed    = CreateConVar("rouge_kick_speed", "550.0", "v10: velocidad de la embestida (lua sweepkick_speed 550)", _, true, 100.0, true, 2000.0);
     g_cvRougeKickDuration = CreateConVar("rouge_kick_duration", "0.9", "v10: duración de la embestida (SequenceDuration del SweepKick)", _, true, 0.2, true, 3.0);
-    g_cvRougeKickRadius   = CreateConVar("rouge_kick_radius", "118.75", "v10.3: radio de golpe del Barrido [95 -> 118.75: +25% AoE pedido del owner; lua FindInSphere 95]", _, true, 30.0, true, 300.0);
-    CreateConVar("rouge_kick_damage", "225.0", "DEPRECATED v10.7: reemplazado por rouge_kick_dmg_min/_max (200-335 por golpe). Registrado para no ensuciar el Sonic_Suite.cfg — YA SIN EFECTO", _, true, 0.0, true, 5000.0);
+    g_cvRougeKickRadius   = CreateConVar("rouge_kick_radius", "118.75", "v10.3: radio de golpe del Barrido [95 -> 118.75: +25% AoE pedido del owner; lua...", _, true, 30.0, true, 300.0);
+    CreateConVar("rouge_kick_damage", "225.0", "DEPRECATED v10.7: reemplazado por rouge_kick_dmg_min/_max (200-335 por golpe)...", _, true, 0.0, true, 5000.0);
     // v10.7-OM: EL BARRIDO CON RANGO (ronda 2 del owner) — 225 fijo -> 200-335
     g_cvRougeKickDmgMin   = CreateConVar("rouge_kick_dmg_min", "200",
         "v10.7: daño MINIMO del barrido / patada baja (antes 225 fijo)");
@@ -639,12 +639,12 @@ public void Rouge_OnPluginStart()
     g_cvRougeParryCD       = CreateConVar("rouge_parry_cooldown", "25.0", "v10.1: BASE de la recarga del Contragolpe (se cobra por % según el resultado)", _, true, 0.0, true, 120.0);
     g_cvRougeParryCDWhiff  = CreateConVar("rouge_parry_cd_whiff_pct", "55.0", "v10.1: % del base que se cobra si la ventana termina SIN bloquear (13.75s)", _, true, 0.0, true, 100.0);
     g_cvRougeParryCDSucc   = CreateConVar("rouge_parry_cd_success_pct", "85.0", "v10.1: % del base si hizo un COUNTER EXITOSO (21.25s — el éxito cobra más)", _, true, 0.0, true, 100.0);
-    g_cvRougeParryDuration = CreateConVar("rouge_parry_duration", "7.0", "v10.3: duración del Contragolpe [6 -> 7s pedido del owner; v10.1: 6s — ya NO más debil que el de Knuckles]", _, true, 0.5, true, 30.0);
+    g_cvRougeParryDuration = CreateConVar("rouge_parry_duration", "7.0", "v10.3: duración del Contragolpe [6 -> 7s pedido del owner; v10.1: 6s...", _, true, 0.5, true, 30.0);
     g_cvRougeParryCommon   = CreateConVar("rouge_parry_common_dmg", "145.0", "v10.3: devolución a comunes [100 -> 145: +45% pedido del owner; v10.1: = Knuckles 100]", _, true, 0.0, true, 500.0);
     g_cvRougeParrySIDmg    = CreateConVar("rouge_parry_si_dmg", "290.0", "v10.3: devolución a especiales [200 -> 290: +45% pedido del owner; v10.1: = Knuckles 200]", _, true, 0.0, true, 1000.0);
     g_cvRougeParryPush     = CreateConVar("rouge_parry_push", "800.0", "v10.1: empuje de la devolución (= Knuckles: 800)", _, true, 0.0, true, 2000.0);
-    g_cvRougeParryRagdoll  = CreateConVar("rouge_parry_ragdoll", "3.0", "v10.5: segundos de STUN+RAGDOLL de la PATADA BAJA del contragolpe (0 = desactivado: el stagger plano de antes)", _, true, 0.0, true, 12.0);
-    g_cvRougeParryFling    = CreateConVar("rouge_parry_fling", "600", "v10.5: velocidad (u/s) del vuelo del ragdoll de la patada baja (horizontal alejando + elevación corta)", _, true, 0.0, true, 2000.0);
+    g_cvRougeParryRagdoll  = CreateConVar("rouge_parry_ragdoll", "3.0", "v10.5: segundos de STUN+RAGDOLL de la PATADA BAJA del contragolpe (0 = desactivado: el...", _, true, 0.0, true, 12.0);
+    g_cvRougeParryFling    = CreateConVar("rouge_parry_fling", "600", "v10.5: velocidad (u/s) del vuelo del ragdoll de la patada baja (horizontal alejando +...", _, true, 0.0, true, 2000.0);
 
     g_cvRougeFlashRadius   = CreateConVar("rouge_flash_radius", "400.0", "v10: radio del destello del Cebo+Flash (lua FindInSphere 400)", _, true, 50.0, true, 1500.0);
     g_cvRougeFlashSlowDur  = CreateConVar("rouge_flash_slowdur", "6.0", "v10: duración de la lentitud post-destello (lua slowdownduration 6)", _, true, 0.0, true, 30.0);
@@ -652,7 +652,7 @@ public void Rouge_OnPluginStart()
     g_cvRougeFlashStun     = CreateConVar("rouge_flash_stun", "1.5", "v10: estatua de comunes/witch ante el destello (la ceguera)", _, true, 0.0, true, 10.0);
     g_cvRougeFlashReward   = CreateConVar("rouge_flash_reward", "20.0", "v10: energía si el destello alcanzo a alguien (lua smokebomb_reward 20)", _, true, 0.0, true, 100.0);
 
-    g_cvRougeAvatar = CreateConVar("rouge_avatar", "1", "Rouge OM: avatar espejo (rouge.mdl del VPK de recursos, patron Tails/Sonic/Amy/Metal/Knuckles)", _, true, 0.0, true, 1.0);
+    g_cvRougeAvatar = CreateConVar("rouge_avatar", "1", "Rouge OM: avatar espejo (rouge.mdl del VPK de recursos, patron...", _, true, 0.0, true, 1.0);
 
     // v9.0: Habilidad 3 - Onda Negra (Black Wave)
     g_cvRougeWaveCD     = CreateConVar("rouge_wave_cooldown", "17.0", "v9: recarga de la Onda Negra (Habilidad 3)", _, true, 0.0, true, 120.0);

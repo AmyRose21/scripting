@@ -294,7 +294,7 @@ Handle g_hSilverRockThink = null;
 public void Silver_OnPluginStart()
 {
     // v1.0-OM: avatar espejo (patron rouge_avatar / knux_avatar / shadow_avatar)
-    g_cvSilverAvatar = CreateConVar("silver_avatar", "1", "Silver OM: avatar espejo (silver.mdl del VPK de recursos; se activa con el modelo silver aplicado por el CST)", _, true, 0.0, true, 1.0);
+    g_cvSilverAvatar = CreateConVar("silver_avatar", "1", "Silver OM: avatar espejo (silver.mdl del VPK de recursos; se activa con el modelo...", _, true, 0.0, true, 1.0);
 
     // v2.0-OM: EL KIT — convars con los DEFAULTS EXACTOS del Lua
     // (register_noodles_silver.lua L6-46)
@@ -315,20 +315,18 @@ public void Silver_OnPluginStart()
     g_cvSilverRockDrain    = CreateConVar("silver_rocks_drain",     "1",   "rocas orbitando: energía por segundo (Lua: 0.1/tick)");
     g_cvSilverRockSpeed    = CreateConVar("silver_rocks_speed",     "2500", "Lua: phys SetVelocity 2500");
     g_cvSilverRockStun     = CreateConVar("silver_rocks_basestun",  "3",   "Lua: rocks_basestun (el 3er acierto, seg)");
-    CreateConVar("silver_rocks_basedamage_perrock", "0", "DEPRECATED v2.4: reemplazado por silver_rocks_dmg_min/_max (125-250 por roca). Registrado para no ensuciar el Sonic_Suite.cfg — YA SIN EFECTO");
+    CreateConVar("silver_rocks_basedamage_perrock", "0", "DEPRECATED v2.4: reemplazado por silver_rocks_dmg_min/_max (125-250 por roca)...");
     g_cvSilverRockHitStun  = CreateConVar("silver_rocks_hitstun",   "0.5", "el 'slow' 5s del Lua -> stagger corto por acierto (seg)");
     // v2.4-OM: FIX DEL LANZAMIENTO DE ROCAS (ronda 2 del owner)
     g_cvSilverRockDmgMin   = CreateConVar("silver_rocks_dmg_min", "125",
         "v2.4: daño MINIMO por roca que acierta (antes 0: solo stun)");
-    g_cvSilverRockDmgMax   = CreateConVar("silver_rocks_dmg_max", "250",
-        "v2.4: daño MAXIMO por roca (125-250; las comunes de 50HP mueren al instante con cualquier tirada)");
+    g_cvSilverRockDmgMax   = CreateConVar("silver_rocks_dmg_max", "250", "v2.4: daño MAXIMO por roca (125-250; las comunes de 50HP mueren al instante con...");
     // v2.4-OM: LA SUPRESIÓN QUE DAÑA (ronda 2 del owner)
     g_cvSilverSuspGrabDmg  = CreateConVar("silver_susp_grabdmg", "120",
         "v2.4: daño AL AGARRAR con la supresión (telequinesis)");
     g_cvSilverSuspThrowDmg = CreateConVar("silver_susp_throwdmg", "120",
         "v2.4: daño AL LANZAR al agarrado");
-    g_cvSilverSuspWallDmg  = CreateConVar("silver_susp_walldmg", "200",
-        "v2.4: daño si el lanzado impacta contra un muro (el vigía: horizontal desplomada + vertical intacta = pared)");
+    g_cvSilverSuspWallDmg  = CreateConVar("silver_susp_walldmg", "200", "v2.4: daño si el lanzado impacta contra un muro (el vigía: horizontal desplomada +...");
     g_cvSilverTRCd         = CreateConVar("silver_timereverseal_cd_end", "25", "Lua: timereverseal_cd_end (cancel por dano)");
     g_cvSilverTRCdDone     = CreateConVar("silver_timereverseal_cddone", "15", "rebobinado COMPLETO: cd 15 (Lua L843-845)");
     g_cvSilverTRMax        = CreateConVar("silver_timereverseal_max",  "10", "max de registros (Lua: 10)");

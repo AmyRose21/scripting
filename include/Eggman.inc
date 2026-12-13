@@ -307,34 +307,33 @@ public void Eggman_OnPluginStart()
     // ConVars (se mantienen los nombres originales para respetar cfgs)
     g_cvEggmanMinesCD     = CreateConVar("eggman_mines_cd", "18.0", "Cooldown de Badnik Mines", _, true, 0.0, true, 120.0);
     g_cvEggmanLaserCD     = CreateConVar("eggman_laser_cd", "20.0", "Cooldown de Death Egg Laser [v5.2: 40 -> 20, pedido del owner]", _, true, 0.0, true, 300.0);
-    g_cvEggmanMineDamage  = CreateConVar("eggman_mine_damage", "200.0", "DEPRECATED v5.2: las Badnik Mines son ahora EL ZAPPER (eggman_zapper_*). Registrado para no ensuciar el Sonic_Suite.cfg — YA SIN EFECTO", _, true, 0.0, true, 5000.0);
+    g_cvEggmanMineDamage  = CreateConVar("eggman_mine_damage", "200.0", "DEPRECATED v5.2: las Badnik Mines son ahora EL ZAPPER (eggman_zapper_*)...", _, true, 0.0, true, 5000.0);
     g_cvEggmanLaserRadius = CreateConVar("eggman_laser_radius", "450",
         "v5.2: area de impacto del Death Egg Laser (antes 400 fijo)", _, true, 50.0, true, 2000.0);
     g_cvEggmanLaserDamage = CreateConVar("eggman_laser_damage", "600.0", "Dano del laser", _, true, 0.0, true, 5000.0);
 
     // v3.0: ConVars del nuevo doble salto
     g_cvEggmanJetEnable   = CreateConVar("eggman_jet_enable", "1", "Habilita la pasiva Eggmobile Jet (doble salto)", _, true, 0.0, true, 1.0);
-    g_cvEggmanJetForce    = CreateConVar("eggman_jet_force", "550.0", "v5.1-OM: potencia del doble salto pasivo (vz; el Lua traía 400 — pedido del owner: más potencia)", _, true, 100.0, true, 1000.0);
+    g_cvEggmanJetForce    = CreateConVar("eggman_jet_force", "550.0", "v5.1-OM: potencia del doble salto pasivo (vz; el Lua traía 400...", _, true, 100.0, true, 1000.0);
     g_cvEggmanJetForward  = CreateConVar("eggman_jet_forward", "0.0", "v5.0-OM: el Lua MANTIENE la velocidad horizontal (0 = sin empuje extra)", _, true, 0.0, true, 600.0);
     g_cvEggmanJetCD       = CreateConVar("eggman_jet_cd", "10.0", "v5.0-OM: el Lua: JetpackJumpCooldown 10", _, true, 0.0, true, 30.0);
 
     // v5.0-OM: BOOST + ESCUDO (los del Lua survivors2_eggman)
     g_cvEggBoostCd    = CreateConVar("eggman_boost_cd",    "22",   "Lua: JetpackBoostcooldown 22");
     g_cvEggBoostTime  = CreateConVar("eggman_boost_time",  "3.75", "Lua: JetpackBoost 3.75s");
-    g_cvEggBoostSpeed = CreateConVar("eggman_boost_speed",  "2.0",  "Lua: run 412->1400 = x3.4 alla; L4D2: 2.0x es el techo comodo (SOLO se usa si eggman_boost_target = 0)");
+    g_cvEggBoostSpeed = CreateConVar("eggman_boost_speed", "2.0", "Lua: run 412->1400 = x3.4 alla; L4D2: 2.0x es el techo comodo (SOLO se usa si...");
     // v5.1-OM: velocidad OBJETIVO del boost — pedido del owner: "la
     // habilidad de velocidad de egman debería aumentar la velocidad así
     // como el Speed aumentar su velocidad a 650". El multiplicador
     // lagged se calcula SOLO contra la velocidad max real (220 base).
-    g_cvEggBoostTarget = CreateConVar("eggman_boost_target", "650", "v5.1: velocidad OBJETIVO del Jetpack Boost en u/s (650 como el Speed; el lagged se calcula solo). 0 = multiplicador viejo de eggman_boost_speed");
+    g_cvEggBoostTarget = CreateConVar("eggman_boost_target", "650", "v5.1: velocidad OBJETIVO del Jetpack Boost en u/s (650 como el Speed; el lagged se...");
     g_cvEggShieldCd   = CreateConVar("eggman_shield_cd",     "26", "Lua: 26 al apagarse solo");
     g_cvEggShieldCdPop= CreateConVar("eggman_shield_cdpop",  "35", "Lua: 35 si PARO un golpe (popped)");
     g_cvEggShieldTime = CreateConVar("eggman_shield_time",   "5",  "Lua: 5s de escudo (+0.25 por bloqueo)");
     g_cvEggShieldBlockExt = CreateConVar("eggman_shield_blockext", "0.25", "Lua: cada bloqueo extiende 0.25s");
     g_cvEggShieldStun= CreateConVar("eggman_shield_stun", "3.5",  "v5.2: stun del atacante que golpea el escudo [1 -> 3.5, pedido del owner]");
     // v5.2-OM: EL ESCUDO REWORK + EL ZAPPER (ronda 2 del owner)
-    g_cvEggShieldMaxHits  = CreateConVar("eggman_shield_maxhits", "3",
-        "v5.2: impactos de ESPECIALES que soporta el escudo (al 3ro POP; los comunes NO rompen el escudo)", _, true, 1.0, true, 10.0);
+    g_cvEggShieldMaxHits  = CreateConVar("eggman_shield_maxhits", "3", "v5.2: impactos de ESPECIALES que soporta el escudo (al 3ro POP; los comunes NO rompen...", _, true, 1.0, true, 10.0);
     g_cvEggShieldHitDmg   = CreateConVar("eggman_shield_hitdmg", "0.05",
         "v5.2: daño al atacante como % de su vida max (5%) al golpear el escudo");
     g_cvEggShieldHitDmgTank= CreateConVar("eggman_shield_hitdmg_tank", "0.02",
@@ -345,19 +344,17 @@ public void Eggman_OnPluginStart()
         "v5.2: velocidad (u/s) del ragdoll volador hacia atras (receta Rouge v10.5)", _, true, 0.0, true, 2000.0);
     g_cvEggZapDpsMin  = CreateConVar("eggman_zapper_dps_min", "250",
         "v5.2: daño POR SEGUNDO minimo del Zapper (el rayo que reemplaza a las minas)");
-    g_cvEggZapDpsMax  = CreateConVar("eggman_zapper_dps_max", "450",
-        "v5.2: daño POR SEGUNDO maximo del Zapper (250-450/s; comunes atravesados y muertos al instante)");
+    g_cvEggZapDpsMax  = CreateConVar("eggman_zapper_dps_max", "450", "v5.2: daño POR SEGUNDO maximo del Zapper (250-450/s; comunes atravesados y muertos al...");
     g_cvEggZapDuration = CreateConVar("eggman_zapper_duration", "3.0",
         "v5.2: segundos de rayo del Zapper", _, true, 0.5, true, 10.0);
-    g_cvEggZapSlow   = CreateConVar("eggman_zapper_slow", "0.35",
-        "v5.2: frenado de los SI mientras el rayo los toca (m_flLaggedMovementValue; 0.35 = 35% de velocidad)", _, true, 0.05, true, 1.0);
+    g_cvEggZapSlow   = CreateConVar("eggman_zapper_slow", "0.35", "v5.2: frenado de los SI mientras el rayo los toca (m_flLaggedMovementValue; 0.35 = 35%...", _, true, 0.05, true, 1.0);
 
     RegConsoleCmd("sm_eggman_mines", Command_EggmanMines);
     RegConsoleCmd("sm_eggman_laser", Command_EggmanLaser);
 
     // v4.0-OM: avatar espejo (patron rouge_avatar / knux_avatar /
     // shadow_avatar / cream_avatar)
-    g_cvEggmanAvatar = CreateConVar("eggman_avatar", "1", "Eggman OM: avatar espejo (eggman.mdl del VPK de recursos, patron Sonic/Tails/Amy/Metal/Knuckles/Rouge/Shadow/Cream)", _, true, 0.0, true, 1.0);
+    g_cvEggmanAvatar = CreateConVar("eggman_avatar", "1", "Eggman OM: avatar espejo (eggman.mdl del VPK de recursos, patron...", _, true, 0.0, true, 1.0);
 
     // v4.0-OM: la MUERTE del avatar en el POST propio (lección Rouge
     // v3.77.49: ni el PRE ni el POST del manager tocan el avatar de

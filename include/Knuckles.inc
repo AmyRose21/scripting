@@ -670,7 +670,7 @@ public void Knuckles_OnPluginStart()
     g_cvKnuxPunchCD         = CreateConVar("knux_punch_cooldown", "11.0", "v76: Cooldown del Puño [15 -> 11: -4s pedido del owner]");
     g_cvKnuxCounterCD       = CreateConVar("knux_counter_cooldown", "16.0", "v76: Cooldown del Counter [20 -> 16: -4s pedido del owner]");
     g_cvKnuxCounterDuration = CreateConVar("knux_counter_duration", "8.0", "Duración de la Postura Defensiva");
-    g_cvKnuxCounterRagdoll  = CreateConVar("knu_counter_ragdoll", "3.0", "v77: segundos de STUN+RAGDOLL del UPPERCUT de la contra (0 = desactivado: el stagger plano de antes)", _, true, 0.0, true, 12.0);
+    g_cvKnuxCounterRagdoll  = CreateConVar("knu_counter_ragdoll", "3.0", "v77: segundos de STUN+RAGDOLL del UPPERCUT de la contra (0 = desactivado: el stagger...", _, true, 0.0, true, 12.0);
     g_cvKnuxCounterFling    = CreateConVar("knu_counter_fling", "700", "v77: velocidad (u/s) del vuelo del UPPERCUT (mayormente hacia ARRIBA + separación)", _, true, 0.0, true, 2000.0);
 
     // v66-OM: carga de 3 niveles del puño (defaults del lua GMod:
@@ -725,7 +725,7 @@ public void Knuckles_OnPluginStart()
     // v65-OM: avatar — convar + FSM a 10 Hz (patron T_MetalAvatarThink).
     // La muerte del avatar (ragdoll + anti-corpse) vive en el hook
     // player_death POST que este modulo YA tiene (Knux_Event_PlayerDeath).
-    g_cvKnuxAvatar = CreateConVar("knux_avatar", "1", "Knuckles OM: avatar espejo (knuckles.mdl del VPK de recursos, patron Tails/Sonic/Amy/Metal)", _, true, 0.0, true, 1.0);
+    g_cvKnuxAvatar = CreateConVar("knux_avatar", "1", "Knuckles OM: avatar espejo (knuckles.mdl del VPK de recursos, patron...", _, true, 0.0, true, 1.0);
     CreateTimer(0.1, T_KnuxAvatarThink, _, TIMER_REPEAT);
     
     // v3.75: AutoExecConfig eliminado - config ÚNICA del suite (Sonic_Suite.cfg, auto-guardada; ver manager). El archivo viejo queda muerto.
