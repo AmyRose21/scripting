@@ -1,0 +1,117 @@
+===========================================================================
+ SONIC JUMP SURVIVORS — MANAGER v4.03.00-todos
+===========================================================================
+
+QUE ES
+------
+"Todos los personajes habilitados", pedido literal del owner tras
+limpiar el server de smx y empezar de 0: el manager vuelve a traer
+LOS 14 PERSONAJES COMPLETOS en el menú !sc, con sus convars
+om_char_* ENCENDIDOS por defecto. Es el 4.02.00-trio (que solo traía
+Sonic + Amy + Metal) con los otros 11 personajes re-incluidos y sus
+stubs vacíos eliminados.
+
+LOS 14 (todos seleccionables en !sc, todos por defecto ON)
+----------------------------------------------------------
+  Sonic (EVA/anillos/spindash/homing/LSA)      Tails (vuelo/cañón/láser)
+  Knuckles (puño/counter/meteoro)              Amy (martillo/tarot/parry)*
+  Sally (escudos fuego/agua + Doll)            Shadow (Chaos Snap/Blast)
+  Rouge (barrido/counter/bat bomb/onda)        Cream (curar/dash/revivir)
+  Metal Sonic (embestida/overdrive/repair)     Dr. Eggman (minas/láser/jet)
+  Sage (sets prestados: clase ADM)*             Blaze (patada/solar/meteoro)
+  Silver (rocas/agarre psíquico/vuelo)         Kolossos (avalancha/agarre/bloqueo)
+
+  * Amy y Sage siguen siendo exclusivos de admin (sj_amy / sj_sage,
+    como en el 4.02): el owner (host, root) los ve siempre. Si algún día
+    quieres abrirlos a todos, es una línea.
+
+QUE CAMIÓ POR DENTRO (resumen técnico)
+--------------------------------------
+* Stubs fuera, .inc reales dentro: el 4.0 compilaba con ~130 líneas de
+  funciones VACÍAS (Command_KnuxPunch -> {}, Rouge_ApplyMaxHealth -> {},
+  etc.) para que el cuerpo del manager compilara sin los personajes.
+  Ahora los 10 módulos que faltaban (Knuckles, Sally, Shadow, Rouge,
+  Cream, Eggman, Blaze, Silver, Kolossos, Sage) + 4 sistemas de soporte
+  (Doll_System, cstguard, PathSense, AvatarHide) están incluidos de
+  verdad, en el MISMO ORDEN documentado del 3.77.x (Knuckles antes de
+  Amy; Cream/Eggman/Blaze/Silver/Kolossos ANTES de Rouge — el
+  OnEntityCreated central de Rouge los despacha; sonic después de
+  Tails; el helper CopyVector entre Shadow y Cream).
+* om_char_*: los 14 convars nacen en "1" (antes solo Sonic/Amy/Metal).
+* Cableado completo restaurado (el patrón del 3.77.x): inicialización
+  (OnPluginStart/OnMapStart), limpieza (OnMapEnd/OnPluginEnd),
+  lifecycle por cliente (PutInServer/CookiesCached/Disconnect),
+  despacho por frame (RunCmd: Sally+Doll, Shadow, Eggman, Kolossos,
+  escudos regalados de Sage, Mastery), spawn/muerte/ronda de todos.
+* Sonic_PushCommons REAL restaurado: el 4.0 lo tenía de stub vacío —
+  el MODO IMPARABLE de Sonic (cuando Amy está en peligro) vuelve a
+  apartar a los comunes en radio 120.
+* CSTGuard_Init() antes del bucle de late-load (patrón 3.77.54): el
+  guard tiene que estar vivo antes de la primera señal de personaje.
+
+COMPILACIÓN Y VERIFICACIÓN
+--------------------------
+* spcomp64 1.12.0.7265: 0 ERRORES / 2 warnings PRE-EXISTENTES del
+  baseline 4.02 (CreateDialog deprecated del SDK + SuiteCfg_DeleteLegacyFiles
+  sin usar). Curiosidad: el 4.02-trio compilaba con 147 warnings (los
+  stubs sin usar); esta build sale con 2 — re-incluir los módulos
+  reales LIMPIA 145 warnings.
+* Forense del binario (build -z0 descomprimido): 36/36 marcadores —
+  comandos y cvars de los 14 personajes (sm_knux_punch, sm_rouge_kick,
+  sm_cream_heal, sm_eggman_mines, kolossos_charge_, sagesally_, etc.),
+  los 4 sistemas de soporte, y el núcleo 4.0 completo (flow meter,
+  SuiteCfg, LA PUERTA).
+* Regresión de cableado: 79/79 verificaciones (cada módulo llamado en
+  cada punto de lifecycle).
+* Reproducibilidad: dos builds seguidas difieren SOLO en 1 byte (el
+  timestamp FFPS).
+* smx 728,887 B sha256 85dfef1d...91fd2567 (compresión por defecto,
+  igual que el Task 80).
+
+DEPENDENCIA: LEFT4DHOOKS (¡IMPORTANTE!)
+--------------------------------------
+El suite usa natives de left4dhooks en runtime (L4D_StaggerPlayer,
+L4D_RespawnPlayer, forwards L4D_TankClaw/OnKnockedDown/OnEntityKilled,
+etc.). Como el server se limpió de TODOS los smx, esta entrega trae:
+
+  * left4dhooks.smx  (v1.174, compilado del PROPIO ÁRBOL del repo —
+    la misma versión que corría antes de la limpieza)
+  * gamedata/left4dhooks.l4d2.txt  (oficial de SilvDev/Left4DHooks —
+    por si la carpeta gamedata también se limpió; si ya existe en el
+    server, puede sobreescribirla tranquilamente, es la 1.174)
+
+INSTALACIÓN (3 archivos)
+------------------------
+  1. addons/sourcemod/plugins/Sonic_ability_manager.smx
+  2. addons/sourcemod/plugins/left4dhooks.smx
+  3. addons/sourcemod/gamedata/left4dhooks.l4d2.txt   (solo si falta)
+  Reiniciar el server (o sm plugins load Sonic_ability_manager).
+  El Sonic_Suite.cfg se auto-regenera con los 145+ cvars del suite.
+
+PRUEBA RÁPIDA (2 MINUTOS)
+-------------------------
+  1. En el server: !sc -> los 14 personajes aparecen SIN "(Apagado
+     om_char)" — cada uno con [Actual]/(No disponible) según estado.
+  2. Elegir Knuckles: Z puño, X counter, C meteoro.
+  3. Elegir Rouge: Z barrido, X counter, C bat bomb, B onda negra.
+  4. Elegir Sage: Z/X usan el set activo, C cicla el set (chat anuncia).
+  5. Cambiar de mapa: el personaje persiste (cookie) y el menú NO se
+     abre durante la ventana de carga (LA PUERTA sigue intacta).
+  6. sm_sjsver -> "Manager 4.03.00-todos — todos: 14 personajes
+     habilitados..." (verifica que el binario cargado es ESTE).
+
+ROLLBACK
+--------
+El .sp del zip es el 4.03.00 completo. Para volver al trio: restaurar
+Sonic_ability_manager.sp/.smx del Task 80 (o de git — el tree del repo
+queda con el 4.03 en el directorio de trabajo). Los .inc de los 10
+módulos no se tocaron (son los mismos del tree, intactos).
+
+NOTA SOBRE EL OVERFLOW
+----------------------
+Esta build HEREDA TODA LA COBERTURA anti-overflow del 4.02: LA PUERTA
+(nada de paneles a un cliente en su ventana de carga), el medidor de
+flow (sm_omflow), la dieta de mensajes del 4.0, y el modo solo. Si
+algún día vuelve la saturación, el governor independiente del Task 82
+(om_reliable_governor.smx) sigue siendo compatible: puede convivir
+con esta build sin conflicto (él gobierna el canal, no el suite).

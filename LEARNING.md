@@ -1,10 +1,12 @@
 # LEARNING.md — memory of hits, errors and knowledge (Sonic suite / L4D2 listen server)
 
-Last updated: 2026-12-13 (Task 82, EL CERROJO — see §5octodecies at the bottom; the historical
-header below is kept from Task 78 for context). THE CURRENT STATE IN ONE LINE: manager
-**v4.02.00-trio** (Task 80, UNTOUCHED since) + sonic.inc v6.57-OM + MusicDirector v1.5.3 +
-NEW standalone **om_reliable_governor v1.0.0** (Task 82 — the wire-level reliable-channel lock;
-its CAMBIOS file is the owner-facing doc). Historical header follows. Repo:
+Last updated: 2026-12-13 (Task 83, TODOS LOS PERSONAJES — see §5novodecies at the bottom). THE
+CURRENT STATE IN ONE LINE: the owner WIPED every smx from the server (their own fix for the
+overflow — "empezando de 0") and ordered ALL 14 Sonic characters enabled back: manager
+**v4.03.00-todos** (Task 83 — the trio 4.02 with the other 11 characters re-included, their stub
+deleted, all om_char_* defaulting 1; delivery also ships **left4dhooks v1.174** .smx+gamedata
+because the suite needs it at runtime and the wipe deleted it) + sonic.inc v6.57-OM + the
+standalone **om_reliable_governor v1.0.0** (Task 82 — still optional/compatible, NOT wiped-in). Historical header follows. Repo:
 https://github.com/AmyRose21/scripting (clone at
 `/home/z/my-project/repo`, HEAD `88a43e7` = THE MASS REVERT: at 2026-12-13 00:57 the owner rolled
 the whole tree back to the Task 70 state — manager 3.77.129 + sonic.inc v6.55 + MusicDirector
@@ -1179,3 +1181,100 @@ verify before delivering; never present an untested fix as confirmed.
   governor is loaded, a client that cannot drain receives zero reliable usermessages, and a
   client that drains receives at most the budgets — the 192 KB stream physically cannot
   fill from plugin traffic anymore.
+
+## 5novodecies. Task 83 — TODOS LOS PERSONAJES: manager v4.03.00-todos (the full 14-character suite on the wiped server)
+
+* THE OWNER'S CONTEXT (verbatim): "pude resolver borrando muchos smx borrando literalmente
+  todos y empezando de 0 en si y parece estar mejor. puedes ahora habilitar a todos los
+  personajes?" + the clarification "me refería a todos los personajes de sonic manager". So
+  THE WIPE WAS THE OWNER'S OWN FINAL FIX for the overflow (the 84-plugin server collapsed;
+  the clean server is stable). This task does NOT re-add the whole plugin zoo — only the
+  Sonic manager itself, COMPLETE (all 14 characters), on the clean base.
+* THE 4.0 STUB ARCHITECTURE (how enabling actually works): the OmCore rewrite (Task 79/80)
+  kept ALL the manager-body call sites for the 14 characters but shipped the 11 non-trio
+  modules as ~130 lines of EMPTY STUBS (Command_KnuxPunch -> {}, Rouge_ApplyMaxHealth ->
+  {}, every _OnPluginStart/_OnMapStart call absent, the om_char_* convars defaulting "0" and
+  the menu showing "(Apagado om_char)"). Enabling = (a) re-include the real .inc, (b) DELETE
+  every stub it replaces (duplicate definition = error 21), (c) default the convar to 1,
+  (d) re-wire the module lifecycle calls the 4.0 body had dropped. The stub set was a
+  COMPLETE compatibility map of the suite's surface — that map is what made this task safe.
+* THE INCLUDE ORDER IS LAW (from the 3.77.x era comments, still binding): OM_Stun, colors,
+  SBar (before characters — declares shared bar state), Speed_sonic, Tails, sonic (AFTER
+  Tails — reuses its avatar helpers), Metal, Witch_Flight, SI_Stagger, Knuckles, Amy, Sally,
+  Shadow, [OM_KitCopyVector + #define CopyVector HERE], Cream, Eggman, Blaze, Silver,
+  Kolossos (after Silver/Tails — uses Tails avatar helpers), Rouge, Sage, Doll_System,
+  cstguard, PathSense, AvatarHide. WHY Rouge goes LAST of the characters: Rouge.inc:740
+  defines THE `public void OnEntityCreated` central dispatcher (Tails/Sonic/Amy/Metal/
+  Knuckles/Shadow/Cream/Eggman/Blaze/Silver_OnEntityCreated + its own anti-ragdoll window)
+  — every module it dispatches to must exist first; the manager itself defines NO
+  OnEntityCreated. cstguard AFTER the characters (it guards their CST models);
+  PathSense/AvatarHide LAST (they receive FireCharSignal).
+* COMPILE-GOTCHA BANKED: spcomp DOES resolve FORWARD REFERENCES for functions (sonic.inc at
+  line 265 calls Eggman_ControlImmune defined at 274 — the trio build proved it), but
+  #define CONSTANTS are PREPROCESSOR tokens — they MUST textually precede their use. First
+  compile died 18x "undefined symbol SAGESET_*" (Sage.inc/Rouge.inc/Cream.inc use them);
+  the fix: the SAGESET_NONE..ROUGE defines move to the head with the *_INDEX defines,
+  BEFORE the include block. Same class of bug as the old "CopyVector must sit between
+  Shadow and Cream" rule.
+* THE WIRING INVENTORY (what "enabling" restored, from the old manager as reference —
+  79/79 grep-verified): OnPluginStart (10 module starts + Doll's 3 RegConsoleCmd +
+  PathSense_Init + AvatarHide_Init + CSTGuard_Init BEFORE the late-load loop — the loop
+  fires FireCharSignal -> CSTGuard_Signal), OnMapStart (11 modules, Speed LAST — the v3.30
+  blindaje: an exception mid-chain must not orphan the rest), OnMapEnd (8 avatar modules),
+  OnClientPutInServer (7), OnClientDisconnect (DollSys + PathSense), OnClientCookiesCached
+  (DollSys), OnPlayerRunCmd (Sally+Doll branch, Shadow proxy, Eggman, Kolossos
+  auto-forward, Sage gift-shields logic, DollSys_PreThink/OnPlayerRunCmd at the end),
+  Event_PlayerSpawn (Knux/Shadow/Rouge/Cream/Sage + gated Eggman plane), Event_PlayerDeath
+  (Cream/Sage/Sally/Eggman; Sonic and Rouge keep their OWN POST hooks — the v3.76.2/v3.77.49
+  anti-corpse lesson), OnRoundStart (Knux + Cream resets), OnPluginEnd (7 restores).
+  NOTE: Knuckles/Shadow/Rouge also SELF-HOOK player_spawn/round_end — the old manager
+  double-dispatched them (harmless: idempotent resets); replicated exactly rather than
+  "improving" — tested > clever.
+* Sonic_PushCommons RESTORED REAL (was an empty stub in 4.0!): the Sonic HERO MODE
+  (OnGameFrame, Amy in danger -> "MODO IMPARABLE") was half-dead — the lagged-movement boost
+  ran but the physical push (commons in 120u radius flung away, old manager:5877) did
+  nothing. Ported the real 17-line implementation back. This also kills its warning 203.
+* WARNING MATH (a curiosity that became a check): baseline 4.02.00-trio compiles with 147
+  warnings (warning 203 for every never-called stub); v4.03.00-todos compiles with 2 (both
+  pre-existing: SDK CreateDialog + SuiteCfg_DeleteLegacyFiles). Removing stubs by
+  re-including real modules CLEANS 145 warnings — fewer stubs = fewer dead symbols.
+* LEFT4DHOOKS IS A RUNTIME DEPENDENCY OF THE SUITE (the wipe deleted it): the manager uses
+  L4D forwards (L4D_TankClaw_OnPlayerHit_Pre, L4D_OnKnockedDown, L4D_OnEntityKilled) and
+  the .inc files use L4D_StaggerPlayer/L4D_CancelStagger/L4D_RespawnPlayer/
+  L4D_GetServerOS/L4D_IsInIntro/L4D_OnGrabWithTongue/L4D_OnPouncedOnSurvivor/
+  L4D_OnVomitedUpon. Missing natives = plugin fails to load. DELIVERED: left4dhooks.smx
+  v1.174 compiled FROM THE OWNER'S OWN TREE (left4dhooks.sp + the l4dd/ submodule sources
+  are in the repo) + gamedata/left4dhooks.l4d2.txt fetched from the official
+  SilvDev/Left4DHooks GitHub (raw path sourcemod/gamedata/left4dhooks.l4d2.txt — 206 KB;
+  the file's own header credits Psykotikism/L4D1-2_Signatures, one of the owner's two
+  support links). gamedata/ folder note: deleting .smx files does NOT delete gamedata —
+  the file ships as a belt-and-suspenders.
+* THE REPRODUCIBILITY TRAP (banked for every future build check): spcomp64 output is
+  DETERMINISTIC only within the SAME BUILD CONTEXT (cwd + -i flags) — the debug info
+  embeds the RESOLVED PATH of every #include file, so rebuilding the same .sp from a
+  different directory or with absolute vs relative -i paths shifts the debug tables
+  (~500 KB of shifted bytes, different total size) with IDENTICAL code. Two same-context
+  -z0 builds of this manager differ in exactly 3 bytes (inside the 4-byte FFPS timestamp
+  at offset ~2,153,350). RULE: verify reproducibility with identical cwd + identical
+  include flags; verify a shipped .sp by recompiling IN THE REPO DIRECTORY with the
+  documented command, never from a temp copy.
+* VERIFICATION CHAIN: spcomp64 1.12.0.7265 -> 0 errors / 2 pre-existing warnings; forensics
+  on the -z0 decompressed build (4,177,030 B): 36/36 markers (the 14 char keys, every
+  module's command/convar strings — sm_knux_punch, knux_damage_reduction, sally_fire_enable,
+  rouge_maxhealth, shadow_avatar, sm_cream_heal, sm_eggman_mines/laser, sm_sageset,
+  sagesally_, blaze_, silver_rocks_, kolossos_charge_, sm_dollcontrol/sm_resize/sm_mastery,
+  pathsense_, avatarhide_, cst_, 4.03.00-todos, om_flow_budget, Sonic_Suite.cfg, MODO
+  IMPARABLE); wiring regression 79/79; reproducibility: two -z0 builds differ in EXACTLY 1
+  byte (the FFPS timestamp); smx (default compression, like Task 80) 728,887 B sha256
+  85dfef1dd768d2dafde1aa87198a599459b0ac246ea75477f86225dc91fd2567. left4dhooks.smx
+  177,635 B (1 SDK warning only), gamedata 206,025 B.
+* OVERFLOW DOCTRINE CARRIED FORWARD: this build INHERITS the whole 4.0 coverage (LA PUERTA
+  first-usercmd gate, flow meter sm_omflow, 4.0 message diet, solo-host routing) — the
+  overflow cure does not regress by re-including the characters (they were never the
+  producer; the wiped 84-plugin zoo was). om_reliable_governor (Task 82) remains a valid
+  optional companion. THE STANDING PREDICTION: if the overflow ever returns on the clean
+  server + this manager, the producer is OUTSIDE the suite (first suspect: whatever smx
+  gets re-added next) — measure with sm_omflow before touching the manager again.
+* DELIVERY: suite_40400_todos_personajes.zip — ONLY Sonic_ability_manager.sp/.smx +
+  left4dhooks.smx + gamedata/left4dhooks.l4d2.txt + CAMBIOS_40400_TodosLosPersonajes.txt +
+  the memory set (LEARNING/CACHE x2/DECOMPILE_DICT/worklog). Install = 3 files + restart.

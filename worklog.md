@@ -179,3 +179,52 @@ Stage Summary: v3.77.138 (LA PUERTA) + sonic.inc v6.57-OM + MusicDirector v1.5.3
 as zip with ONLY modified/created files + the full memory set (LEARNING/CACHE/DECOMPILE
 dict/worklog). The doctrine for every future feature: check the wire message first; the
 loading window is a no-send zone; a producer removed beats a producer patched.
+
+---
+Task ID: 83
+Agent: main (Super Z)
+Task: L4D2/SMX 1.12 — Manager v4.03.00-todos: ALL 14 Sonic characters enabled (the owner
+wiped every smx — "empezando de 0" — and ordered "habilitar a todos los personajes" /
+clarified: "los personajes de sonic manager"). Trio 4.02 + the other 11 modules re-included.
+
+Work Log:
+- FETCH (golden rule 1): repo up to date with origin/main (HEAD 5cdfc0c); the doc files and
+  the two standalone plugins from Tasks 81/82 were in the working tree, preserved.
+- ANALYSIS: the 4.0 architecture ships the 11 non-trio characters as EMPTY STUBS (~130
+  lines: Command_KnuxPunch -> {}, Rouge_ApplyMaxHealth -> {}, om_char_* defaulting "0",
+  menu shows "(Apagado om_char)"). Enabling = include the real .inc + delete the stubs it
+  replaces + default the convar to 1 + re-wire the lifecycle dispatches the 4.0 dropped.
+  Cross-checked EVERY wiring point against the old full manager (534 KB, 3.77.x era) which
+  remains in scripting/Sonic_ability_manager.sp as the tested reference.
+- THE ORDER (from the 3.77.x include comments): Knuckles before Amy; Cream/Eggman/Blaze/
+  Silver/Kolossos BEFORE Rouge (Rouge.inc:740 owns the central OnEntityCreated dispatcher);
+  sonic after Tails; OM_KitCopyVector between Shadow and Cream; cstguard/PathSense/
+  AvatarHide after the characters. SAGESET_* defines moved to the head (preprocessor gotcha:
+  #define must precede use — first compile died 18x on Sage.inc/Rouge.inc/Cream.inc).
+- PATCHES (17, scripted scripts/apply_all_chars.py, all anchors verified): version bump;
+  include block; full shim deletion (keeping IsClientSageAllowed/Sonic_PushCommons/
+  OM_CharEnabled/OM_CharSelectable); om_char_* all "1"; OnPluginStart full order + Doll
+  commands + PathSense/AvatarHide init + CSTGuard_Init before late-load; OnMapStart 11
+  modules Speed-last; OnMapEnd 8; PutInServer 7; Disconnect DollSys+PathSense;
+  CookiesCached DollSys; RunCmd Sally+Doll/Shadow/Eggman/Kolossos/Sage-gifts/DollSys;
+  PlayerSpawn Knux/Shadow/Rouge/Cream/Sage/gated-Eggman; PlayerDeath Cream/Sage/Sally/
+  Eggman; RoundStart Knux+Cream; OnPluginEnd 7 restores. BONUS: Sonic_PushCommons real
+  implementation restored (hero mode was half-dead stub in 4.0).
+- DEPENDENCY: suite needs left4dhooks at runtime (L4D_* natives/forwards) and the wipe
+  deleted it -> compiled left4dhooks.smx v1.174 FROM THE REPO TREE (l4dd/ submodule
+  present; 1 SDK warning) + fetched gamedata/left4dhooks.l4d2.txt from SilvDev/
+  Left4DHooks (official; file credits Psykotikism/L4D1-2_Signatures — owner's support
+  link #2).
+- COMPILE/TEST (golden rule 6): spcomp64 1.12.0.7265 -> 0 errors / 2 warnings, BOTH
+  pre-existing in the 4.02 baseline (CreateDialog deprecated + SuiteCfg_DeleteLegacyFiles);
+  the baseline itself compiles with 147 warnings -> this build CLEANS 145 (dead stub
+  symbols gone). Forensics -z0: 36/36 markers (all 14 characters' commands/cvars/keys +
+  support systems + 4.0 core). Wiring regression 79/79. Reproducibility: two -z0 builds
+  differ in exactly 1 byte (FFPS timestamp). Final smx 728,887 B (default compression,
+  Task 80 style) sha256 85dfef1d...91fd2567.
+
+Stage Summary: v4.03.00-todos delivered — the 14-character Sonic manager, complete wiring,
+all convars ON, on the owner's clean server; left4dhooks restored as the one runtime
+dependency. LA PUERTA + flow meter + 4.0 diet inherited untouched (the characters were
+never the overflow producer). Zip carries ONLY the manager pair + left4dhooks pair + the
+CAMBIOS + the memory set.

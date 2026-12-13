@@ -1741,3 +1741,47 @@ om_reliable_governor.sp:224  OnPlayerRunCmd  (drain heartbeat: stamps g_fGovLast
 om_reliable_governor.sp:233  OM_GovHook  (THE intercept: gate -> budget -> burst -> dedup)
 om_reliable_governor.sp:311  GovBlock  (counters + 10s rate-limited passive log)
 om_reliable_governor.sp:329  Cmd_GovVer  (sm_govver status report)
+
+Sonic_ability_manager.sp v4.03.00-todos (Task 83 — supersedes the 4.02-trio index entries
+for the MANAGER only; the 4.0 core inventory in §10 of CACHE_suite_code.md still applies):
+:8      PLUGIN_VERSION      ("4.03.00-todos")
+:22-40   defines             (MAX_CHARS 14; *_INDEX 0..13; SAGESET_* — moved BEFORE the
+                              include block: preprocessor symbols must precede use)
+:260-289 include block      (OM_Stun colors SBar Speed_sonic Tails sonic Metal
+                              Witch_Flight SI_Stagger Knuckles Amy Sally Shadow
+                              [OM_KitCopyVector+define CopyVector] Cream Eggman Blaze
+                              Silver Kolossos Rouge Sage Doll_System cstguard PathSense
+                              AvatarHide)
+:290+    kept stocks         (IsClientSageAllowed [real, admin gate sj_sage],
+                              Sonic_PushCommons [REAL since 4.03 — hero-mode commons
+                              push, was an empty stub in 4.0], OM_CharEnabled,
+                              OM_CharSelectable)
+OnPluginStart  module init: Speed Sonic Sonic_OnMapStart(late-load) Tails Knuckles Amy
+               Sally Doll(+3 RegConsoleCmd sm_dollcontrol/sm_resize/sm_dolldebug) Shadow
+               Rouge Cream SBar Blaze Silver Kolossos Sage Metal OM_Stun Eggman DollSys
+               PathSense_Init AvatarHide_Init -> AutoExecConfig(Sonic_Suite) ->
+               SuiteCfg_CollectAndHook -> CSTGuard_Init -> late-load loop
+OnMapStart     WitchFlight Sonic Tails Knuckles Amy Sally Shadow Rouge Cream Blaze Silver
+               Kolossos Sage Metal OM_Stun Eggman PathSense Speed(LAST, v3.30 blindaje)
+OnMapEnd       WitchFlight Eggman Sally Amy Rouge Shadow Cream Blaze Silver Kolossos
+               OM_Stun Sonic_OM_Speed Speed + SuiteCfg flush
+OnClientPutInServer  Sonic Tails Knuckles Sally Shadow Rouge Cream Sage Metal Eggman
+OnClientDisconnect   DollSys SIStagger OM_Stun PathSense (order) + occupancy + cleanup
+OnClientCookiesCached + DollSys_OnClientCookiesCached
+OnPlayerRunCmd Amy / Sally+Doll(+PreThink) / Shadow / Metal / Eggman / Kolossos branches,
+               Sage gift-shields (g_bSageGiftWater/Fire -> Sally_OnPlayerRunCmd),
+               OM_AirSteer, Amy victim, DollSys_PreThink + DollSys_OnPlayerRunCmd
+Event_PlayerSpawn  Speed Knux Shadow Rouge Cream Sage Amy Metal Sonic +gated Eggman/Tails
+Event_PlayerDeath  Speed Metal Amy Cream Sage Sally Eggman + Sonic return (Sonic/Rouge
+                   own POST hooks)
+OnRoundStart  Sonic Tails Knux_Event_RoundEnd Amy Cream_Event_RoundEnd SC_Pause
+OnPluginEnd   Speed Metal Rouge Shadow Amy Cream_PE Eggman_PE Blaze_PE Silver_PE Sally
+Ability1-4    full 14-character dispatch (Z/X/C/B keys; see manager switch bodies)
+FireCharSignal  CSTGuard_Signal/Clear -> PathSense_OnCharSignal -> AvatarHide_OnCharSignal
+                -> forward Sonic_OnCharacterChanged
+Rouge.inc:740  OnEntityCreated  (THE central entity dispatcher — the manager defines none)
+DELETED with 4.03: the whole 4.0 shim section (16 inline fallback bools, 9 CSTGuard/
+PathSense/AvatarHide/Rouge stubs, 27 shim globals, 56 character stubs, ROUGE_KICK_NONE
+[Rouge.inc owns it], PathSense_OnCharSignalClient [had no callers even in 3.77]).
+Compile: spcomp64 1.12.0.7265 0 err / 2 pre-existing warnings (vs 147 in the 4.02
+baseline); smx 728,887 B sha256 85dfef1dd768d2dafde1aa87198a599459b0ac246ea75477f86225dc91fd2567.

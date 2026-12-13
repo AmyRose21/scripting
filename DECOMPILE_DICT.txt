@@ -66,3 +66,32 @@ Sonic_ability_manager.smx  v4.00.0-omcore  disk 748354 B  image 4221662 B (zlib@
   Markers OUT (x0, fully standalone): '4.02.00-trio', '3.77.13', 'sonicom_',
   'OM_FlowTick', 'g_bOMSpawned', 'OM_Send_Clnt', 'Sonic_', 'sm_omflow',
   'om_flow_budget'. Auditor: scripts/gov_audit.py (28 IN / 9 OUT, exit 1 on fail).
+
+--- Task 83 — Sonic_ability_manager v4.03.00-todos (manager .smx, ALL-CHARACTERS build) ---
+Build: spcomp64 1.12.0.7265 default compression, 728,887 B
+sha256 85dfef1dd768d2dafde1aa87198a599459b0ac246ea75477f86225dc91fd2567
+Uncompressed reference build (-z 0): 4,177,030 B — use -z0 + raw string search to verify
+this exact build on the server (the compressed .smx hides strings; decompress or recompile).
+FORENSIC MARKERS (36/36 verified on the -z0 image; presence proves the module is IN the
+binary — each character's command or convar string):
+  Manager: 'om_char_' (prefix; names are Format-ed with the 14 keys 'sonic' 'tails'
+    'knuckles' 'amy' 'sally' 'shadow' 'rouge' 'cream' 'metal_sonic' 'eggman' 'sage'
+    'blaze' 'silver' 'kolossos'), '4.03.00-todos', 'Sonic_Suite.cfg', 'sj_char_choice',
+    'om_flow_budget', 'MODO IMPARABLE' (hero mode real since 4.03)
+  Knuckles: 'sm_knux_punch' 'knux_damage_reduction'
+  Sally/Doll: 'sally_fire_enable' 'sm_dollcontrol' 'sm_resize' 'sm_mastery'
+  Shadow: 'shadow_avatar'
+  Rouge: 'sm_rouge_kick' 'rouge_maxhealth'
+  Cream: 'sm_cream_heal' 'sm_cream_revive'
+  Eggman: 'sm_eggman_mines' 'sm_eggman_laser'
+  Sage: 'sm_sageset' 'sagesally_'
+  Blaze: 'blaze_' (bar)   Silver: 'silver_rocks_'   Kolossos: 'kolossos_charge_'
+  Support: 'pathsense_' 'avatarhide_' 'cst_' 'sm_cst'
+REMOVED vs 4.02 (x0 expected if you ever diff): the shim section markers are GONE with the
+stubs — do not search for them; the 4.02 markers '4.02.00-trio' obviously absent too.
+left4dhooks.smx v1.174 (compiled from the repo tree, 177,635 B, sha256
+a148468e98e3b6ead76b4f72b74bc4edb55a4e62b2f00018b5339ea7b345e3e3): markers '1.174',
+'left4dhooks.l4d2' (the gamedata name it loads). Its gamedata (gamedata/left4dhooks.l4d2.txt,
+206,025 B, sha256 79c401eebe30ef2aff827b92d6b6c98288ad4c001f39a1945b4fdfdb7e10882b) comes
+from SilvDev/Left4DHooks official repo (raw path sourcemod/gamedata/left4dhooks.l4d2.txt);
+the file header credits Psykotikism/L4D1-2_Signatures (owner support link #2).

@@ -251,3 +251,32 @@ Built spcomp64 1.12.0.7265: 0 err / 1 SDK warning; audit scripts/gov_audit.py (i
 smx 8,544 B sha256 c2b06bc394d65bf261049c4f860532ab509c5a832a55de0ddc57c67e27264520.
 Function index: appended to CACHE_function_index.txt. Dictionary entry: DECOMPILE_DICT.txt
 (Task 82 section).
+
+## 11. Task 83 — Manager v4.03.00-todos: THE FULL 14-CHARACTER MAP (what the suite looks like now)
+
+WHERE THINGS LIVE (quick locator for future chats — the manager .sp is the single
+compilation unit; #include pastes each module at its position):
+
+| Position in Sonic_ability_manager.sp | Content |
+|---|---|
+| Lines 1-38 | myinfo + defines: MAX_CHARS 14, *_INDEX 0..13, SAGESET_* (moved here in 4.03 — MUST precede the includes: Sage/Rouge/Cream use them) |
+| ~45-110 | Shared manager state: g_CharNames/g_sCstCharKeys (14), g_iPlayerCharIdx, g_iCharTakenBy, cookies, forward Sonic_OnCharacterChanged, SC-pausa state, OM HUD/flow state |
+| ~260-289 | THE INCLUDE BLOCK (order is law): OM_Stun, colors, SBar, Speed_sonic, Tails, sonic, Metal, Witch_Flight, SI_Stagger, Knuckles, Amy, Sally, Shadow, [OM_KitCopyVector + #define CopyVector], Cream, Eggman, Blaze, Silver, Kolossos, Rouge, Sage, Doll_System, cstguard, PathSense, AvatarHide |
+| ~290-325 | Manager-core stocks kept from 4.0: IsClientSageAllowed, Sonic_PushCommons (REAL since 4.03), OM_CharEnabled, OM_CharSelectable |
+| OnPluginStart | Module init order: Speed, Sonic(+OnMapStart late-load), Tails, Knuckles, Amy, Sally, Doll(+sm_dollcontrol/sm_resize/sm_dolldebug), Shadow, Rouge, Cream, SBar, Blaze, Silver, Kolossos, Sage, Metal, OM_Stun, Eggman, DollSys, PathSense_Init, AvatarHide_Init -> AutoExecConfig(Sonic_Suite) + SuiteCfg_CollectAndHook -> CSTGuard_Init -> late-load loop |
+| OnPlayerRunCmd | charIdx dispatch: Amy / Sally+Doll / Shadow / Metal / Eggman / Kolossos, then Sage gift-shields (g_bSageGiftWater/Fire -> Sally logic for anyone), OM_AirSteer, Amy victim, DollSys_PreThink+OnPlayerRunCmd |
+| Ability keys | sm_sjs_ability1-4 switch: full 14-character dispatch (Sonic spindash/peelout, Tails laser/fly/cannon, Knux punch/counter/sky, Amy charge/tarot/hammer/power4, Sally shield/bubble, Shadow ability/dash, Rouge sweep/counter/kick/bomb/wave, Cream heal/revive/3, Metal charge/heal/overdrive, Eggman mines/laser/3/4, Sage set-swap + borrowed sets, Blaze Z/X, Silver Z/X/3, Kolossos 1/2/3/4) |
+| FireCharSignal | CSTGuard_Signal/Clear -> PathSense_OnCharSignal -> AvatarHide_OnCharSignal -> global forward Sonic_OnCharacterChanged |
+| Rouge.inc:740 | THE central OnEntityCreated (manager defines none): dispatches Tails/Sonic/Amy/Metal/Knuckles/Shadow/Cream/Eggman/Blaze/Silver_OnEntityCreated + own anti-ragdoll window |
+
+KEY FACTS: (a) om_char_* (14 convars) all default "1" since 4.03 — the menu !sc shows all
+selectable; Amy/Sage remain admin-gated (sj_amy/sj_sage, ADMFLAG_GENERIC — host sees all).
+(b) Menu persistence: cookie sj_char_choice + data/sonic_jump_survivors_owners.cfg.
+(c) sonic/Rouge handle their own player_death POST hooks (anti-corpse); the manager calls
+the rest (Cream/Sage/Sally/Eggman) from its PRE. (d) Knuckles/Shadow/Rouge self-hook
+player_spawn AND the manager re-dispatches — idempotent, tested, do not "fix". (e) The
+suite REQUIRES left4dhooks at runtime (L4D_* natives/forwards); the repo tree carries
+left4dhooks.sp v1.174 + l4dd/ sources, and the official gamedata is
+gamedata/left4dhooks.l4d2.txt (SilvDev/Left4DHooks). (f) Build: spcomp64 1.12.0.7265,
+0 err / 2 pre-existing warnings (SDK CreateDialog + SuiteCfg_DeleteLegacyFiles);
+forensics -z0 = 36/36 markers, wiring = 79/79, smx sha256 85dfef1d...91fd2567.
