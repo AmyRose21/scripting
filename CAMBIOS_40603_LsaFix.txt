@@ -1,0 +1,70 @@
+CAMBIOS_40603_LsaFix.txt — Task 90 (2026-12-16) — Amy v114-OM + sonic v6.61-OM + manager v4.06.03-lsafix
+===========================================================================================================
+
+FIX DEL MODO LSA DEL MARTILLO (reporte del owner: "sigue siendo normal
+aunque elijo la lsa siempre cuando la lanzo dice (lanzamiento normal)")
+------------------------------------------------------------------------------
+TU REPORTE DESTAPO 3 FALLAS APILADAS del modo 3 (la Task 87 lo agrego al
+ciclo de la B pero le falto casi todo):
+
+[1] EL BANNER MENTIA (lo que viste): el mensaje de lanzamiento era de la
+    v108 y solo conocia bumeran/comun — el modo LSA (2) caia al else e
+    imprimia "MARTILLO LANZADO! (COMÚN — tiro recto)" = tu "(lanzamiento
+    normal)". Encima pisaba al "[LSA] MARTILLO ENCADENADO!" del mismo
+    frame. AHORA: banner de 3 vias — LSA / BUMERAN / COMÚN — sin duplicado.
+
+[2] LOS COMUNES NO ALIMENTABAN LA CADENA (lo grave): al golpear un comun,
+    el martillo lo atravesaba SIN relanzarse — solo especiales/witch
+    encadenaban. Lanzado a una horda, el modo LSA se comportaba EXACTAMENTE
+    igual que el tiro comun. AHORA: cada comun golpeado cuenta como eslabon
+    y el martillo se relanza solo al siguiente.
+
+[3] EL SCAN VIVIA EN LUGAR EQUIVOCADO: la cadena reusaba el scan del LSA
+    de SONIC, que mide desde TUS OJOS con rango 1000u — pero el martillo
+    vuela a 3000u/s (salía del area en 1/3 de segundo, demasiado lejos de
+    tus ojos para encontrar a nadie) y su filtro de cono leia las variables
+    del LSA de Sonic (siempre 0 aqui = cono permanente). AHORA: scan propio
+    Amy_OM_HammerLSANextTarget, centrado en la posicion REAL del martillo,
+    con rango propio amyom_lsa_range (1000u por defecto, ajustable), y los
+    comunes SON candidatos (los "anillos" de la guia SRB2 del LSA de Sonic:
+    vecinos+120, tanque+150, bonus frontal +300). Los ya-golpeados en este
+    lanzamiento no se repiten.
+
+DE PASO (mismo hilo del crash del log anterior): el scan del LSA de SONIC
+(Sonic_LSAScanTarget) tenia las MISMAS 2 lecturas peladas de m_iHealth que
+revientan tu server (witch + infected) — la especie exacta del crash
+"Property m_iHealth not found". Blindadas con la receta Task 89. Cero
+cambios en como el LSA de Sonic escoge objetivos.
+
+SONDA ACTUALIZADA EN sm_sjsver (verifica el fix desde el juego):
+  "[Sonic Suite] Amy v114-OM (martillo OM: golpe/lanza/bumeran/LSA — v114:
+   el modo LSA ENCADENA tambien con COMUNES, el scan vive en el martillo y
+   el banner ya no dice (lanzamiento normal); mods del martillo con la B)"
+  Si no dice v114-OM, el smx del server es VIEJO.
+
+COMPILACION
+  spcomp64 1.12.0.7267: 0 errores / 2 warnings preexistentes del baseline.
+  Smx 741,253 B. Marcadores verificados en el smx descomprimido: 12/12 OK,
+  stale 0 — incluidos los de la Task 89 (el fix del crash SIGUE vivo en
+  este build, Amy_OM_EntityAliveHP/Killable x2).
+
+INSTALACION
+  - Reemplazar Sonic_ability_manager.smx (todo vive embebido).
+  - sm_sjsver debe decir: manager 4.06.03-lsafix + Amy v114-OM.
+  - NUEVO convar (opcional): amyom_lsa_range 1000 — rango de busqueda de la
+    cadena, medido DESDE EL MARTILLO (subelo si quieres eslabones mas
+    largos; se auto-guarda en Sonic_Suite.cfg).
+  - PRUEBA DEL OWNER: B hasta "modo LSA" -> V (arma) -> V (lanza) dentro de
+    una horda: el banner debe decir "(LSA — encadena entre enemigos y
+    vuelve)", y el martillo tiene que IR SOLO de comun en comun (hasta 12
+    golpes, "[LSA] martillo: objetivo N/12") y volver a tu mano cuando no
+    quede nadie a quien golpear. Contra especiales/tank/witch encadena
+    igual que antes.
+
+ARCHIVOS DEL ZIP (solo lo que esta tarea toco — regla de oro 2)
+  Sonic_ability_manager.sp     <- v4.06.03-lsafix (sonda Amy v114)
+  Sonic_ability_manager.smx   <- el build nuevo
+  include/Amy.inc             <- v114-OM (EL FIX del LSA)
+  include/sonic.inc           <- v6.61-OM (blindaje del scan del LSA)
+  CAMBIOS_40603_LsaFix.txt, LEARNING.md, worklog.md, DECOMPILE_DICT.txt,
+  CACHE_function_index.txt (REINDEX v4.06.03), CACHE_suite_code.md (seccion 15).
