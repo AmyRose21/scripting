@@ -63,7 +63,7 @@
 // v1.3 -> v1.4-OM: la sonda debe decir "v1.4-OM" (regla anti-smx-viejo).
 // CERO logica del hide tocada: el include es byte a byte el que
 // funcionaba en el 3.77.x (solo el string de version y su cabecera).
-#define PLUGIN_VERSION "4.06.01-cstauto"   // Task 88: cstguard_auto = interruptor maestro (0 = elegir personaje NO aplica amy.cfg/sonic.cfg; manual siempre vive)
+#define PLUGIN_VERSION "4.06.03-lsafix"   // Task 90: LSA de martillo de verdad (Amy v114-OM: comunes alimentan la cadena + scan propio centrado en el martillo + banner 3 vías; sonic v6.61-OM: blindaje del scan del LSA)
 
 #pragma semicolon 1
 #pragma newdecls required
@@ -1076,6 +1076,12 @@ public Action Cmd_ShowSuiteVersion(int client, int args)
 {
     client = Sonic_SoloClient(client);   // v3.77.79 MODO SOLO: consola/fake -> tu jugador
     ReplyToCommand(client, "[SonicJump] Manager %s — todos: 14 personajes habilitados (Sonic/Tails/Knuckles/Amy/Sally/Shadow/Rouge/Cream/Metal/Eggman/Sage/Blaze/Silver/Kolossos) + medidor de flow (CONFIG UNICA: cfg/sourcemod/Sonic_Suite.cfg, auto-guardada)", PLUGIN_VERSION);
+
+    // v4.06.03 (Task 90): SONDA DEL MODULO AMY — actualizada al LSA de
+    // martillo DE VERDAD. Si esta linea NO dice "v114-OM", el smx del
+    // server es VIEJO (regla anti-smx-viejo): el modo LSA de la B seguiria
+    // comportandose como tiro comun contra hordas.
+    ReplyToCommand(client, "[Sonic Suite] Amy %s (martillo OM: golpe/lanza/bumeran/LSA — v114: el modo LSA ENCADENA tambien con COMUNES, el scan vive en el martillo y el banner ya no dice (lanzamiento normal); mods del martillo con la B)", AMY_INC_VERSION);
 
     // v4.04.10: SONDA DEL AVATARHIDE (modulo embebido) — patron v3.77.66
     // del 3.77.x. LA forma del owner de confirmar que EL HIDE vive en el

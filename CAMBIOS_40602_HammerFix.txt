@@ -1,0 +1,62 @@
+CAMBIOS_40602_HammerFix.txt — Task 89 (2026-12-16) — Amy v113-OM + manager v4.06.02-hammerfix
+============================================================================================
+
+FIX DE LA EXCEPCION DEL MARTILLO (log del owner 08:39: "Property m_iHealth
+not found (entity 463/infected)" -> Amy_OM_HammerHitTarget <- T_AmyOMHammerScan)
+------------------------------------------------------------------------------
+QUE PASABA: el scan del martillo itera los comunes ("infected") y leia
+m_iHealth con GetEntProp PELADO, sin preguntar si la propiedad existe. Un
+comun golpeado en el frame anterior entra al scan siguiente en COLA DE
+MUERTE (DeathAnim) — estado en el que el servidor YA NO LE EXPONE m_iHealth.
+GetEntProp tira la excepcion y MATA TODO el callback del scan: el martillo
+lanzados se queda helado (sin dano, sin stun, sin vuelo) hasta el proximo
+lanza. En el log del owner, entidad 463/infected = un comun recien muerto.
+
+LA CURA (Amy.inc v113-OM — la receta que Blaze/Cream/Eggman ya usaban en sus
+scans, aplicada al flujo del martillo como 2 helpers):
+  [1] Amy_OM_EntityAliveHP(ent) — HP vivo de una entidad SIN EXCEPCIONES:
+      IsValidEntity + HasEntProp (Prop_Send primero, Prop_Data de respaldo);
+      devuelve 0 (= "muerto") si la propiedad ya no existe. NUNCA revienta.
+  [2] Amy_OM_EntityKillable(ent) — m_takedamage >= 2 ANTES de leer el HP:
+      un ente en cola de muerte ya no recibe dano -> la carrera muere entera.
+  REEMPLAZADAS las 6 lecturas vulnerables: bucles witch+comun del scan
+  (T_AmyOMHammerScan), bucles witch+comun del aura de contra, rama witch y
+  rama comun del nucleo de impacto (Amy_OM_HammerHitTarget — la linea del
+  log del owner).
+  INTACTAS a proposito: la lectura del MURO (los 4 classnames CBaseBreakable
+  siempre exponen m_iHealth, 2 meses sin excepciones) y Amy_GetVictimCurrentHP
+  (guardada desde la v3.0).
+  CERO cambios de gameplay: mismos daños, mismos stun, mismo vuelo, mismos
+  modos del martillo (B = comun -> bumeran -> LSA).
+
+SONDA NUEVA EN sm_sjsver (para que verifiques el fix desde el juego):
+  "[Sonic Suite] Amy v113-OM (martillo OM: golpe/lanza/bumeran/LSA — v113: el
+   common en cola de muerte ya NO tira la excepcion m_iHealth del log; mods
+   del martillo con la B)"
+  Si esa linea NO dice v113-OM, el smx del server es VIEJO y el martillo
+  sigue pudiendo reventar.
+
+COMPILACION
+  spcomp64 1.12.0.7267: 0 errores / 2 warnings preexistentes del baseline
+  (halflife.inc CreateDialog deprecated + SuiteCfg_DeleteLegacyFiles unused,
+  documentados). Smx 739,450 B (image 4,223,799 B).
+  Marcadores verificados en el smx descomprimido (7/7, stale 0):
+  '4.06.02-hammerfix' x3, 'v113-OM' x1, Amy_OM_EntityAliveHP x2,
+  Amy_OM_EntityKillable x2, texto de la sonda x1. Fuera: '4.06.01-cstauto'
+  x0, 'v112-OM' x0.
+
+INSTALACION
+  - Reemplazar Sonic_ability_manager.smx (todo vive embebido).
+  - sm_sjsver debe decir: manager 4.06.02-hammerfix + Amy v113-OM.
+  - PRUEBA DEL OWNER: lanza el martillo (V) dentro de una horda y deja que
+    atraviese comunes varios frames seguidos — el log del server NO debe
+    volver a mostrar "Property m_iHealth not found" y el martillo no debe
+    congelarse. La excepcion anterior aparecia exactamente cuando el scan
+    re-visita un comun que ya habias matado un frame antes.
+
+ARCHIVOS DEL ZIP (solo lo que esta tarea toco — regla de oro 2)
+  Sonic_ability_manager.sp    <- v4.06.02-hammerfix (sonda Amy v113)
+  Sonic_ability_manager.smx   <- el build nuevo
+  include/Amy.inc             <- v113-OM (EL FIX)
+  CAMBIOS_40602_HammerFix.txt, LEARNING.md, worklog.md, DECOMPILE_DICT.txt,
+  CACHE_function_index.txt (REINDEX v4.06.02), CACHE_suite_code.md (seccion 14).

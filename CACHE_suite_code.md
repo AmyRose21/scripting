@@ -461,3 +461,89 @@ first Task 88 build compiled the OLD cstguard.inc (0 errors, stale strings).
 building verify marker counts in the decompressed IMAGE with
 scripts/task88_verify_smx.py (Task 75 zlib recipe) — raw grep on the .smx
 always counts 0 because the file is compressed.
+
+## 14. Task 89 — Amy v113-OM + manager 4.06.02-hammerfix (death-queue exception)
+
+Owner's server log (2026-12-16 08:39): "[SM] Exception reported: Property
+'m_iHealth' not found (entity 463/infected) — [2] Amy.inc::
+Amy_OM_HammerHitTarget [3] T_AmyOMHammerScan".
+
+### Root cause — the classic death-queue race
+
+The hammer scan iterates "infected" via FindEntityByClassname and reads
+m_iHealth with a NAKED GetEntProp. A common hit on the previous frame
+re-enters the next scan tick in its death queue (DeathAnim): the server no
+longer exposes m_iHealth on it, GetEntProp throws, and the exception kills
+the whole T_AmyOMHammerScan callback (the thrown hammer freezes until the
+next throw). Same naked reads existed in the counter-aura scan and the
+witch/common branches of the impact core.
+
+### The fix (recipe the rest of the suite already used, productized)
+
+- `Amy_OM_EntityAliveHP(ent)` — safe HP: IsValidEntity + HasEntProp
+  (Prop_Send first, Prop_Data fallback); returns 0 (= dead) when the property
+  is gone. Never throws.
+- `Amy_OM_EntityKillable(ent)` — m_takedamage >= 2 checked BEFORE reading HP:
+  a death-queued entity takes no damage, so the race is killed for free.
+- Six call sites rewired: witch+common loops of T_AmyOMHammerScan, witch+
+  common loops of the counter-aura scan, witch branch and common-impact
+  branch of Amy_OM_HammerHitTarget (the line in the owner's log).
+- Untouched on purpose: the wall read (Sonic_IsBreakableWall classnames —
+  CBaseBreakable always exposes m_iHealth, 2 months crash-free) and
+  Amy_GetVictimCurrentHP (guarded since v3.0).
+- ZERO gameplay changes: same damage, same stuns, same flights.
+
+### Visibility (doctrine Task 84)
+
+Amy had NO probe in sm_sjsver. A crash fix must be verifiable in-game, so
+4.06.02 adds "[Sonic Suite] Amy %s (martillo OM: ... v113: el common en cola
+de muerte ya NO tira la excepcion m_iHealth del log ...)" under the manager
+line. Side lesson: AMY_INC_VERSION previously lived only in comments/defines
+— it compiled to nothing, so the 'v113-OM' marker was invisible until this
+probe made it a real string.
+
+### Build
+
+spcomp64 1.12.0.7267: 0 errors / 2 pre-existing warnings. smx 739,450 B,
+image 4,223,799 B. Markers 7/7 OK (EntityAliveHP x2, EntityKillable x2,
+v113-OM x1, 4.06.02-hammerfix x3, probe x1), stale 0. State after task:
+manager 4.06.02-hammerfix + Amy v113-OM + cstguard 3.2.1 + sonic 6.60-OM.
+
+## 15. Task 90 — Amy v114-OM + sonic v6.61-OM + manager 4.06.03-lsafix
+
+Owner: "Sigue siendo normal aunque eligo la lsa siempre cuando la lanzo dice.
+(lanzamiento normal)".
+
+### Three stacked root causes
+
+- [A] The v108 launch banner only knew boom/common; mode 2 fell into the
+  else printing "(COMÚN — tiro recto)" — the owner's "(lanzamiento normal)"
+  — and stomped the same-frame "[LSA] MARTILLO ENCADENADO!".
+- [B] The infected branch of Amy_OM_HammerHitTarget pierced commons WITHOUT
+  calling Amy_OM_HammerLSAChain: against hordes, mode 3 == the common throw.
+- [C] Amy_OM_HammerLSAChain reused Sonic_LSAScanTarget: measures from AMY'S
+  EYES with sonicom_lsa_range (1000u) while the hammer flies at 3000u/s;
+  the cone-gate read g_iSonicLSAHits (Sonic's counters, always 0 here);
+  commons were not even candidates.
+
+### The fix
+
+- Amy_OM_HammerLSANextTarget (NEW): hammer-centered chain scan — center =
+  the hammer's real position, range = new amyom_lsa_range (1000u from the
+  hammer), candidates = specials/tank + witch + commons, SoftHas excludes
+  already-hit, LOS from the hammer, no cone-gate (front 45° +300 orders the
+  zigzag, tank +150). All HP reads via the safe v113 helpers (the chain hits
+  commons freshly killed by the hammer itself).
+- Commons feed the chain (infected branch counts the link and re-launches).
+- 3-way launch banner; same-frame duplicate removed.
+- sonic v6.61-OM: Sonic_LSAScanTarget's two naked m_iHealth reads (witch +
+  infected) armored with the Task 89 recipe — the exact species of the
+  owner's crash lived there too. Selection unchanged.
+
+### Build
+
+spcomp64 1.12.0.7267: 0 err / 2 pre-existing warnings (the new scan's unused
+cls was caught by warning 203 and removed — zero new warnings). smx 741,253
+B, image 4,233,235 B. Markers 12/12 OK, stale 0; Task 89's crash-fix markers
+survive the build. State: manager 4.06.03-lsafix + Amy v114-OM + sonic
+v6.61-OM + cstguard 3.2.1.

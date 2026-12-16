@@ -1053,7 +1053,7 @@
 //   motor nuevo de sonic.inc (Sonic_TEStartFollow: laserbeam 25->2,
 //   vida 0.3, blanco alpha 200 — el mismo look de la v92, ahora SI
 //   visible). Historial v99-OM y anteriores: en la línea de abajo.
-#define AMY_INC_VERSION          "v112-OM" // v112 (Task 87): impacto del martillo = punchstun de Knuckles 1x + LA 3RA MODALIDAD (LSA de martillo, la B cicla COMUN->BUMERAN->LSA)  // v110: EL MARTILLO REVIENTA PAREDES (manager 3.77.113, pedido del owner 2026-10-23: "quiero que permitas que los ataques puedan derribar ese tipo de paredes de los infectados... no tendria sentido que los infectados pudieran derribar eso y... Amy no puedan romperlos") — [1] el BARRIDO 360 del martillo (Z) ahora daña las paredes rompibles del juego (func_breakable / func_breakable_surf / physbox — las barricadas y tablas que comunes y tank atraviesan) en su esfera de 220u CADA TICK del barrido (10 Hz: un muro de tablas cae a mitad del swing) via Sonic_SmashBreakables v6.39 con el dano base del martillo vs commons (g_fAmyImpDmgCommon); [2] el MARTILLO LANZADO (OM, V) al TOCAR una pared rompible la REVIENTA (nueva rama en Amy_OM_HammerHitTarget para entidades breakables: TakeDamage con el dano del tiro amyom_throw_dmg + el sonido del impacto) — el martillo atraviesa barricadas rompiendolas en lugar de rebotar de rebote inocente. Los PROPS con fisica siguen igual (lanzar/redirect: ese gameplay NO se toca)   // v109: EL REBALANCEO DEL TAROT (pedido del owner 2026-10-17, ronda 2): "las cartas que no tienen efecto tendrá 1" — la carta MUNDO (la neutra) ahora cura +1 HP en el MISMO pulso del Sol ["tendrá 1": el 1 HP de la cura]; "Sol será Buff pero Luna será nerf": el SOL cura 20% MÁS RÁPIDO (el pulso 2.0s -> 1.6s) y la LUNA su reducción nerf un 5% (la tirada buena de daño recibido x0.85 -> x0.90: la reducción pasa de -15% a -10%; la tirada mala x1.15 queda IGUAL) | v108: EL BUMERAN DE VERDAD + LA B QUE DECIDE + LAS CARTAS SIN MENTIRAS — (1) LA B (sm_sjs_ability4) YA NO ES DE LAS CARTAS DEL SUPER TANK: ahora ALTERNA POR JUGADOR entre modo BUMERAN y modo COMÚN del martillo lanzado (amyom_boom_mode queda como el default de fábrica; las cartas del super tank siguen vivas en consola con sm_amysupertank); (2) el golpe del martillo en modo BUMERAN pega tipo CORTE (DMG_SLASH — pedido del owner); el tiro clasico conserva DMG_CLUB; (3) ROTACION REAL EN VUELO (pedido: "debe girar como un bumeran de verdad, no estar tieso"): la ida gira con la MISMA receta del vuelo de retorno que ya se ve girando desde la v92 — TeleportEntity con el yaw avanzando amyom_boom_spin grados/s (el motor hace pPhys->SetPosition(origin, ang): el objeto físico ADOPTA el angulo — SDK baseentity.cpp L4296+) + la velocidad re-afirmada en el MISMO call (Teleport con vel -> SetVelocity(vel, NULL)); CERO dependencia del SDKCall de sonic.inc; (4) ALCANCE +55%: amyom_boom_dist 1500 -> 2325 de fábrica; (5) CARTAS DEL TAROT: descripción EXACTA carta por carta (con la tirada concreta de la Luna de ese robo, el tope del Sol, y el "dano RECIBIDO por Amy" aclarado) + en cooldown la X muestra la mano vigente con sus efectos; el CUADRO de reducciones de todo el equipo vive en el manager (sm_defensas). (v107: EL BUMERAN + LOS AUTOS + EL GOLPE QUE LANZA)
+#define AMY_INC_VERSION          "v114-OM" // v114 (Task 90): EL LSA DE MARTILLO DE VERDAD — el reporte del owner ("sigue siendo normal aunque elijo la lsa... siempre cuando la lanzo dice (lanzamiento normal)") destapo TRES fallas del modo 3 de la Task 87: [1] EL BANNER MENTIA: el mensaje de lanzamiento v108 solo conocia bumeran/comun y el modo 2 caia al "(COMÚN — tiro recto)" (pintando "lanzamiento normal") — ahora es de 3 vias (LSA / BUMERAN / COMÚN) y el "[LSA] MARTILLO ENCADENADO!" duplicado del mismo frame sale (se pisaban); [2] LOS COMUNES NO ALIMENTABAN LA CADENA: la rama infected de Amy_OM_HammerHitTarget atravesaba el común SIN llamar a Amy_OM_HammerLSAChain (solo especiales/witch la llamaban) = lanzado a una horda el modo 3 se comportaba EXACTAMENTE como el tiro común — ahora el común golpeado también cuenta el eslabón y relanza; [3] EL SCAN HEREDABA LAS MEDIDAS DE SONIC: Amy_OM_HammerLSAChain reusaba Sonic_LSAScanTarget (mide desde los OJOS de Amy con sonicom_lsa_range 1000u — el martillo vuela a 3000u/s y salía del área en 1/3 de segundo; cone-gate leyendo g_iSonicLSAHits, las variables del LSA DE SONIC, siempre 0 aquí = cono permanente) — ahora el scan es PROPIO del martillo: Amy_OM_HammerLSANextTarget centrado en la posición REAL del martillo, rango nuevo amyom_lsa_range (1000u, medido desde el martillo), candidatos = especiales/tank + witch + COMUNES (los "anillos" de la guía SRB2), ya-golpeados excluidos via SoftHas, LOS desde el martillo, SIN cone-gate (cada eslabón parte del impacto anterior; el bonus frontal 45° +300 ordena el zigzag), tanque +150 — misma guía, medidas del martillo; HP siempre con los helpers seguros v113 (la cadena golpearía comunes recion muertos POR EL PROPIO martillo: la raza perfecta para revivir el crash).  // v113 (Task 89): FIX DE LA EXCEPCION DEL MARTILLO — el log del owner (2026-12-16 08:39, "Property m_iHealth not found (entity 463/infected)" en Amy_OM_HammerHitTarget <- T_AmyOMHammerScan) destapo la RAZA clasica: el scan lee m_iHealth SIN HasEntProp y un common golpeado en el frame anterior entra al scan siguiente en COLA DE MUERTE (DeathAnim), estado en el que el servidor YA NO EXPONE m_iHealth -> GetEntProp tira la excepcion y MATA TODO el callback del scan (el martillo se queda helado hasta el proximo throw). LA CURA (la receta que Blaze/Cream/Eggman ya usaban en sus scans, aplicada como helpers UNICOS del flujo del martillo): [1] Amy_OM_EntityAliveHP — HP vivo de una entidad SIN EXCEPCIONES (IsValidEntity + HasEntProp Prop_Send primero y Prop_Data de respaldo; 0 = muerto/invalido si la prop ya no existe); [2] Amy_OM_EntityKillable — tapa-raceras: m_takedamage >= 2 ANTES de leer HP (en cola de muerte ya no recibe dano); reemplazadas las 5 lecturas vulnerables: witch+comunes del scan (T_AmyOMHammerScan), witch+comunes del aura de contra (Amy_OM_CounterScan) y la del impacto comun en Amy_OM_HammerHitTarget (la del log); la lectura del MURO queda igual (gated a los 4 classnames CBaseBreakable que SIEMPRE exponen m_iHealth en Prop_Data, 2 meses sin excepciones). CERO cambios de gameplay: mismos daños, mismos stun, mismo vuelo  // v112 (Task 87): impacto del martillo = punchstun de Knuckles 1x + LA 3RA MODALIDAD (LSA de martillo, la B cicla COMUN->BUMERAN->LSA)  // v110: EL MARTILLO REVIENTA PAREDES (manager 3.77.113, pedido del owner 2026-10-23: "quiero que permitas que los ataques puedan derribar ese tipo de paredes de los infectados... no tendria sentido que los infectados pudieran derribar eso y... Amy no puedan romperlos") — [1] el BARRIDO 360 del martillo (Z) ahora daña las paredes rompibles del juego (func_breakable / func_breakable_surf / physbox — las barricadas y tablas que comunes y tank atraviesan) en su esfera de 220u CADA TICK del barrido (10 Hz: un muro de tablas cae a mitad del swing) via Sonic_SmashBreakables v6.39 con el dano base del martillo vs commons (g_fAmyImpDmgCommon); [2] el MARTILLO LANZADO (OM, V) al TOCAR una pared rompible la REVIENTA (nueva rama en Amy_OM_HammerHitTarget para entidades breakables: TakeDamage con el dano del tiro amyom_throw_dmg + el sonido del impacto) — el martillo atraviesa barricadas rompiendolas en lugar de rebotar de rebote inocente. Los PROPS con fisica siguen igual (lanzar/redirect: ese gameplay NO se toca)   // v109: EL REBALANCEO DEL TAROT (pedido del owner 2026-10-17, ronda 2): "las cartas que no tienen efecto tendrá 1" — la carta MUNDO (la neutra) ahora cura +1 HP en el MISMO pulso del Sol ["tendrá 1": el 1 HP de la cura]; "Sol será Buff pero Luna será nerf": el SOL cura 20% MÁS RÁPIDO (el pulso 2.0s -> 1.6s) y la LUNA su reducción nerf un 5% (la tirada buena de daño recibido x0.85 -> x0.90: la reducción pasa de -15% a -10%; la tirada mala x1.15 queda IGUAL) | v108: EL BUMERAN DE VERDAD + LA B QUE DECIDE + LAS CARTAS SIN MENTIRAS — (1) LA B (sm_sjs_ability4) YA NO ES DE LAS CARTAS DEL SUPER TANK: ahora ALTERNA POR JUGADOR entre modo BUMERAN y modo COMÚN del martillo lanzado (amyom_boom_mode queda como el default de fábrica; las cartas del super tank siguen vivas en consola con sm_amysupertank); (2) el golpe del martillo en modo BUMERAN pega tipo CORTE (DMG_SLASH — pedido del owner); el tiro clasico conserva DMG_CLUB; (3) ROTACION REAL EN VUELO (pedido: "debe girar como un bumeran de verdad, no estar tieso"): la ida gira con la MISMA receta del vuelo de retorno que ya se ve girando desde la v92 — TeleportEntity con el yaw avanzando amyom_boom_spin grados/s (el motor hace pPhys->SetPosition(origin, ang): el objeto físico ADOPTA el angulo — SDK baseentity.cpp L4296+) + la velocidad re-afirmada en el MISMO call (Teleport con vel -> SetVelocity(vel, NULL)); CERO dependencia del SDKCall de sonic.inc; (4) ALCANCE +55%: amyom_boom_dist 1500 -> 2325 de fábrica; (5) CARTAS DEL TAROT: descripción EXACTA carta por carta (con la tirada concreta de la Luna de ese robo, el tope del Sol, y el "dano RECIBIDO por Amy" aclarado) + en cooldown la X muestra la mano vigente con sus efectos; el CUADRO de reducciones de todo el equipo vive en el manager (sm_defensas). (v107: EL BUMERAN + LOS AUTOS + EL GOLPE QUE LANZA)
 // v99-OM (manager 3.77.10): MIGRACION MECANICA de firma del Sonic_MakeTrail compartido (v6.17 del sonic.inc: ahora recibe sprite + offset[3] + alpha) — el trail del martillo lanzado mantiene EXACTAMENTE su look (laserbeam nativo, blanco, 25->2, vida 0.3, Z+8). CERO cambio de comportamiento. El GMod original usa models/noodles/om/amy/white.vmt para ese trail — si el owner confirma que lo tiene, se cablea auténtico con fallback en una futura versión. v98-OM (manager 3.77.7): AVATAR REMOTO POR TP — pedido del owner ("los avatares DE OTROS al sistema del tails follow, modo TP; localmente igual, con su pausa"): la copia R (la que ven los demas) viaja por TeleportEntity por tick + reloj vivo SIN EF_NOINTERP (receta tails_follow / Tails v5.25; convar compartido tails_avatar_tp, default 1, 0 = R parentada como antes): los clientes de los demas la INTERPOLAN = suave sin depender de la pausa (que solo re-encaja la vista del dueño). La copia L queda INTACTA (parentada + EF_NOINTERP + pulso). v97-OM (manager 3.77.5): DEFENSA vs PROPS INMOVILES — veredicto del owner: "los inmoviles importan, recuerda que normalmente los props no se mueven (con excepciones, pero es mejor cubrir ambas cosas)": ELIMINADO el filtro de 60 u/s de la v96 — cualquier prop al radio de la ventana (quieto o volando) la consume y suelta el aura que lo repele (sin stun); orden del escaneo intacto (especial/tank > witch > común > prop > piedra del tank); typo "repeledido"->"repelido". v96-OM (manager 3.77.4): CUATRO FIXES — (1) rate del runattack de la pose de defensa y del runthrow = curvas del run/walk normal (antes curva del walk = 3.6x en carrera); (2) HITBOX AÉREO del martillo lanzado 35% mayor (amyom_throw_hitbox 1.35, scan 30 Hz del vuelo de ida, mismos stun+ragdoll/dano que el Touch, una vez por victima); (3) CVARS al cargar/recargar: reconciliación de Sonic_Suite.cfg — los cvars del suite que falten se AGREGAN AL FINAL sin tocar las líneas existentes + prefijo amyom_ dentro del auto-guardado; (4) DEFENSA REWORK: la Z solo abre la POSE, el AURA sale AL IMPACTAR (especial/tank/witch -> aura + contra stun + cartas; común -> aura; prop -> aura que lo repele, sin stun). (manager 3.77.3): v95-OM (manager 3.77.3): FIX JUMP/FALL ENMASCARADOS — la rama de AIRE viva debajo de throw armado/ventana/sin martillo desde la v92-OM (reporte: "el jump y fall no se reproducen"); ahora va justo tras incap, como el framework pills (L775-794: el aire es estado base, los alternates solo sustituyen idle/walk/run) + sentinel de fallbacks 0 -> -1 (el 0 ES AMY_OM_ST_IDLE). v94-OM: AIRE CON MARTILLO — jump/fall según martillo (HammerJump/FallAnimHammer con el; normales sin el; Lua L1631-1640/L221-224; estados JUMPH/FALLH + fallbacks). v93-OM (manager 3.77.1): CHAINS — el martillo del MODELO (submodelo "hammer" del amy.mdl) desaparece de verdad cuando Amy no lo lleva: bodygroup "Chains" = el SetBodygroup(1,1)/(1,0) del Lua del OM (bit 0 de m_nBody), aplicado a las DOS copias del avatar en cada lanzar/recuperar y al ragdoll de muerte; FIX nombres reales del Lua sin martillo (walk_axeless/run_axeless CON guion bajo — la v92-OM buscaba "walkaxeless"/"runaxeless", que NO existen) + fallbacks AXE->base. v92-OM (manager 3.77.0): LAS 4 RANURAS — Z swing fusionado con el área + VENTANA DE DEFENSA (contra pre-sonic 3.5s+cartas, sin ragdoll), X CARTAS DEL TAROT nuevas (2 de 6: Moon/Sun/Emperor/Strength/World/Fool), V (habilidad 3) LANZAMIENTO de martillo (hammer.mdl masa 50 poder 3000, impacto = stun + ragdoll falso VOLANDO), B (habilidad 4) cartas del SUPER TANK intactas, C sigue cambiando área<->dash, + AVATAR amy.mdl patron Tails/Sonic. v91: FIX CINEMÁTICAS
 
 // ============================================================
@@ -1263,6 +1263,7 @@ ConVar  g_cvAmyOMThrowFling;       // 550  // v105: velocidad de lanzamiento de 
 ConVar  g_cvAmyOMThrowSpin;        // 700  // v105: deg/s del TUMBLE real del martillo en vuelo
 ConVar  g_cvAmyOMBoomMode;         // 1    // v107: 1 = bumeran, 0 = tiro recto
 ConVar  g_cvAmyOMBoomDist;         // 1500 // v107: distancia max de ida del bumeran
+ConVar  g_cvAmyOMLSARange;        // 1000 // v114 (Task 90): rango de busqueda de la cadena LSA (desde el MARTILLO)
 ConVar  g_cvAmyOMBoomSpin;         // 720  // v107: giro plano del bumeran (deg/s)
 ConVar  g_cvAmyOMThrowCars;        // 1    // v107: el impacto mueve objetos (receta aura)
 ConVar  g_cvAmyOMCarStunSp;        // 4.0  // v107: ragdoll del auto al especial (s)
@@ -8644,6 +8645,7 @@ public void Amy_OM_OnPluginStart()
     // o sea pueda ser controlado")
     g_cvAmyOMBoomMode      = CreateConVar("amyom_boom_mode", "1", "Amy OM v108: DEFAULT de fábrica del modo del martillo (1 = BOOMERANG, 0 = tiro recto...", _, true, 0.0, true, 1.0);
     g_cvAmyOMBoomDist      = CreateConVar("amyom_boom_dist", "2325", "Amy OM v108: distancia máxima de IDA del bumeran (unidades)...", _, true, 200.0, true, 6000.0);
+    g_cvAmyOMLSARange      = CreateConVar("amyom_lsa_range", "1000", "Amy OM v114 (Task 90): rango de búsqueda (u) del siguiente objetivo de la CADENA LSA — se mide DESDE EL MARTILLO en vuelo (mismo criterio que sonicom_lsa_range de Sonic)", _, true, 300.0, true, 2600.0);
     g_cvAmyOMBoomSpin      = CreateConVar("amyom_boom_spin", "720", "Amy OM v108: GIRO PLANO del bumeran en vuelo (deg/s alrededor del eje vertical...", _, true, 0.0, true, 3000.0);
     g_cvAmyOMThrowCars     = CreateConVar("amyom_throw_cars", "1", "Amy OM v107: el impacto del martillo lanzado MUEVE OBJETOS con física (autos y demas)...", _, true, 0.0, true, 1.0);
     g_cvAmyOMCarStunSp     = CreateConVar("amyom_car_stun_special", "4.0", "Amy OM v107: segundos de RAGDOLL que sufre un especial rozado por un auto en...", _, true, 0.5, true, 10.0);
@@ -10158,7 +10160,9 @@ void Amy_OM_CounterScan(int client)
     while ((witch = FindEntityByClassname(witch, "witch")) != -1)
     {
         if (!IsValidEntity(witch)) continue;
-        if (GetEntProp(witch, Prop_Data, "m_iHealth") <= 0) continue;
+        // v113 (Task 89): HP sin excepciones (cola de muerte del frame anterior)
+        if (!Amy_OM_EntityKillable(witch)) continue;
+        if (Amy_OM_EntityAliveHP(witch) <= 0) continue;
 
         float o[3];
         GetEntPropVector(witch, Prop_Data, "m_vecOrigin", o);
@@ -10174,7 +10178,10 @@ void Amy_OM_CounterScan(int client)
     while ((common = FindEntityByClassname(common, "infected")) != -1)
     {
         if (!IsValidEntity(common)) continue;
-        if (GetEntProp(common, Prop_Data, "m_iHealth") <= 0) continue;
+        // v113 (Task 89): idem witch — la excepcion del owner era ESTA raza
+        // de lectura sobre un common en cola de muerte
+        if (!Amy_OM_EntityKillable(common)) continue;
+        if (Amy_OM_EntityAliveHP(common) <= 0) continue;
 
         float o[3];
         GetEntPropVector(common, Prop_Send, "m_vecOrigin", o);
@@ -10512,8 +10519,9 @@ void Amy_OM_HammerLaunch(int client, float now)
     g_bAmyOMHammerLSA[client] = (g_iAmyOMThrowMode[client] == 2);
     g_iAmyOMHLSAHits[client] = 0;
     g_iAmyOMHLSATarget[client] = 0;
-    if (g_bAmyOMHammerLSA[client])
-        PrintCenterText(client, "[LSA] MARTILLO ENCADENADO!");
+    // v114 (Task 90): el "[LSA] MARTILLO ENCADENADO!" de aqui y el banner
+    // de abajo son el MISMO frame — el banner 3 vias de abajo ya dice el
+    // modo: sobra este (se pisaban y quedaba el COMÚN/encadenado parpadeando)
     g_fAmyOMHammerBoomPos[client] = pos;
     g_fAmyOMHammerBoomDir[client] = dir;
     g_iAmyOMHammerSlowN[client] = 0;
@@ -10654,8 +10662,15 @@ void Amy_OM_HammerLaunch(int client, float now)
     g_bAmyOMHammerReturning[client] = false;
 
     // v108: el mensaje dice QUE modo se lanzo (ahora que la B lo alterna,
-    // el jugador ve confirmado lo que tiro)
-    if (g_bAmyOMHammerBoom[client])
+    // el jugador ve confirmado lo que tiro).
+    // v114 (Task 90): TRES vias — el banner v108 solo conocia bumeran y
+    // comun, y el modo LSA (2) caia al "COMÚN — tiro recto" (el reporte
+    // del owner: "siempre cuando la lanzo dice (lanzamiento normal)").
+    // El banner LSA es el mismo frame que el "[LSA] MARTILLO ENCADENADO!"
+    // de arriba: se impreme UNO solo (el del modo).
+    if (g_bAmyOMHammerLSA[client])
+        PrintCenterText(client, "MARTILLO LANZADO! (LSA — encadena entre enemigos y vuelve)");
+    else if (g_bAmyOMHammerBoom[client])
         PrintCenterText(client, "MARTILLO LANZADO! (BUMERAN — gira y vuelve solo)");
     else
         PrintCenterText(client, "MARTILLO LANZADO! (COMÚN — tiro recto)");
@@ -10716,6 +10731,43 @@ void Amy_OM_HammerHitDir(int client, int hammer, int other, float dir[3], bool &
         dir[2] += 0.45;
         NormalizeVector(dir, dir);
     }
+}
+
+// v113 (Task 89) — HP VIVO DE UNA ENTIDAD SIN EXCEPCIONES. La excepcion del
+// owner (2026-12-16 08:39: "Property m_iHealth not found (entity 463/
+// infected)" en Amy_OM_HammerHitTarget <- T_AmyOMHammerScan) destapo la
+// carrera clasica: el common golpeado entra al scan del frame siguiente en
+// cola de muerte (DeathAnim) y el servidor YA NO LE EXPONE m_iHealth —
+// GetEntProp sin HasEntProp tira la excepcion y MATA TODO el callback (el
+// martillo se queda helado hasta el proximo throw). La receta que el resto
+// del suite ya usaba en sus scans (Blaze/Cream/Eggman: HasEntProp antes de
+// leer) aplicada como helper UNICO del flujo del martillo:
+//   - devuelve 0 (tratado como "muerto/invalido") si el ente no es valido,
+//     no esta en juego como ente, o no expone m_iHealth en NINGUNA tabla
+//   - Prop_Send primero (la tabla viva del server) y Prop_Data como respaldo
+//   - NUNCA lanza: el que pregunta recibe 0 y sigue (continue), como debe
+int Amy_OM_EntityAliveHP(int ent)
+{
+    if (ent <= 0 || ent > GetMaxEntities()) return 0;
+    if (!IsValidEntity(ent)) return 0;
+
+    if (HasEntProp(ent, Prop_Send, "m_iHealth"))
+        return GetEntProp(ent, Prop_Send, "m_iHealth");
+    if (HasEntProp(ent, Prop_Data, "m_iHealth"))
+        return GetEntProp(ent, Prop_Data, "m_iHealth");
+
+    return 0;   // en cola de muerte: sin HP expuesto = muerto para nosotros
+}
+
+// v113 (Task 89) — tapa-raceras del scan: un ente que YA esta en cola de
+// muerte tampoco recibe dano (m_takedamage < 2). Chequearlo ANTES de leer
+// HP evita la carrera completa (y es gratis: una lectura de tabla Send).
+bool Amy_OM_EntityKillable(int ent)
+{
+    if (ent <= 0 || ent > GetMaxEntities()) return false;
+    if (!IsValidEntity(ent)) return false;
+    if (!HasEntProp(ent, Prop_Data, "m_takedamage")) return false;
+    return GetEntProp(ent, Prop_Data, "m_takedamage") >= 2;
 }
 
 // v96: NUCLEO DEL IMPACTO compartido por el Touch físico y el scan
@@ -10793,7 +10845,7 @@ bool Amy_OM_HammerHitTarget(int client, int other, int hammer)
     {
         char cls[16];
         GetEntityClassname(other, cls, sizeof(cls));
-        if (StrEqual(cls, "witch") && GetEntProp(other, Prop_Data, "m_iHealth") > 0)
+        if (StrEqual(cls, "witch") && Amy_OM_EntityAliveHP(other) > 0)
         {
             float stun = 3.0 + Amy_OM_TarotStunBonus(client);
             if (stun < 0.5) stun = 0.5;
@@ -10841,7 +10893,9 @@ bool Amy_OM_HammerHitTarget(int client, int other, int hammer)
             OM_AbilityDamage(other, client, g_cvAmyOMThrowDmgCommon.FloatValue,
                              g_bAmyOMHammerBoom[client] ? DMG_SLASH : DMG_CLUB);
 
-            if (IsValidEntity(other) && GetEntProp(other, Prop_Send, "m_iHealth") <= 0)
+            // v113 (Task 89): HP sin excepciones — el common puede entrar en
+            // cola de muerte DENTRO de este mismo golpe y perder la prop
+            if (Amy_OM_EntityAliveHP(other) <= 0)
             {
                 // murió con el golpe: el doble vuela (Rouge order)
                 Amy_OM_HammerFlingCopy(other, dir, true);
@@ -10855,6 +10909,17 @@ bool Amy_OM_HammerHitTarget(int client, int other, int hammer)
                 push[1] = dir[1] * fling;
                 push[2] = dir[2] * fling;
                 TeleportEntity(other, NULL_VECTOR, NULL_VECTOR, push);
+            }
+
+            // v114 (Task 90): MODO LSA — los COMUNES TAMBIEN alimentan la
+            // cadena (los "anillos" de la guia). ANTES el modo 3 solo
+            // encadenaba con especiales/witch: lanzado a una horda se
+            // comportaba EXACTAMENTE como el tiro comun ("sigue siendo
+            // normal aunque elijo la lsa").
+            if (g_bAmyOMHammerLSA[client])
+            {
+                g_iAmyOMHLSAHits[client]++;
+                Amy_OM_HammerLSAChain(client, hammer, GetEngineTime());
             }
             return true;
         }
@@ -11314,6 +11379,142 @@ void Amy_OM_HammerReturnStart(int client)
 }
 
 // ============================================================================
+// v114 (Task 90): EL SCAN PROPIO DE LA CADENA — centrado en el MARTILLO, no
+// en los ojos de Amy. El v112 reusaba Sonic_LSAScanTarget y heredaba sus
+// medidas de PERSONAJE: rango desde los OJOS de Amy (el martillo vuela a
+// 3000 u/s y salia del area de 1000u en un tercio de segundo), el cone-gate
+// del primer golpe leyendo g_iSonicLSAHits (las variables del LSA DE SONIC,
+// siempre 0 aqui = cono permanente), y NI UN COMUN alimentaba la cadena
+// (reporte del owner: "sigue siendo normal aunque elijo la lsa" — contra
+// hordas el modo 3 se comportaba EXACTAMENTE como el tiro comun).
+// LA GUIA SIGUE SIENDO LA DE SONIC (SRB2 homing, vecinos*120, tanque
+// manda), pero con las medidas DEL MARTILLO:
+//   - centro = la posicion REAL del martillo en vuelo
+//   - rango = amyom_lsa_range (1000 u de fabrica, MISMO criterio que Sonic)
+//   - candidatos = especiales/tank + witch + COMUNES (los "anillos" de la
+//     guia; ya-golpeados en este lanzamiento EXCLUIDOS via SoftHas)
+//   - HP siempre con los helpers seguros v113 (misma especie de excepcion
+//     que la del log del owner 2026-12-16 — la cadena golpearia comunes
+//     recien muertos POR EL PROPIO MARTILLO: la raza perfecta para revivir
+//     el crash) + m_takedamage antes del HP (cola de muerte fuera)
+//   - SIN cone-gate: cada eslabon parte del impacto anterior (el rumbo ya
+//     ES la direccion de la cadena; el bonus frontal ordena el zigzag)
+//   - LOS obligatoria desde el martillo (P_CheckSight de la guia)
+// ============================================================================
+int Amy_OM_HammerLSANextTarget(int client, int hammer, const float refDir[3])
+{
+    float hPos[3];
+    GetEntPropVector(hammer, Prop_Data, "m_vecOrigin", hPos);
+
+    float range = (g_cvAmyOMLSARange != null) ? g_cvAmyOMLSARange.FloatValue : 1000.0;
+
+    // fase 1: recolectar (cap 24 — searchBlockmax 24 de la guia)
+    int   cand[24];
+    float candDist[24];
+    float candPos[24][3];
+    int   candIsTank[24];
+    int   nCand = 0;
+    int   worstSlot = 0;
+
+    // especiales / tank (vivos, con cuerpo — un ghost no es golpeable)
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (i == client || Amy_OM_HammerSoftHas(client, i)) continue;
+        if (!IsClientInGame(i) || !IsPlayerAlive(i)) continue;
+        if (GetClientTeam(i) != TEAM_INFECTED) continue;
+        if (GetEntProp(i, Prop_Send, "m_isGhost") > 0) continue;
+
+        float tPos[3];
+        GetClientAbsOrigin(i, tPos); tPos[2] += 40.0;
+        float d = GetVectorDistance(hPos, tPos);
+        if (d > range) continue;
+
+        if (nCand < 24) { cand[nCand] = i; candDist[nCand] = d; candPos[nCand] = tPos;
+                          candIsTank[nCand] = (GetEntProp(i, Prop_Send, "m_zombieClass") == 8) ? 1 : 0; nCand++; }
+        else
+        {
+            worstSlot = 0;
+            for (int k = 1; k < 24; k++)
+                if (candDist[k] > candDist[worstSlot]) worstSlot = k;
+            if (d >= candDist[worstSlot]) continue;
+            cand[worstSlot] = i; candDist[worstSlot] = d; candPos[worstSlot] = tPos;
+            candIsTank[worstSlot] = (GetEntProp(i, Prop_Send, "m_zombieClass") == 8) ? 1 : 0;
+        }
+    }
+
+    // witch + comunes (entidades) — con la receta segura v113
+    int ent = -1;
+    while ((ent = FindEntityByClassname(ent, "witch")) != -1)
+    {
+        if (Amy_OM_HammerSoftHas(client, ent)) continue;
+        if (!Amy_OM_EntityKillable(ent)) continue;
+        if (Amy_OM_EntityAliveHP(ent) <= 0) continue;
+
+        float tPos[3];
+        GetEntPropVector(ent, Prop_Data, "m_vecOrigin", tPos); tPos[2] += 40.0;
+        float d = GetVectorDistance(hPos, tPos);
+        if (d > range) continue;
+
+        if (nCand < 24) { cand[nCand] = ent; candDist[nCand] = d; candPos[nCand] = tPos;
+                          candIsTank[nCand] = 0; nCand++; }
+        else
+        {
+            worstSlot = 0;
+            for (int k = 1; k < 24; k++)
+                if (candDist[k] > candDist[worstSlot]) worstSlot = k;
+            if (d >= candDist[worstSlot]) continue;
+            cand[worstSlot] = ent; candDist[worstSlot] = d; candPos[worstSlot] = tPos;
+            candIsTank[worstSlot] = 0;
+        }
+    }
+    while ((ent = FindEntityByClassname(ent, "infected")) != -1)
+    {
+        if (Amy_OM_HammerSoftHas(client, ent)) continue;
+        if (!Amy_OM_EntityKillable(ent)) continue;
+        if (Amy_OM_EntityAliveHP(ent) <= 0) continue;
+
+        float tPos[3];
+        GetEntPropVector(ent, Prop_Send, "m_vecOrigin", tPos); tPos[2] += 40.0;
+        float d = GetVectorDistance(hPos, tPos);
+        if (d > range) continue;
+
+        if (nCand < 24) { cand[nCand] = ent; candDist[nCand] = d; candPos[nCand] = tPos;
+                          candIsTank[nCand] = 0; nCand++; }
+        else
+        {
+            worstSlot = 0;
+            for (int k = 1; k < 24; k++)
+                if (candDist[k] > candDist[worstSlot]) worstSlot = k;
+            if (d >= candDist[worstSlot]) continue;
+            cand[worstSlot] = ent; candDist[worstSlot] = d; candPos[worstSlot] = tPos;
+            candIsTank[worstSlot] = 0;
+        }
+    }
+
+    if (nCand == 0) return -1;
+
+    // fase 2: puntuar y elegir el maximo (la tabla de la guia #1 §2)
+    int   best = -1;
+    float bestScore = -999999.0;
+    for (int k = 0; k < nCand; k++)
+    {
+        // LOS obligatoria DESDE EL MARTILLO (SRB2: P_CheckSight)
+        if (!Sonic_HasHomingLos(client, hPos, candPos[k])) continue;
+
+        float toCand[3];
+        MakeVectorFromPoints(hPos, candPos[k], toCand);
+        NormalizeVector(toCand, toCand);
+        float dot = GetVectorDotProduct(refDir, toCand);
+
+        float score = range - candDist[k];                       // mas cerca = mejor
+        if (dot > 0.7071) score += 300.0;                        // bonus frontal 45° (guia: +300)
+        if (candIsTank[k]) score += 150.0;                       // el jefe manda (guia: +150)
+        if (score > bestScore) { bestScore = score; best = cand[k]; }
+    }
+    return best;
+}
+
+// ============================================================================
 // v112 (Task 87): EL LSA DE MARTILLO — LA CADENA DEL MODO 3.
 // "seria como el lsa de Sonic pero esto lo haria el martillo (de manera mas
 // enfocada usando los arreglos que le dimos al LSA y inteligencia al esquivar
@@ -11322,6 +11523,9 @@ void Amy_OM_HammerReturnStart(int client)
 // siguiente objetivo (scan del LSA de Sonic reusado: candidatos con LOS,
 // bonus de frente) volando en linea recta con el detour anti-muro del LSA;
 // sin nadie mas a quien golpear = vuelo de retorno a la mano de Amy.
+// v114 (Task 90): el scan pasa a ser el PROPIO del martillo
+// (Amy_OM_HammerLSANextTarget) — centrado en el martillo, comunes incluidos
+// (antes: los ojos de Amy, rango de Sonic, y los comunes NI ENTRABAN).
 // ============================================================================
 void Amy_OM_HammerLSAChain(int client, int hammer, float now)
 {
@@ -11331,8 +11535,9 @@ void Amy_OM_HammerLSAChain(int client, int hammer, float now)
     // tope de la cadena (el LSA de Sonic usa sonicom_lsa_maxhits 12)
     if (g_iAmyOMHLSAHits[client] >= 12) { Amy_OM_HammerReturnStart(client); return; }
 
-    // scan del siguiente objetivo (reuso del scan del LSA de Sonic: la
-    // referencia es el rumbo actual del martillo)
+    // scan del siguiente objetivo — v114 (Task 90): el scan PROPIO del
+    // martillo (centrado en el, comunes incluidos); la referencia es el
+    // rumbo ACTUAL del martillo
     float hPos[3], hVel[3], refDir[3];
     GetEntPropVector(hammer, Prop_Data, "m_vecOrigin", hPos);
     GetEntPropVector(hammer, Prop_Data, "m_vecVelocity", hVel);
@@ -11343,7 +11548,7 @@ void Amy_OM_HammerLSAChain(int client, int hammer, float now)
         GetAngleVectors(eAng, refDir, NULL_VECTOR, NULL_VECTOR);
     }
 
-    int next = Sonic_LSAScanTarget(client, refDir, EntRefToEntIndex(g_iAmyOMHLSATarget[client]));
+    int next = Amy_OM_HammerLSANextTarget(client, hammer, refDir);
     if (next == -1)
     {
         // "al terminar esta volvera a amy cuando ya no detecte nada mas a
@@ -11513,7 +11718,9 @@ public Action T_AmyOMHammerScan(Handle timer, int userid)
     {
         if (Amy_OM_HammerSoftHas(client, ent)) continue;
         if (!IsValidEntity(ent)) continue;
-        if (GetEntProp(ent, Prop_Data, "m_iHealth") <= 0) continue;
+        // v113 (Task 89): cola de muerte = sin m_takedamage/m_iHealth -> fuera
+        if (!Amy_OM_EntityKillable(ent)) continue;
+        if (Amy_OM_EntityAliveHP(ent) <= 0) continue;
 
         float o[3];
         GetEntPropVector(ent, Prop_Data, "m_vecOrigin", o);
@@ -11529,7 +11736,9 @@ public Action T_AmyOMHammerScan(Handle timer, int userid)
     {
         if (Amy_OM_HammerSoftHas(client, ent)) continue;
         if (!IsValidEntity(ent)) continue;
-        if (GetEntProp(ent, Prop_Data, "m_iHealth") <= 0) continue;
+        // v113 (Task 89): idem witch — la carrera de la cola de muerte
+        if (!Amy_OM_EntityKillable(ent)) continue;
+        if (Amy_OM_EntityAliveHP(ent) <= 0) continue;
 
         float o[3];
         GetEntPropVector(ent, Prop_Send, "m_vecOrigin", o);

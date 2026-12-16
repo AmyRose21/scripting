@@ -573,3 +573,79 @@ Zip solo con archivos modificados/creados + memoria.
   cfg/sourcemod/cst_skinchange.cfg (AutoExecConfig del include).
 - ENTREGABLES: Sonic_ability_manager.sp/.smx (4.06.01-cstauto), include/cstguard.inc (3.2.1),
   CAMBIOS_40601_CstAuto.txt + memoria completa (LEARNING, worklog, DECOMPILE_DICT, caches).
+
+## 2026-12-16 — Task 89: Amy v113-OM + manager v4.06.02-hammerfix (EXCEPCION m_iHealth)
+
+- FETCH: remoto 89ed80b ("aja") = mi Task 88 commiteada por el owner; fuentes
+  identicas, sin conflictos. Mi arbol canonico.
+- REPORTE DEL OWNER (log del server 08:39): "Property m_iHealth not found
+  (entity 463/infected)" -> Amy_OM_HammerHitTarget <- T_AmyOMHammerScan. El
+  martillo reventaba el callback completo del scan.
+- AUTOPSIA: carrera clasica de COLA DE MUERTE. El scan itera "infected" y lee
+  m_iHealth con GetEntProp PELADO (sin HasEntProp). Un common golpeado en el
+  frame anterior entra al scan siguiente en DeathAnim — estado en el que el
+  servidor YA NO EXPONE m_iHealth -> excepcion -> callback muerto.
+- FIX (Amy.inc v113-OM): 2 helpers con la receta que Blaze/Cream/Eggman ya
+  usaban en sus scans, productizada para el flujo del martillo:
+    Amy_OM_EntityAliveHP(ent)  — IsValidEntity + HasEntProp Send->Data, 0 si
+                                  la prop ya no existe. NUNCA lanza.
+    Amy_OM_EntityKillable(ent) — m_takedamage >= 2 ANTES del HP (en cola de
+                                  muerte ya no recibe dano: mata la raza entera).
+  6 call-sites reemplazados: witch+common del scan (T_AmyOMHammerScan),
+  witch+common del aura de contra, rama witch + rama common de
+  Amy_OM_HammerHitTarget (la del log). La lectura del MURO queda igual
+  (gated a los 4 classnames CBaseBreakable, 2 meses sin excepciones) y
+  Amy_GetVictimCurrentHP ya estaba guardada desde la v3.0.
+- SONDA NUEVA (doctrina Task 84): Amy NO tenia linea en sm_sjsver. Un fix de
+  crash DEBE ser verificable desde el juego: añadida "[Sonic Suite] Amy %s
+  (...v113: el common en cola de muerte ya NO tira la excepcion...)" bajo la
+  linea del manager. De paso AMY_INC_VERSION pasa a ser un string real del smx
+  (antes solo vivia en comentarios: el marcador 'v113-OM' no aparecia en la
+  imagen aunque el build fuera correcto — lesson aprendida).
+- BUILD: spcomp64 1.12.0.7267: 0 err / 2 warnings preexistentes. Smx 739,450 B
+  (image 4,223,799 B). Marcadores 7/7 OK / stale 0 (4.06.01-cstauto x0,
+  v112-OM x0). CERO cambios de gameplay: mismos daños, stuns y vuelos.
+- ENTREGABLES: Sonic_ability_manager.sp/.smx (4.06.02-hammerfix),
+  include/Amy.inc (v113-OM), CAMBIOS_40602_HammerFix.txt + memoria completa.
+
+## 2026-12-16 — Task 90: Amy v114-OM + sonic v6.61-OM + manager 4.06.03-lsafix (LSA DE MARTILLO DE VERDAD)
+
+- REPORTE DEL OWNER: "Sigue siendo normal aunque eligo la lsa siempre cuando
+  la lanzo dice. (lanzamiento normal)".
+- AUTOPSIA (3 fallas apiladas del modo 3 de la Task 87):
+  [A] el banner de lanzamiento v108 solo conocia bumeran/comun -> el modo 2
+      (LSA) caia al "(COMÚN — tiro recto)" = el "(lanzamiento normal)" del
+      owner; encima pisaba al "[LSA] MARTILLO ENCADENADO!" del mismo frame.
+  [B] la rama infected de Amy_OM_HammerHitTarget NO llamaba a
+      Amy_OM_HammerLSAChain: los comunes no alimentaban la cadena -> contra
+      hordas el modo 3 = tiro comun exacto.
+  [C] Amy_OM_HammerLSAChain reusaba Sonic_LSAScanTarget: mide desde los OJOS
+      de Amy con sonicom_lsa_range 1000u (el martillo vuela a 3000u/s),
+      cone-gate leyendo g_iSonicLSAHits (variables del LSA DE SONIC, siempre
+      0 aca) y los comunes ni entraban como candidatos.
+- FIX Amy v114-OM:
+  [1] NUEVO Amy_OM_HammerLSANextTarget — scan PROPIO centrado en la posicion
+      REAL del martillo: rango amyom_lsa_range (1000u NUEVO, desde el
+      martillo), candidatos = especiales/tank + witch + COMUNES (los anillos
+      de la guia SRB2), ya-golpeados excluidos via SoftHas, LOS desde el
+      martillo, SIN cone-gate (cada eslabon parte del impacto anterior; bonus
+      frontal 45° +300 ordena el zigzag), tanque +150. HP con los helpers
+      seguros v113 (la cadena golpea comunes recien muertos por el propio
+      martillo: la raza perfecta del crash Task 89).
+  [2] comunes alimentan la cadena (rama infected cuenta el eslabon y relanza).
+  [3] banner de 3 vias (LSA / BUMERAN / COMÚN) + el duplicado del mismo frame
+      eliminado.
+- FIX sonic v6.61-OM (blindaje): las 2 lecturas PELADAS de m_iHealth de
+  Sonic_LSAScanTarget (witch + infected) pasan a la receta Task 89 — la
+  ESPECIE EXACTA del crash del owner vivia tambien en el LSA de Sonic. Cero
+  cambios de seleccion.
+- Sonda sm_sjsver actualizada: "[Sonic Suite] Amy v114-OM (martillo OM: ...,
+  v114: el modo LSA ENCADENA tambien con COMUNES, el scan vive en el martillo
+  y el banner ya no dice (lanzamiento normal); ...)".
+- BUILD: 0 err / 2 warnings preexistentes (el cls sin uso del scan nuevo fue
+  pillado por warning 203 y eliminado). Smx 741,253 B (image 4,233,235 B).
+  Marcadores 12/12 OK / stale 0 — incluidos los de la Task 89 (EntityAliveHP/
+  EntityKillable x2: el fix del crash SOBREVIVE al build nuevo).
+- ENTREGABLES: Sonic_ability_manager.sp/.smx (4.06.03-lsafix),
+  include/Amy.inc (v114-OM), include/sonic.inc (v6.61-OM),
+  CAMBIOS_40603_LsaFix.txt + memoria completa.
