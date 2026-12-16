@@ -63,7 +63,7 @@
 // v1.3 -> v1.4-OM: la sonda debe decir "v1.4-OM" (regla anti-smx-viejo).
 // CERO logica del hide tocada: el include es byte a byte el que
 // funcionaba en el 3.77.x (solo el string de version y su cabecera).
-#define PLUGIN_VERSION "4.05.00-cornisa"
+#define PLUGIN_VERSION "4.06.00-ghostlsa"   // Task 87: CST 4 comandos + ghost sweep + Metal ride + LSA hammer
 
 #pragma semicolon 1
 #pragma newdecls required
@@ -128,6 +128,8 @@ public bool  g_bSageGiftFire[MAXPLAYERS + 1];
 public float g_fSageGiftWaterEnd[MAXPLAYERS + 1];
 public float g_fSageGiftFireEnd[MAXPLAYERS + 1];
 int g_iCharTakenBy[MAX_CHARS];
+ConVar g_cvOMGhostSweep;         // v4.06: barrido de survivors fantasma
+bool   g_bOMGhostSweepDone;      // v4.06: un barrido por ronda
 Handle g_hCharCookie;
 StringMap g_mCharOwner;
 char g_sOwnersFile[PLATFORM_MAX_PATH];
@@ -656,6 +658,9 @@ public void OnPluginStart()
     OM_FlowInit();
     CreateTimer(5.0, T_OMFlowTick, _, TIMER_REPEAT);
 
+    // v4.06.00: EL BARRIDO DE SURVIVORS FANTASMA (residuo de pet scripts)
+    OM_GhostSweep_Register();
+
     CreateTimer(SBAR_REFRESH, T_SBarThink, _, TIMER_REPEAT);
     g_hOMHudTimer = CreateTimer(g_cvOMHudInterval.FloatValue, T_OMStatusHUD, _, TIMER_REPEAT);
     HookConVarChange(g_cvOMHudInterval, CvarChanged_OMHudInterval);
@@ -1085,11 +1090,11 @@ public Action Cmd_ShowSuiteVersion(int client, int args)
     ReplyToCommand(client, "[Sonic Suite] PathSense %s (Sentido de la Ruta: el camino al refugio/objetivo SIEMPRE visible — nativos [pathsense_chars] + admins [pathsense_admins] + TODOS [sm_pathall])", PATHSENSE_VERSION);
 
     // v4.04.10: SONDA DEL CST-GUARD EMBEBIDO — patron v3.77.57: si NO
-    // dice "3.1.0 (build 2026-10-18a)", el smx cargado es VIEJO
+    // dice "3.2.0 (build 2026-12-16a)", el smx cargado es VIEJO
     // (regla de oro anti-smx-viejo). CST montado = el probe responde.
     ConVar wd = FindConVar("cstguard_watchdog_sec");
     ConVar sw = FindConVar("cstguard_sweepmode");
-    ReplyToCommand(client, "[Sonic Suite] CST-Guard %s (build %s) EMBEBIDO en el manager v%s — MAPA OFICIAL de 14 perfiles CST | barrido %s | watchdog %.0fs | listo: %s",
+    ReplyToCommand(client, "[Sonic Suite] CST-Guard %s (build %s) EMBEBIDO en el manager v%s — 4 COMANDOS: sm_cst | sm_cstmenu | sm_cstapply | sm_cstcheck (v3.2.0) — MAPA OFICIAL de 14 perfiles CST | barrido %s | watchdog %.0fs | listo: %s",
         CSTG_VERSION, CSTG_BUILD, PLUGIN_VERSION,
         (sw != null && sw.IntValue == 1) ? "INTELIGENTE" : "clasico",
         (wd != null) ? wd.FloatValue : 30.0,
@@ -1230,6 +1235,10 @@ public void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
     Amy_Event_RoundEnd(event, name, dontBroadcast);
     Cream_Event_RoundEnd(event, name, dontBroadcast);   // v3.12: reset del uso de Resurreccion
     SC_Pause_RoundReset();
+
+    // v4.06.00: barrido de survivors fantasma (residuo de pet scripts viejos)
+    g_bOMGhostSweepDone = false;
+    OM_GhostSweep_RoundStart();
 }
 
 public void OnClientPutInServer(int client)
@@ -1702,7 +1711,7 @@ public Action Cmd_OMDiag(int client, int args)
 
     ReplyToCommand(client, "[OM-DIAG] avatares OM vivos: %d (copias R + L de todos los personajes)", avatars);
     ReplyToCommand(client, "[OM-DIAG] motor de pulsos (Tails v5.21): %s", pf);
-    ReplyToCommand(client, "[OM-DIAG] CST-Guard v3.1.0: %s", cg);
+    ReplyToCommand(client, "[OM-DIAG] CST-Guard v3.2.0 (4 comandos: sm_cst / sm_cstmenu / sm_cstapply / sm_cstcheck): %s", cg);
     ReplyToCommand(client, "[OM-DIAG] HUD: %s | intervalo %.2fs (sm_omhud_interval)",
                    (g_cvOMHud != null && g_cvOMHud.BoolValue) ? "ON" : "OFF",
                    (g_cvOMHudInterval != null) ? g_cvOMHudInterval.FloatValue : 0.5);
@@ -2041,6 +2050,93 @@ void OM_SweepOrphanAvatars()
 
     if (ng > 0)
         PrintToServer("[Suite 3.77.43] Barrido del ARRANQUE DE MAPA: %d huerfano(s) eliminado(s) (en caliente YA NO hay barrido: reemplazo limpio + adopcion en cada montaje).", ng);
+}
+
+// ============================================================================
+// v4.06.00-ghostsweeper: EL BARRIDO DE SURVIVORS FANTASMA (pedido del owner
+// 2026-12-16: "Puedes arreglar xq aparece un (Survivor) invisible en el
+// mapa? osea literalmente su nombre es survivor y no se puede ver literal-
+// mente esta hay pero no hace nada").
+// AUTOPSIA: los pet scripts viejos (l4d2_pet_fusion / om_survivors) usan el
+// patron "senuelo": TOMAN PRESTADO un bot de los 4 supervivientes y lo
+// esconden (SetEntityRenderMode(RENDER_TRANSALPHA) + SetEntityRenderColor
+// alpha 0 + nombre re-escrito). Si el plugin se descarga a mitad de sesion
+// (crash de plugin, sm plugins unload, actualizacion) o la devolucion
+// (DecoyRestoreBot) no corre, el bot queda INVISIBLE para siempre: el juego
+// lo lista como "Survivor" (el nombre stock tras perder el renombrado),
+// no ataca ni camina (lagged 0 / botones vanilla OFF / melee fantasma) y
+// ocupa un slot del equipo. ESTE watchdog lo detecta y lo RESTAURA.
+// DETECTOR: bot del equipo 2, vivo, con render alpha 0 (m_GetRenderMode
+// TRANSALPHA + m_clrRender alpha <= 2) que NO es un avatar/entidad
+// rastreada del suite. Los avatares del suite son PROPS (no clients), asi
+// que un CLIENT con alpha 0 solo puede ser un senuelo abandonado.
+// (convar om_ghost_sweep 1 = on; 0 = off)
+// ============================================================================
+void OM_GhostSweep_Register()
+{
+    g_cvOMGhostSweep = CreateConVar("om_ghost_sweep", "1",
+        "v4.06: barrido de SURVIVORS FANTASMA al inicio de ronda: detecta bots del equipo invisibles (alpha 0, residuo de pet scripts viejos) y los restaura a la normalidad (visible + IA viva)",
+        FCVAR_NOTIFY, true, 0.0, true, 1.0);
+}
+
+// un barrido en cada round_start (el residuo solo aparece al arrancar ronda,
+// cuando los sistemas de pet viejos re-spawnean bots que ya no controlan)
+void OM_GhostSweep_RoundStart()
+{
+    if (g_cvOMGhostSweep == null || !g_cvOMGhostSweep.BoolValue) return;
+    if (g_bOMGhostSweepDone) return;
+    g_bOMGhostSweepDone = true;
+
+    // retraso corto: los bots del equipo nacen unos ticks despues del
+    // round_start (el 5.o bot del senuelo aparece ~1s despues)
+    CreateTimer(3.0, T_OMGhostSweep, _, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action T_OMGhostSweep(Handle timer)
+{
+    int fixed = 0;
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (!IsClientInGame(i) || !IsFakeClient(i)) continue;
+        if (GetClientTeam(i) != 2) continue;
+        if (!IsPlayerAlive(i)) continue;
+
+        // su propio jugador tiene el cuerpo via AvatarHide (esto es para
+        // BOTS, nunca el host de modo solo)
+        if (i == g_iSoloHostClient) continue;
+
+        // render alpha: m_clrRender es RGBA byte-packed en m_nRender + 3
+        int alpha = GetEntProp(i, Prop_Send, "m_clrRender") >> 24;
+        if (alpha > 2) continue;   // visible: sano
+
+        // senuelo fantasma detectado -> RESTAURAR LA IDENTIDAD COMPLETA
+        // (receta DecoyRestoreBot del pet_fusion, sin su estado privado:
+        // lo que el juego puede re-derivar por si mismo)
+        SetEntityRenderMode(i, RENDER_NORMAL);
+        SetEntityRenderColor(i, 255, 255, 255, 255);
+        if (HasEntProp(i, Prop_Send, "m_bGlowEnabled"))
+            SetEntProp(i, Prop_Send, "m_bGlowEnabled", 0);
+        SetEntPropFloat(i, Prop_Data, "m_flLaggedMovementValue", 1.0);
+        SetEntityMoveType(i, MOVETYPE_WALK);
+        if (GetEntityFlags(i) & FL_FROZEN)
+            SetEntityFlags(i, GetEntityFlags(i) & ~FL_FROZEN);
+
+        // nombre/arma: el juego se encarga al re-spawnear; si quedo con la
+        // melee fantasma del senuelo la limpiamos (slot 1 y 2 visibles)
+        if (GetEntPropEnt(i, Prop_Send, "m_hActiveWeapon") != -1)
+        {
+            // nada forzado: con la IA desclavada el propio bot re-equipa
+        }
+
+        fixed++;
+    }
+
+    if (fixed > 0)
+    {
+        PrintToServer("[Suite 4.06] GHOST-SWEEP: %d survivor(s) fantasma restaurado(s) (bot invisible con alpha 0 — residuo de pet script viejo)", fixed);
+        PrintToChatAll("\x04[Sonic Suite]\x01 Limpieza de survivors fantasma: %d restaurado(s).", fixed);
+    }
+    return Plugin_Stop;
 }
 
 int SafeGetEntDataEnt(int entity, int offset)

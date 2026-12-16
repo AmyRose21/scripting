@@ -166,3 +166,45 @@ NEW SYMBOLS / STRINGS (audit these in a live smx):
   too, so there is no 'v6.1-OM' marker in the binary).
   MusicDirector: '1.6.0-unificado' (MD_VERSION), 'relevo: musica para todos terminada'
   (TriggerTankStage reason string).
+
+
+== Task 87 (2026-12-16) — v4.06.00-ghostlsa dictionary ==
+Sonic_ability_manager.sp
+  OM_GhostSweep_Register/T_OMGhostSweep/OM_GhostSweep_RoundStart  -> ghost survivor sweeper (round_start +3s; om_ghost_sweep 1): team-2 bots with render alpha<=2 restored (visible+walk+lagged 1.0+FROZEN off)
+  g_cvOMGhostSweep / g_bOMGhostSweepDone                          -> its convar + once-per-round guard
+  sm_sjsver probe updated                                        -> "CST-Guard 3.2.0 ... 4 COMANDOS: sm_cst | sm_cstmenu | sm_cstapply | sm_cstcheck"
+include/cstguard.inc (v3.2.0)
+  CSTG_TryDispatch                                               -> sm_cst <sub> re-dispatch (FakeClientCommand) to menu/check/maps/reload/sync/signal/apply
+  CSTG_Cmd_Menu + CSTG_MenuHandler                               -> interactive skin menu (profiles from official map; CSTG_ApplyStart on pick)
+  hidden aliases kept                                            -> sm_cstguard/_maps/_reload, sm_cstsignal, sm_cstsync (binds intact)
+include/sonic.inc (v6.59-OM)
+  Sonic_SpinSpeed()                                              -> max(400, sonicom_spin_speed) — the ball's effective speed floor
+  SONIC_SND loop expiry                                          -> EndRoll/PeelRunEnd no longer StopSound the loop (full duration); OM_Cancel still cuts
+  ladder/duck guard in ROLL PreThink + peel run                  -> MOVETYPE_LADDER->WALK, FL_DUCKING stripped each frame
+  hits 1-2 shove                                                 -> OM_Stun_Push 220uu on PUSH-frozen SI; witch via g_vSonicWitchPushDir watcher
+  Sonic_OnTakeDamage_Combat                                      -> DMG_FALL returns Continue (eva intact); DMG_ACID blocked during active dodge+grace
+  T_SonicStunWatch witch branch                                  -> real witch teleports to her live fake ragdoll each tick
+include/Amy.inc (v112-OM)
+  AMY_SOUND_HAMMER_IMPACT "om/knuckles/punchstun.wav"            -> hammer impact = Knuckles charged punch
+  Amy_PlayHammerImpact()                                         -> StopSound+emit once on SNDCHAN_STATIC (never stacks)
+  g_iAmyOMThrowMode 0/1/2                                        -> B cycles COMUN->BUMERAN->LSA
+  Amy_OM_HammerLSAChain                                          -> the chain: count hit (cap 12), Sonic_LSAScanTarget for next, relaunch prop, no targets = return to hand
+  g_bAmyOMHammerLSA / g_iAmyOMHLSAHits / g_iAmyOMHLSATarget       -> chain state
+include/Metal.inc (v6.2)
+  METAL_CATCH_DMG/DRAG_DMG_ENEMY 9.3; SLAM_DMG_ENEMY 22.65; WALL_SLAM_DMG 4.875/_LMS 1.875  -> +20% whole charge
+  METAL_DROP_STUN_TIME 4.5                                       -> drop stun (was 3.0; owner target "7->4.5")
+  Metal_OnTakeDamage heal branch                                 -> only team-3 attacker or witch interrupts Self Repair (damage stays 0)
+  Metal_RideScan/RideDrag/RideDrop + g_iMetalPassenger + metalom_charge_ride -> single-seat charge carry (PeelCarry recipe, 42u behind, armed-JUMP dismount)
+include/Tails.inc (v5.27)
+  tails_fly_duration 18.0                                        -> flight 13->18s
+  Tails_RideScan/RideDrag/RideDrop + g_iTailsPassenger + tails_fly_ride -> flight carries 1 player (62u below, ESPACIO drops)
+include/OM_Stun.inc (v2.5)
+  OM_Stun_Unfreeze charger clause                                -> hadFrozen charger (class 6, m_isCharging 0) gets FL_FROZEN stripped: BeginCharge/EndCharge of the LEAK (charge.cpp) can strand the flag after our entry-stagger aborts the action
+
+
+== Task 87b (2026-12-16) — sonic.inc v6.60-OM dictionary ==
+include/sonic.inc (v6.60-OM)
+  SONIC_SND_SPIN_LOOP/SPIN_CHARGE emits on SNDCHAN_STATIC   -> the spindash-sound fix: AUTO made StopSound a no-op (engine picks the real channel per emit); STATIC = fixed channel, stops actually cut
+  Sonic_EndRoll / Sonic_PeelRunEnd StopSound restored        -> Task 87's removal REVERTED (the request was a bug report read backwards: "el audio NO se corta, sigue de largo")
+  Sonic_OM_Cancel stops BOTH channels (STATIC+AUTO)           -> emergency path also kills instances from an old smx still in memory
+  LEARNING.md Task 87 bullet [5]                              -> rewritten as MISREAD AND REVERTED BY TASK 87b + the backwards-reading lesson

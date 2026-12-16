@@ -656,6 +656,7 @@ int g_iSpriteGlow = -1;
 // --- Vuelo ---
 bool g_bTailsFlying[MAXPLAYERS + 1];
 float g_fTailsFuel[MAXPLAYERS + 1]; 
+ConVar g_cvTailsFlyRide;               // v5.27 (Task 87): el vuelo LLEVA 1 jugador
 float g_fTailsFlyCooldown[MAXPLAYERS + 1];
 
 // --- Laser ---
@@ -880,7 +881,8 @@ public void Tails_OnPluginStart()
     
     // Vuelo
     // v5.20 BUFF: vuelo dura 30% mas (10 -> 13) y CD 25 -> 20 (owner)
-    g_cvTailsFlyDuration = CreateConVar("tails_fly_duration", "13.0", "Duracion maxima del vuelo (segundos) [v5.20: 13 = 10 +30%]");
+    // v5.27 (Task 87): duracion 13 -> 18 ("su vuelo tendra mas duracion")
+    g_cvTailsFlyDuration = CreateConVar("tails_fly_duration", "18.0", "Duracion maxima del vuelo (segundos) [Task 87: 18]");
     g_cvTailsFlyCooldown = CreateConVar("tails_fly_cooldown", "20.0", "Cooldown del vuelo [v5.20: 25 -> 20]");
 
     // Laser (v5.22: 3.5/tick = 35 dps pedido owner; el GMod OM traia 6/tick)
@@ -895,6 +897,8 @@ public void Tails_OnPluginStart()
     g_cvTailsFlyVert      = CreateConVar("tails_fly_vert", "90.0", "Velocidad vertical del vuelo (subir con ESPACIO) [GMod OM: 90]");
     // v5.20 BUFF: misma proporcion que el CD normal del vuelo (x0.8)
     g_cvTailsFlyCdCancel  = CreateConVar("tails_fly_cd_cancel", "13.5", "CD del vuelo al cancelar manual [v5.20: 17 -> 13.5]");
+    // v5.27 (Task 87): el vuelo LLEVA 1 jugador (asiento unico)
+    g_cvTailsFlyRide = CreateConVar("tails_fly_ride", "1", "Tails OM v5.27: el vuelo LLEVA 1 jugador (tocarlo en el aire lo cuelga de los pies; ESPACIO lo suelta)", _, true, 0.0, true, 1.0);
     g_cvTailsCannonCharge  = CreateConVar("tails_cannon_charge_laser", "4.75", "Carga del modo LASER [GMod OM: 4.75]");
     g_cvTailsCannonCharge2 = CreateConVar("tails_cannon_charge", "2.0", "Carga de BURST/ORBS/SHOCKWAVE [GMod OM: 2]");
     g_cvTailsFireTime      = CreateConVar("tails_cannon_firetime", "5.0", "Duracion del rayo laser [v5.22: 5.0 pedido owner; GMod OM: 3.75]", _, true, 0.5, true, 15.0);
@@ -3297,6 +3301,118 @@ public Action Command_TailsFly(int client, int args)
     return Plugin_Handled;
 }
 
+// v5.27 (Task 87): EL VUELO LLEVA 1 JUGADOR ("ahora puede llevar con su
+// vuelo a 1 jugador") — asiento unico estilo PeelCarry de Sonic: montaje
+// por proximidad, arrastre por frame ABAJO de Tails (agarro de los pies),
+// bajada con ESPACIO (anti salto-fantasma), soltada en TODOS los caminos
+// de fin del vuelo (agarrado/incap/combustible/cancel/muerte).
+int   g_iTailsPassenger[MAXPLAYERS + 1];   // EntRef del pasajero (0 = nadie)
+float g_fTailsPassMount[MAXPLAYERS + 1];
+bool  g_bTailsPassJumpArm[MAXPLAYERS + 1];
+
+bool Tails_PassengerBusy(int p)
+{
+    if (GetEntProp(p, Prop_Send, "m_isIncapacitated") > 0) return true;
+    if (GetEntProp(p, Prop_Send, "m_isHangingFromLedge") > 0) return true;
+    if (GetEntPropEnt(p, Prop_Send, "m_tongueOwner") > 0) return true;
+    if (GetEntPropEnt(p, Prop_Send, "m_pounceAttacker") > 0) return true;
+    if (GetEntPropEnt(p, Prop_Send, "m_jockeyAttacker") > 0) return true;
+    if (GetEntPropEnt(p, Prop_Send, "m_carryAttacker") > 0) return true;
+    if (GetEntPropEnt(p, Prop_Send, "m_pummelAttacker") > 0) return true;
+    return false;
+}
+
+bool Tails_HasPassenger(int client)
+{
+    int ref = g_iTailsPassenger[client];
+    if (ref == 0) return false;
+    int p = EntRefToEntIndex(ref);
+    if (p <= 0 || p > MaxClients || !IsClientInGame(p) || !IsPlayerAlive(p))
+    {
+        g_iTailsPassenger[client] = 0;
+        return false;
+    }
+    return true;
+}
+
+void Tails_RideScan(int client)
+{
+    if (g_cvTailsFlyRide == null || !g_cvTailsFlyRide.BoolValue) return;
+    if (Tails_HasPassenger(client)) return;
+
+    float pos[3];
+    GetClientAbsOrigin(client, pos);
+
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (i == client) continue;
+        if (!IsClientInGame(i) || !IsPlayerAlive(i)) continue;
+        if (GetClientTeam(i) != 2) continue;
+        if (Tails_PassengerBusy(i)) continue;
+        if (Sonic_PeelIsSeated(i)) continue;
+        if (Metal_HasPassenger(client)) continue;   // no doble asiento con Metal
+
+        float ipos[3];
+        GetClientAbsOrigin(i, ipos);
+        if (GetVectorDistance(pos, ipos) > 60.0) continue;
+
+        g_iTailsPassenger[client] = EntIndexToEntRef(i);
+        g_fTailsPassMount[i] = GetEngineTime();
+        g_bTailsPassJumpArm[i] = false;
+        PrintCenterText(i, "[Tails] TE LLEVA! [ESPACIO] para soltarte");
+        PrintCenterText(client, "[+] LLEVANDO: %N", i);
+        return;
+    }
+}
+
+void Tails_RideDrag(int client)
+{
+    if (!Tails_HasPassenger(client)) return;
+    int p = EntRefToEntIndex(g_iTailsPassenger[client]);
+
+    if (GetClientButtons(p) & IN_JUMP)
+    {
+        if (g_bTailsPassJumpArm[p] || GetEngineTime() - g_fTailsPassMount[p] >= 1.0)
+        {
+            Tails_RideDrop(client, 1);
+            return;
+        }
+    }
+    else if (!g_bTailsPassJumpArm[p]) g_bTailsPassJumpArm[p] = true;
+
+    if (Tails_PassengerBusy(p)) { Tails_RideDrop(client, 2); return; }
+
+    float pos[3], vel[3];
+    GetClientAbsOrigin(client, pos);
+    GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+
+    // brecha: se fue atras (muro): soltar sin drama
+    float ppos[3];
+    GetClientAbsOrigin(p, ppos);
+    if (GetVectorDistance(pos, ppos) > 150.0) { Tails_RideDrop(client, 2); return; }
+
+    // ancla: 30u ABAJO de Tails (colgado de las manos, como el GMod)
+    float dest[3];
+    dest[0] = pos[0];
+    dest[1] = pos[1];
+    dest[2] = pos[2] - 62.0;   // pies de Tails a cabeza del pasajero
+    TeleportEntity(p, dest, NULL_VECTOR, vel);
+}
+
+void Tails_RideDrop(int client, int reason)
+{
+    int ref = g_iTailsPassenger[client];
+    g_iTailsPassenger[client] = 0;
+    int p = EntRefToEntIndex(ref);
+    if (p == INVALID_ENT_REFERENCE || p <= 0 || p > MaxClients || !IsClientInGame(p)) return;
+    g_bTailsPassJumpArm[p] = false;
+    g_fTailsPassMount[p] = 0.0;
+    if (!IsPlayerAlive(p)) return;
+    if (reason == 1)      PrintCenterText(p, "[Tails] te soltaste!");
+    else if (reason == 2) PrintCenterText(p, "[Tails] te suelta!");
+    else                  PrintCenterText(p, "[Tails] fin del vuelo!");
+}
+
 public void Tails_FlyThink(int client)
 {
     if (g_iPlayerCharIdx[client] != TAILS_INDEX) { Tails_StopFlying(client, false); return; }
@@ -3322,6 +3438,10 @@ public void Tails_FlyThink(int client)
         PrintCenterText(client, "Se acabo el combustible de vuelo");
         return;
     }
+
+    // v5.27 (Task 87): el asiento del vuelo — montar y arrastrar
+    Tails_RideScan(client);
+    Tails_RideDrag(client);
 
     // "clampval" GMod: 1 lleno -> 0 en los últimos 2s (todo el empuje
     // decae con la potencia, igual que el pill)
@@ -3384,6 +3504,9 @@ void Tails_StopFlying(int client, bool applyCooldown = true)
 {
     if (client < 1 || client > MaxClients) return;
     if (!g_bTailsFlying[client]) return;
+
+    // v5.27 (Task 87): desembarco del pasajero (todo fin de vuelo)
+    Tails_RideDrop(client, 0);
 
     g_bTailsFlying[client] = false;
 

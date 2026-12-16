@@ -643,8 +643,8 @@
 #define METAL_GRAB_RADIUS           100.0 // v4.0 GMod: FindInSphere(ent + 50z, 100)
 #define METAL_DRAG_SPEED            750.0  // v4.2 R36: el arrastre sigue a la velocidad de la embestida
 #define METAL_CATCH_STUN            1.6   // v4.0 GMod: additionalstun_tic x 2 al ATRAPAR
-#define METAL_CATCH_DMG             7.75  // v5.7: +25% (era 6.2 del v5.5, que ya era 4.0 del GMod +55%) — dano al ATRAPAR
-#define METAL_DRAG_DMG_ENEMY        7.75  // v5.7: +25% (era 6.2 del v5.5) — DamageTick AL ENEMIGO cada 0.25s
+#define METAL_CATCH_DMG             9.3   // v6.2 (Task 87): +20% sobre 7.75 (pedido: "sonic ahora tendra un dano de 20% mas" — la EMBESTIDA completa +20%)
+#define METAL_DRAG_DMG_ENEMY        9.3   // v6.2 (Task 87): +20% sobre 7.75 — DamageTick AL ENEMIGO cada 0.25s
 #define METAL_DRAG_STUN_TICK        0.8   // v4.0 GMod: additionalstun_tic (re-stun por tick)
 #define METAL_ENEMY_HOLD_DIST       65.0  // v4.0 GMod: forward x 65 (enemigo ADELANTE, mirando a Metal)
 
@@ -654,11 +654,11 @@
 #define METAL_DRAG_TOTAL_CAP        10    // v4.2: -75% (era 40) -> MISMO timing de soltada (2.5s)
 #define METAL_DRAG_TICK             0.25  // Intervalo de auto-dano
 
-#define METAL_DROP_STUN_TIME        3.0   // Stun al soltarlo por 40 acumulado (v4.0: con efectos OM_Stun)
+#define METAL_DROP_STUN_TIME        4.5   // v6.2 (Task 87): 7 -> 4.5s (pedido: "el stun durara mucho menos de 7 a 4.5 seg")
 #define METAL_SLAM_STUN_PER_HIT     2.0   // v4.0 GMod: additionalstun_slam x 0.33 POR GOLPE (apilan ~6s)
-#define METAL_WALL_SLAM_DMG         4.0625 // v5.7.1: +25% (era 3.25 del v4.2; 3 hits = 12.1875 vs 9.75) — completo el +25% de la embestida que falto en la fusión del v5.7
-#define METAL_WALL_SLAM_DMG_LMS     1.5625 // v5.7.1: +25% (era 1.25 del v4.2; 3 hits = 4.6875 vs 3.75)
-#define METAL_SLAM_DMG_ENEMY        18.875 // v5.7: +25% (era 15.1 del v5.5) — slamDamage POR GOLPE al infectado
+#define METAL_WALL_SLAM_DMG         4.875 // v6.2 (Task 87): +20% sobre 4.0625 (3 hits = 14.625) — la embestida entera paga el +20%
+#define METAL_WALL_SLAM_DMG_LMS     1.875 // v6.2 (Task 87): +20% sobre 1.5625 (3 hits = 5.625)
+#define METAL_SLAM_DMG_ENEMY        22.65 // v6.2 (Task 87): +20% sobre 18.875 — slamDamage POR GOLPE al infectado
 #define METAL_SLAM_HIT_1            0.167 // v4.0 GMod: t del golpe 1 (timings exactos del mod)
 #define METAL_SLAM_HIT_2            0.417 // v4.0 GMod: t del golpe 2
 #define METAL_SLAM_HIT_3            0.717 // v4.0 GMod: t del golpe 3
@@ -863,6 +863,149 @@ int   g_iMetalWindupIcon[MAXPLAYERS + 1];   // env_sprite del icono de carga
 int   g_iMetalDashFxTick[MAXPLAYERS + 1];   // contador (arcos/estela)
 float g_fMetalLoopStart[MAXPLAYERS + 1];    // watchdog del loop (wav 3.41s)
 
+// ============================================================================
+// v6.2 (Task 87, pedido del owner 2026-12-16): LA EMBESTIDA LLEVA JUGADORES
+// ("ahora la embestida puede llevar jugadores (solamente 1 jugador
+// unicamente)") — receta Sonic_PeelCarry: un ASIENTO UNICO, montaje por
+// proximidad durante el DASH, arrastre por frame (PreThink del dash ya
+// corre cada tick), desembarco con SALTO (anti-salto-fantasma del v6.32:
+// el ESPACIO heredado del montaje se ignora hasta soltarlo o 1.0s) y
+// soltada automatica en TODOS los caminos de fin (cancel/slam/cap/muerte).
+// ============================================================================
+int   g_iMetalPassenger[MAXPLAYERS + 1];   // EntRef del pasajero unico (0 = nadie)
+float g_fMetalPassMount[MAXPLAYERS + 1];   // t0 del montaje (anti salto-fantasma)
+bool  g_bMetalPassJumpArm[MAXPLAYERS + 1]; // el pasajero solto el espacio: el proximo salto es "bajarse"
+ConVar g_cvMetalRide;                       // metalom_charge_ride (kill-switch)
+
+#define METAL_RIDE_PICK_R     60.0   // radio de montaje (el peel usa 48)
+#define METAL_RIDE_DROP_R     150.0  // brecha que suelta al pasajero
+#define METAL_RIDE_BACK       42.0   // ancla: atras de Metal (el asiento del dash)
+
+bool Metal_PassengerBusy(int p)
+{
+    if (GetEntProp(p, Prop_Send, "m_isIncapacitated") > 0) return true;
+    if (GetEntProp(p, Prop_Send, "m_isHangingFromLedge") > 0) return true;
+    if (GetEntPropEnt(p, Prop_Send, "m_tongueOwner") > 0) return true;
+    if (GetEntPropEnt(p, Prop_Send, "m_pounceAttacker") > 0) return true;
+    if (GetEntPropEnt(p, Prop_Send, "m_jockeyAttacker") > 0) return true;
+    if (GetEntPropEnt(p, Prop_Send, "m_carryAttacker") > 0) return true;
+    if (GetEntPropEnt(p, Prop_Send, "m_pummelAttacker") > 0) return true;
+    return false;
+}
+
+// esta viajando con ESTE Metal? (self-heal del EntRef)
+bool Metal_HasPassenger(int client)
+{
+    int ref = g_iMetalPassenger[client];
+    if (ref == 0) return false;
+    int p = EntRefToEntIndex(ref);
+    if (p <= 0 || p > MaxClients || !IsClientInGame(p) || !IsPlayerAlive(p))
+    {
+        g_iMetalPassenger[client] = 0;
+        return false;
+    }
+    return true;
+}
+
+// montaje: 1 pasajero SANO a la vez, escaneado desde el DASH think
+void Metal_RideScan(int client)
+{
+    if (g_cvMetalRide == null || !g_cvMetalRide.BoolValue) return;
+    if (Metal_HasPassenger(client)) return;
+    if (g_iMetalGrabbedTarget[client] != -1) return;   // arrastrando enemigo: sin asiento
+
+    float pos[3];
+    GetClientAbsOrigin(client, pos);
+
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (i == client) continue;
+        if (!IsClientInGame(i) || !IsPlayerAlive(i)) continue;
+        if (GetClientTeam(i) != 2) continue;
+        if (Metal_PassengerBusy(i)) continue;
+        if (Sonic_PeelIsSeated(i)) continue;   // viaja con Sonic: no doble asiento
+
+        float ipos[3];
+        GetClientAbsOrigin(i, ipos);
+        if (GetVectorDistance(pos, ipos) > METAL_RIDE_PICK_R) continue;
+
+        g_iMetalPassenger[client] = EntIndexToEntRef(i);
+        g_fMetalPassMount[i] = GetEngineTime();
+        g_bMetalPassJumpArm[i] = false;   // v6.32 anti salto-fantasma
+
+        PrintCenterText(i, "[Metal] TE LLEVA! [ESPACIO] para bajarte");
+        PrintCenterText(client, "[+] LLEVANDO: %N", i);
+        return;   // UN asiento
+    }
+}
+
+// arrastre por frame (lo llama el ChargeThink en DASH y DRAGGING): el
+// pasajero va ANCLADO DETRAS de Metal heredando su velocidad
+void Metal_RideDrag(int client)
+{
+    if (!Metal_HasPassenger(client)) return;
+
+    int p = EntRefToEntIndex(g_iMetalPassenger[client]);
+
+    // bajada a proposito: ESPACIO nuevo (armado) o sostenido > 1.0s
+    if (GetClientButtons(p) & IN_JUMP)
+    {
+        if (g_bMetalPassJumpArm[p]
+            || GetEngineTime() - g_fMetalPassMount[p] >= 1.0)
+        {
+            Metal_RideDrop(client, 1);
+            return;
+        }
+    }
+    else
+    {
+        if (!g_bMetalPassJumpArm[p]) g_bMetalPassJumpArm[p] = true;
+    }
+
+    if (Metal_PassengerBusy(p)) { Metal_RideDrop(client, 2); return; }
+
+    float pos[3], ang[3], fwd[3], vel[3];
+    GetClientAbsOrigin(client, pos);
+    GetClientAbsAngles(client, ang);
+    GetAngleVectors(ang, fwd, NULL_VECTOR, NULL_VECTOR);
+    GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+
+    // se nos perdio atras (un muro se lo comio): soltar sin drama
+    float ppos[3];
+    GetClientAbsOrigin(p, ppos);
+    if (GetVectorDistance(pos, ppos) > METAL_RIDE_DROP_R)
+    {
+        Metal_RideDrop(client, 2);
+        return;
+    }
+
+    // ancla: atras de Metal, el asiento del dash
+    float dest[3];
+    dest[0] = pos[0] - fwd[0] * METAL_RIDE_BACK;
+    dest[1] = pos[1] - fwd[1] * METAL_RIDE_BACK;
+    dest[2] = pos[2];
+
+    TeleportEntity(p, dest, NULL_VECTOR, vel);
+}
+
+// reason: 0 fin de la embestida (pasito), 1 se bajo (salto), 2 emergencia
+void Metal_RideDrop(int client, int reason)
+{
+    int ref = g_iMetalPassenger[client];
+    g_iMetalPassenger[client] = 0;
+
+    int p = EntRefToEntIndex(ref);
+    if (p == INVALID_ENT_REFERENCE || p <= 0 || p > MaxClients) return;
+    if (!IsClientInGame(p)) return;
+    g_bMetalPassJumpArm[p] = false;
+    g_fMetalPassMount[p] = 0.0;
+
+    if (!IsPlayerAlive(p)) return;
+    if (reason == 1)      PrintCenterText(p, "[Metal] te bajaste");
+    else if (reason == 2) PrintCenterText(p, "[Metal] te suelta!");
+    else                  PrintCenterText(p, "[Metal] fin de la embestida!");
+}
+
 // v6.0: LA TORMENTA ELÉCTRICA DEL DESTRUCTIVE (particulas del owner)
 ConVar g_cvMetalFXCharge = null;               // metalom_fx_charge (kill-switch de la capa)
 int    g_iMetalDashFlameRef[MAXPLAYERS + 1];   // EntRef flame_blue en el torso de Metal
@@ -950,6 +1093,8 @@ public void Metal_OnPluginStart()
     // v6.0: kill-switch de la tormenta eléctrica del Destructive Charge
     // (metalom_ = auto-guardado en el Sonic_Suite.cfg del suite)
     g_cvMetalFXCharge = CreateConVar("metalom_fx_charge", "1", "Metal Sonic OM: tormenta eléctrica del Destructive Charge (flame_blue en el torso...", _, true, 0.0, true, 1.0);
+    // v6.2 (Task 87): la embestida LLEVA 1 JUGADOR (asiento unico)
+    g_cvMetalRide = CreateConVar("metalom_charge_ride", "1", "Metal Sonic OM v6.2: la embestida LLEVA 1 jugador (tocarlo durante el dash lo monta detras; ESPACIO lo baja)", _, true, 0.0, true, 1.0);
     CreateTimer(0.1, T_MetalAvatarThink, _, TIMER_REPEAT);
     HookEvent("player_death", Metal_Event_DeathPost);
 }
@@ -1076,6 +1221,9 @@ void Metal_ResetState(int client)
     g_iMetalChargeState[client]       = METAL_STATE_IDLE;
     g_iMetalGrabbedTarget[client]     = -1;
     g_bMetalOverdrive[client]         = false;
+    // v6.2 (Task 87): el asiento muere con el estado (muerte/cambio de
+    // personaje/desconexion: el pasajero queda donde este, sin drag)
+    Metal_RideDrop(client, 2);
     // v3.6: quitar el extra de velocidad del Overdrive del stack del
     // Speed_sonic (muerte/spawn/desconexion/cambio de personaje en pleno
     // Overdrive: nunca queda velocidad residual heredada)
@@ -1731,6 +1879,11 @@ void Metal_ChargeThink(int client, float now)
         // ============================================================
         Metal_KillCommonsInPath(client, now);
 
+        // v6.2 (Task 87): el asiento — montar 1 pasajero Y arrastrarlo
+        // (ambos en el MISMO tick: el dash corre cada frame del PreThink)
+        Metal_RideScan(client);
+        Metal_RideDrag(client);
+
         // Buscar objetivo (GMod: esfera de 100u alrededor del pecho)
         if (target == -1)
         {
@@ -1825,6 +1978,9 @@ void Metal_ChargeThink(int client, float now)
         // v5.3 punto 2: avalancha de comunes TAMBIÉN durante el arrastre
         // (se acumulan alrededor de la pelea y taponan el paso angosto)
         Metal_KillCommonsInPath(client, now);
+
+        // v6.2 (Task 87): el pasajero sigue DETRAS mientras arrastra al enemigo
+        Metal_RideDrag(client);
 
         // v4.0 GMod: el infectado va ADELANTE (forward x 65) MIRANDO a
         // Metal (yaw + 180), clavado al frente (SetPos cada frame del mod).
@@ -2699,6 +2855,9 @@ void Metal_BeginDrag(int client, int target, float now)
 // + freeze: el paquete del OM_Stun).
 void Metal_DropByDamageCap(int client, int target)
 {
+    // v6.2 (Task 87): desembarco del pasajero (fin de la embestida)
+    Metal_RideDrop(client, 0);
+
     if (Metal_IsValidClient(target))
     {
         OM_Stun(target, METAL_DROP_STUN_TIME, client, 0.0, DMG_OM_CLUB, true);
@@ -3424,10 +3583,30 @@ public Action Metal_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
     // v5.0 GMod (l.963-964 + l.1621-1633): mientras SE REPARA es
     // INVULNERABLE (OM_Damage_Reduction = 1) y el golpe CANCELA la cura:
     // el dano se bloquea entero y el ciclo se cierra con cooldown.
+    // v6.2 (Task 87, pedido del owner 2026-12-16): "la curacion ya no sera
+    // interrumpida por commons normales ni la carga del spindash su
+    // embestida solo ataques de los especiales" — SOLO un ataque de
+    // ESPECIAL (infectado jugador/bot del equipo 3) o la WITCH interrumpe
+    // la reparacion. Los COMUNES (entity "infected") y el dano de caida
+    // (ya bloqueado arriba) ya NO la cortan: el dano sigue ABSORBIDO.
     if (g_bMetalHealing[victim])
     {
-        damage = 0.0;
-        Metal_StopHeal(victim, false);
+        bool interrupt = false;
+        if (attacker > 0 && attacker <= MaxClients && IsClientInGame(attacker)
+            && GetClientTeam(attacker) == 3 && IsPlayerAlive(attacker))
+        {
+            interrupt = true;   // especial (bot o jugador SI)
+        }
+        else if (attacker > MaxClients && IsValidEntity(attacker))
+        {
+            char aCls[16];
+            GetEntityClassname(attacker, aCls, sizeof(aCls));
+            if (StrEqual(aCls, "witch")) interrupt = true;   // la witch tambien cuenta
+        }
+
+        damage = 0.0;   // INVULNERABLE siempre mientras repara (GMod)
+        if (interrupt)
+            Metal_StopHeal(victim, false);
         return Plugin_Handled;
     }
 
@@ -3685,6 +3864,9 @@ public Action Command_MetalCharge(int client, int args)
 void Metal_CancelCharge(int client)
 {
     if (g_iMetalChargeState[client] == METAL_STATE_IDLE) return;
+
+    // v6.2 (Task 87): desembarco del pasajero (fin de la embestida)
+    Metal_RideDrop(client, 0);
 
     // v5.3 punto 4: restaurar al ARRASTRADO por este camino también
     // (timeout del arrastre con objetivo vivo: colisión del cliente +

@@ -1,0 +1,60 @@
+CAMBIOS_40601_SpinLoopFix.txt — Task 87b (2026-12-16) — sonic.inc v6.60-OM
+==============================================================================
+
+CORRECCION DEL PUNTO 5 (Task 87 lo leyo AL REVES)
+-------------------------------------------------
+OWNER (aclaracion posterior): "te equivocaste con el sonido del spindash.
+cuando la bola termina EL AUDIO NO SE CORTA, no finaliza, SIGUE DE LARGO —
+ese es el error de verdad."
+
+Lo que la Task 87 hizo mal: interpreto "el sonido no se corta al terminar,
+sino que dura su duracion completa" como COMPORTAMIENTO DESEADO y quito los
+StopSound del EndRoll y del PeelRunEnd. Peor: el bug real seguia vivo.
+
+LA CAUSA RAIZ (autopsia con la fuente del engine):
+  - El loop del spindash (om/sonic/looping3.wav) se emitia con
+    SNDCHAN_AUTO. AUTO = "elige tu el canal": el engine reparte el sonido en
+    un canal CONCRETO distinto cada vez.
+  - El StopSound(client, SNDCHAN_AUTO, ...) del final es un NO-OP: busca en
+    el canal "-1", no en el canal real donde el sonido vive. NO corta nada.
+  - Resultado: al terminar la bola, el ultimo segmento del WAV (~2s) seguia
+    sonando COMPLETO "de largo" (y con la Task 87, tambien las copias que la
+    FSM iba re-emitriendo cada 1.9s se acumulaban).
+  - PRUEBA INTERNA: el propio suite ya resolvio esto en Metal.inc v5.9 — su
+    loop de embestida (metalchargeloopsound.wav) se emite en SNDCHAN_STATIC
+    con un refuerzo SND_STOP. Sonic nunca recibio la misma cura.
+
+LA CURA (sonic.inc v6.60-OM, la receta Metal v5.9 aplicada a Sonic):
+  [1] TODAS las emisiones del loop y de la carga pasan a SNDCHAN_STATIC
+      (canal FIJO): looping3 x2 (StartRoll + FSM) y PeelOutChargeUp x4
+      (windup, dropdash, peel start, loop de carga).
+  [2] Se RESTAURAN los StopSound que la Task 87 quito (EndRoll y
+      PeelRunEnd) — ahora en SNDCHAN_STATIC, donde SI cortan.
+  [3] Todos los stops existentes pasan a SNDCHAN_STATIC (los 3 de la carga
+      + el del cancel).
+  [4] El cancel de EMERGENCIA (Sonic_OM_Cancel: stun/incap/muerte/agarre)
+      stopea AMBOS canales (STATIC + AUTO) por si una instancia de un smx
+      viejo quedara viva en AUTO (migracion segura).
+  EFECTO: la bola termina -> StopSound(STATIC) la corta AL INSTANTE en el
+  frame exacto. El charge del peel arranca la carrera -> su carga se corta
+  de verdad (antes "seguia de largo" ahi tambien).
+
+COMPILACION
+  spcomp64 1.12.0.7267: 0 errores / 1 warning preexistente del baseline
+  (SuiteCfg_DeleteLegacyFiles unused — documentado desde 4.04.10).
+  Codigo: 2,177,076 B. sonic.inc v6.60-OM.
+
+INSTALACION
+  - Reemplazar Sonic_ability_manager.smx (todo vive embebido).
+  - sm_sjsver debe decir: manager 4.06.00-ghostlsa + sonic v6.60-OM.
+  - PRUEBA DEL OWNER: arranca la bola, deja que termine sola (o con los 3
+    golpes) -> el sonido del movimiento DEBE CORTARSE en el mismo instante
+    en que la bola muere. Si algo sigue sonando despues, avisa (quedaria
+    por auditar el canal de cada uno-shot, pero esos mueren solos con su
+    duracion).
+
+ARCHIVOS DEL ZIP (solo lo que esta tarea toco)
+  Sonic_ability_manager.smx   <- el build nuevo (v4.06.00 + sonic v6.60)
+  include/sonic.inc           <- v6.60-OM (la cura)
+  CAMBIOS_40601_SpinLoopFix.txt, LEARNING.md, worklog.md, DECOMPILE_DICT.txt,
+  CACHE_function_index.txt    <- registros actualizados

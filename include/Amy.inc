@@ -901,6 +901,14 @@
 #define AMY_SOUND_SWING_DEF  "weapons/crowbar/crowbar_swing_1.wav"   // swing al arrancar
 #define AMY_SOUND_HIT_GEN    "mobius/sfx/amy/hammer_hit.mp3"         // impacto general
 #define AMY_SOUND_HIT_TANK   "mobius/sfx/amy/hammer_tank.mp3"        // impacto de tank
+// v111-OM (Task 87, pedido del owner 2026-12-16): EL SONIDO DEL IMPACTO DEL
+// MARTILLO PASA A SER EL GOLPE CARGADO DE KNUCKLES ("el sonido que usa amy
+// me hace doler los oidos y solo se oira una sola vez al impactar"):
+// punchstun.wav ES el impacto del puño cargado del Knuckles.inc (l.1506)
+// — el propio owner lo apunto. SUENA 1 VEZ POR IMPACTO (StopSound previo
+// en el MISMO canal mata cualquier repeticion en cola; el mp3 viejo se
+// apilaba en SNDCHAN_WEAPON y chirriaba hasta doler).
+#define AMY_SOUND_HAMMER_IMPACT "om/knuckles/punchstun.wav"         // v111: impacto del martillo = golpe cargado de Knuckles
 
 #define AMY_MODEL_CHUNK      "models/props_debris/concrete_chunk01a.mdl"
 
@@ -1045,7 +1053,7 @@
 //   motor nuevo de sonic.inc (Sonic_TEStartFollow: laserbeam 25->2,
 //   vida 0.3, blanco alpha 200 — el mismo look de la v92, ahora SI
 //   visible). Historial v99-OM y anteriores: en la línea de abajo.
-#define AMY_INC_VERSION          "v110-OM"  // v110: EL MARTILLO REVIENTA PAREDES (manager 3.77.113, pedido del owner 2026-10-23: "quiero que permitas que los ataques puedan derribar ese tipo de paredes de los infectados... no tendria sentido que los infectados pudieran derribar eso y... Amy no puedan romperlos") — [1] el BARRIDO 360 del martillo (Z) ahora daña las paredes rompibles del juego (func_breakable / func_breakable_surf / physbox — las barricadas y tablas que comunes y tank atraviesan) en su esfera de 220u CADA TICK del barrido (10 Hz: un muro de tablas cae a mitad del swing) via Sonic_SmashBreakables v6.39 con el dano base del martillo vs commons (g_fAmyImpDmgCommon); [2] el MARTILLO LANZADO (OM, V) al TOCAR una pared rompible la REVIENTA (nueva rama en Amy_OM_HammerHitTarget para entidades breakables: TakeDamage con el dano del tiro amyom_throw_dmg + el sonido del impacto) — el martillo atraviesa barricadas rompiendolas en lugar de rebotar de rebote inocente. Los PROPS con fisica siguen igual (lanzar/redirect: ese gameplay NO se toca)   // v109: EL REBALANCEO DEL TAROT (pedido del owner 2026-10-17, ronda 2): "las cartas que no tienen efecto tendrá 1" — la carta MUNDO (la neutra) ahora cura +1 HP en el MISMO pulso del Sol ["tendrá 1": el 1 HP de la cura]; "Sol será Buff pero Luna será nerf": el SOL cura 20% MÁS RÁPIDO (el pulso 2.0s -> 1.6s) y la LUNA su reducción nerf un 5% (la tirada buena de daño recibido x0.85 -> x0.90: la reducción pasa de -15% a -10%; la tirada mala x1.15 queda IGUAL) | v108: EL BUMERAN DE VERDAD + LA B QUE DECIDE + LAS CARTAS SIN MENTIRAS — (1) LA B (sm_sjs_ability4) YA NO ES DE LAS CARTAS DEL SUPER TANK: ahora ALTERNA POR JUGADOR entre modo BUMERAN y modo COMÚN del martillo lanzado (amyom_boom_mode queda como el default de fábrica; las cartas del super tank siguen vivas en consola con sm_amysupertank); (2) el golpe del martillo en modo BUMERAN pega tipo CORTE (DMG_SLASH — pedido del owner); el tiro clasico conserva DMG_CLUB; (3) ROTACION REAL EN VUELO (pedido: "debe girar como un bumeran de verdad, no estar tieso"): la ida gira con la MISMA receta del vuelo de retorno que ya se ve girando desde la v92 — TeleportEntity con el yaw avanzando amyom_boom_spin grados/s (el motor hace pPhys->SetPosition(origin, ang): el objeto físico ADOPTA el angulo — SDK baseentity.cpp L4296+) + la velocidad re-afirmada en el MISMO call (Teleport con vel -> SetVelocity(vel, NULL)); CERO dependencia del SDKCall de sonic.inc; (4) ALCANCE +55%: amyom_boom_dist 1500 -> 2325 de fábrica; (5) CARTAS DEL TAROT: descripción EXACTA carta por carta (con la tirada concreta de la Luna de ese robo, el tope del Sol, y el "dano RECIBIDO por Amy" aclarado) + en cooldown la X muestra la mano vigente con sus efectos; el CUADRO de reducciones de todo el equipo vive en el manager (sm_defensas). (v107: EL BUMERAN + LOS AUTOS + EL GOLPE QUE LANZA)
+#define AMY_INC_VERSION          "v112-OM" // v112 (Task 87): impacto del martillo = punchstun de Knuckles 1x + LA 3RA MODALIDAD (LSA de martillo, la B cicla COMUN->BUMERAN->LSA)  // v110: EL MARTILLO REVIENTA PAREDES (manager 3.77.113, pedido del owner 2026-10-23: "quiero que permitas que los ataques puedan derribar ese tipo de paredes de los infectados... no tendria sentido que los infectados pudieran derribar eso y... Amy no puedan romperlos") — [1] el BARRIDO 360 del martillo (Z) ahora daña las paredes rompibles del juego (func_breakable / func_breakable_surf / physbox — las barricadas y tablas que comunes y tank atraviesan) en su esfera de 220u CADA TICK del barrido (10 Hz: un muro de tablas cae a mitad del swing) via Sonic_SmashBreakables v6.39 con el dano base del martillo vs commons (g_fAmyImpDmgCommon); [2] el MARTILLO LANZADO (OM, V) al TOCAR una pared rompible la REVIENTA (nueva rama en Amy_OM_HammerHitTarget para entidades breakables: TakeDamage con el dano del tiro amyom_throw_dmg + el sonido del impacto) — el martillo atraviesa barricadas rompiendolas en lugar de rebotar de rebote inocente. Los PROPS con fisica siguen igual (lanzar/redirect: ese gameplay NO se toca)   // v109: EL REBALANCEO DEL TAROT (pedido del owner 2026-10-17, ronda 2): "las cartas que no tienen efecto tendrá 1" — la carta MUNDO (la neutra) ahora cura +1 HP en el MISMO pulso del Sol ["tendrá 1": el 1 HP de la cura]; "Sol será Buff pero Luna será nerf": el SOL cura 20% MÁS RÁPIDO (el pulso 2.0s -> 1.6s) y la LUNA su reducción nerf un 5% (la tirada buena de daño recibido x0.85 -> x0.90: la reducción pasa de -15% a -10%; la tirada mala x1.15 queda IGUAL) | v108: EL BUMERAN DE VERDAD + LA B QUE DECIDE + LAS CARTAS SIN MENTIRAS — (1) LA B (sm_sjs_ability4) YA NO ES DE LAS CARTAS DEL SUPER TANK: ahora ALTERNA POR JUGADOR entre modo BUMERAN y modo COMÚN del martillo lanzado (amyom_boom_mode queda como el default de fábrica; las cartas del super tank siguen vivas en consola con sm_amysupertank); (2) el golpe del martillo en modo BUMERAN pega tipo CORTE (DMG_SLASH — pedido del owner); el tiro clasico conserva DMG_CLUB; (3) ROTACION REAL EN VUELO (pedido: "debe girar como un bumeran de verdad, no estar tieso"): la ida gira con la MISMA receta del vuelo de retorno que ya se ve girando desde la v92 — TeleportEntity con el yaw avanzando amyom_boom_spin grados/s (el motor hace pPhys->SetPosition(origin, ang): el objeto físico ADOPTA el angulo — SDK baseentity.cpp L4296+) + la velocidad re-afirmada en el MISMO call (Teleport con vel -> SetVelocity(vel, NULL)); CERO dependencia del SDKCall de sonic.inc; (4) ALCANCE +55%: amyom_boom_dist 1500 -> 2325 de fábrica; (5) CARTAS DEL TAROT: descripción EXACTA carta por carta (con la tirada concreta de la Luna de ese robo, el tope del Sol, y el "dano RECIBIDO por Amy" aclarado) + en cooldown la X muestra la mano vigente con sus efectos; el CUADRO de reducciones de todo el equipo vive en el manager (sm_defensas). (v107: EL BUMERAN + LOS AUTOS + EL GOLPE QUE LANZA)
 // v99-OM (manager 3.77.10): MIGRACION MECANICA de firma del Sonic_MakeTrail compartido (v6.17 del sonic.inc: ahora recibe sprite + offset[3] + alpha) — el trail del martillo lanzado mantiene EXACTAMENTE su look (laserbeam nativo, blanco, 25->2, vida 0.3, Z+8). CERO cambio de comportamiento. El GMod original usa models/noodles/om/amy/white.vmt para ese trail — si el owner confirma que lo tiene, se cablea auténtico con fallback en una futura versión. v98-OM (manager 3.77.7): AVATAR REMOTO POR TP — pedido del owner ("los avatares DE OTROS al sistema del tails follow, modo TP; localmente igual, con su pausa"): la copia R (la que ven los demas) viaja por TeleportEntity por tick + reloj vivo SIN EF_NOINTERP (receta tails_follow / Tails v5.25; convar compartido tails_avatar_tp, default 1, 0 = R parentada como antes): los clientes de los demas la INTERPOLAN = suave sin depender de la pausa (que solo re-encaja la vista del dueño). La copia L queda INTACTA (parentada + EF_NOINTERP + pulso). v97-OM (manager 3.77.5): DEFENSA vs PROPS INMOVILES — veredicto del owner: "los inmoviles importan, recuerda que normalmente los props no se mueven (con excepciones, pero es mejor cubrir ambas cosas)": ELIMINADO el filtro de 60 u/s de la v96 — cualquier prop al radio de la ventana (quieto o volando) la consume y suelta el aura que lo repele (sin stun); orden del escaneo intacto (especial/tank > witch > común > prop > piedra del tank); typo "repeledido"->"repelido". v96-OM (manager 3.77.4): CUATRO FIXES — (1) rate del runattack de la pose de defensa y del runthrow = curvas del run/walk normal (antes curva del walk = 3.6x en carrera); (2) HITBOX AÉREO del martillo lanzado 35% mayor (amyom_throw_hitbox 1.35, scan 30 Hz del vuelo de ida, mismos stun+ragdoll/dano que el Touch, una vez por victima); (3) CVARS al cargar/recargar: reconciliación de Sonic_Suite.cfg — los cvars del suite que falten se AGREGAN AL FINAL sin tocar las líneas existentes + prefijo amyom_ dentro del auto-guardado; (4) DEFENSA REWORK: la Z solo abre la POSE, el AURA sale AL IMPACTAR (especial/tank/witch -> aura + contra stun + cartas; común -> aura; prop -> aura que lo repele, sin stun). (manager 3.77.3): v95-OM (manager 3.77.3): FIX JUMP/FALL ENMASCARADOS — la rama de AIRE viva debajo de throw armado/ventana/sin martillo desde la v92-OM (reporte: "el jump y fall no se reproducen"); ahora va justo tras incap, como el framework pills (L775-794: el aire es estado base, los alternates solo sustituyen idle/walk/run) + sentinel de fallbacks 0 -> -1 (el 0 ES AMY_OM_ST_IDLE). v94-OM: AIRE CON MARTILLO — jump/fall según martillo (HammerJump/FallAnimHammer con el; normales sin el; Lua L1631-1640/L221-224; estados JUMPH/FALLH + fallbacks). v93-OM (manager 3.77.1): CHAINS — el martillo del MODELO (submodelo "hammer" del amy.mdl) desaparece de verdad cuando Amy no lo lleva: bodygroup "Chains" = el SetBodygroup(1,1)/(1,0) del Lua del OM (bit 0 de m_nBody), aplicado a las DOS copias del avatar en cada lanzar/recuperar y al ragdoll de muerte; FIX nombres reales del Lua sin martillo (walk_axeless/run_axeless CON guion bajo — la v92-OM buscaba "walkaxeless"/"runaxeless", que NO existen) + fallbacks AXE->base. v92-OM (manager 3.77.0): LAS 4 RANURAS — Z swing fusionado con el área + VENTANA DE DEFENSA (contra pre-sonic 3.5s+cartas, sin ragdoll), X CARTAS DEL TAROT nuevas (2 de 6: Moon/Sun/Emperor/Strength/World/Fool), V (habilidad 3) LANZAMIENTO de martillo (hammer.mdl masa 50 poder 3000, impacto = stun + ragdoll falso VOLANDO), B (habilidad 4) cartas del SUPER TANK intactas, C sigue cambiando área<->dash, + AVATAR amy.mdl patron Tails/Sonic. v91: FIX CINEMÁTICAS
 
 // ============================================================
@@ -1188,6 +1196,10 @@ int     g_iAmyOMHammerSlowN[MAXPLAYERS + 1];     // ticks consecutivos casi-para
 // ROTACION VISIBLE de la ida se escribe por Teleport (la receta del
 // retorno): yaw acumulado + pitch del plano + reloj del avance
 bool    g_bAmyOMBoomPref[MAXPLAYERS + 1];        // v108: modo bumeran ELEGIDO por la B (default = convar)
+int     g_iAmyOMThrowMode[MAXPLAYERS + 1];       // v112 (Task 87): 0=comun 1=bumeran 2=LSA DE MARTILLO (la B cicla los 3)
+bool    g_bAmyOMHammerLSA[MAXPLAYERS + 1];       // v112: el martillo en vuelo encadena (modo LSA activo del tiro)
+int     g_iAmyOMHLSAHits[MAXPLAYERS + 1];        // v112: golpes de la cadena del martillo
+int     g_iAmyOMHLSATarget[MAXPLAYERS + 1];      // v112: EntRef del objetivo actual de la cadena
 bool    g_bAmyOMBoomPrefInit[MAXPLAYERS + 1];    // v108: ya se cargó el default de fábrica? (la B sobrevive respawns)
 float   g_fAmyOMBoomYaw[MAXPLAYERS + 1];         // v108: yaw actual del giro plano (grados)
 float   g_fAmyOMBoomPitch[MAXPLAYERS + 1];       // v108: pitch de lanzamiento (el plano del giro)
@@ -1444,6 +1456,27 @@ int   g_iAmyImpulseSavedColGroup[MAXPLAYERS + 1];               // v64: grupo de
 float g_fAmyImpulseLastJuice[MAXPLAYERS + 1];                   // v64: throttle del sonido/VFX de impacto del impulso
 bool  g_bAmyDisarmed[MAXPLAYERS + 1];                           // v64: desarme normal (2s) tras golpe seco (restaurado del martillo)
 float g_fAmyNormalDisarmEndTime[MAXPLAYERS + 1];                // v64: instante de fin del desarme normal
+
+// v111-OM (Task 87): EL IMPACTO DEL MARTILLO — 1 SOLA VEZ, con el sonido
+// del golpe cargado de Knuckles (AMY_SOUND_HAMMER_IMPACT). El StopSound
+// previo en el MISMO canal (STATIC) garantiza que un spam de impactos
+// nunca APILA copias (cada impacto corta la anterior y arranca limpio);
+// con el mp3 viejo en SNDCHAN_WEAPON los impactos del barrido (10 Hz) se
+// amontonaban y el chirrido acumulado "dolia los oidos" (la queja literal
+// del owner). Llamado SOLO en los impactos REALES del martillo (Z AOE,
+// embestida/dash, martillo lanzado); las contras defensivas y el vómito
+// reflejo NO son golpes de martillo y conservan su sonido propio.
+bool g_bAmyHammerImpactSndOK = false;                           // precache del punchstun.wav (map start)
+
+void Amy_PlayHammerImpact(int source)
+{
+    if (!g_bAmyHammerImpactSndOK) return;   // sin el WAV montado: silencio (nunca error deSV_StartSound)
+    if (source <= 0 || !IsValidEntity(source)) return;
+
+    // 1 SOLA VEZ: cortar cualquier copia previa en el canal y emitir
+    StopSound(source, SNDCHAN_STATIC, AMY_SOUND_HAMMER_IMPACT);
+    EmitSoundToAll(AMY_SOUND_HAMMER_IMPACT, source, SNDCHAN_STATIC, SNDLEVEL_RAIDSIREN);
+}
 
 // v68 - monitor de aterrizaje del lanzamiento (arrays, CERO handles):
 // el serial sube en cada lanzamiento/reset; un monitor cuyo serial no
@@ -1896,6 +1929,8 @@ public void Amy_OnMapStart()
     PrecacheSound(AMY_SOUND_SWING_DEF, true);
     PrecacheSound(AMY_SOUND_HIT_GEN, true);
     PrecacheSound(AMY_SOUND_HIT_TANK, true);
+    // v111 (Task 87): el IMPACTO del martillo = golpe cargado de Knuckles
+    g_bAmyHammerImpactSndOK = PrecacheSound(AMY_SOUND_HAMMER_IMPACT, true);
 
     for (int i = 0; i < sizeof(g_AmyBoneSounds); i++)
         PrecacheSound(g_AmyBoneSounds[i], true);
@@ -6502,8 +6537,10 @@ void Amy_ImpulseHit(int attacker, int victim)
     {
         g_fAmyImpulseLastJuice[attacker] = nowT;
         juice = true;
-        if (isTank) EmitSoundToAll(AMY_SOUND_HIT_TANK, attacker, SNDCHAN_WEAPON, SNDLEVEL_RAIDSIREN);
-        else        EmitSoundToAll(AMY_SOUND_HIT_GEN,  attacker, SNDCHAN_WEAPON, SNDLEVEL_RAIDSIREN);
+        // v111 (Task 87): EL IMPACTO DEL MARTILLO = punchstun.wav de Knuckles,
+        // 1 SOLA VEZ (el throttle de 0.08s ya limita la embestida; el helper
+        // corta la copia anterior = nunca se apilan chirridos)
+        Amy_PlayHammerImpact(attacker);
         Amy_VFX_StrikeHit(hitPos);
     }
 
@@ -10040,9 +10077,11 @@ void Amy_OM_CounterTrigger(int client, int victim, bool isWitch)
         }
     }
 
-    // jugo del golpe (el sonido del GMod)
+    // jugo del golpe (el sonido del GMod) — v111 (Task 87): el IMPACTO del
+    // martillo ahora es el punchstun.wav del golpe cargado de Knuckles, 1
+    // sola vez; el AMY_OM_SND_HIT de siempre se conserva como capa de arma
     EmitSoundToAll(AMY_OM_SND_HIT, client, SNDCHAN_WEAPON, SNDLEVEL_NORMAL);
-    EmitSoundToAll(AMY_SOUND_HIT_GEN, client, SNDCHAN_WEAPON, SNDLEVEL_NORMAL);
+    Amy_PlayHammerImpact(client);
 
     PrintCenterText(client, "CONTRA! %.1fs de stun", stun);
 
@@ -10342,19 +10381,27 @@ public Action Amy_OM_CmdPower4(int client, int args)
     if (g_iPlayerCharIdx[client] != AMY_INDEX)
         return Command_RandomPower(client, args);
 
-    // Amy real: alterna la preferencia (sin cooldown — preferencia)
+    // Amy real: cicla COMUN -> BUMERAN -> LSA (Task 87: "3 modalidad
+    // (LSA de martillo)"; sin cooldown — preferencia)
     if (!g_bAmyOMBoomPrefInit[client])
     {
         g_bAmyOMBoomPref[client] = (g_cvAmyOMBoomMode != null && g_cvAmyOMBoomMode.BoolValue);
         g_bAmyOMBoomPrefInit[client] = true;
+        g_iAmyOMThrowMode[client] = g_bAmyOMBoomPref[client] ? 1 : 0;
     }
-    g_bAmyOMBoomPref[client] = !g_bAmyOMBoomPref[client];
+    g_iAmyOMThrowMode[client] = (g_iAmyOMThrowMode[client] + 1) % 3;
+    g_bAmyOMBoomPref[client] = (g_iAmyOMThrowMode[client] == 1);
 
     float dist = (g_cvAmyOMBoomDist != null) ? g_cvAmyOMBoomDist.FloatValue : 2325.0;
-    if (g_bAmyOMBoomPref[client])
+    if (g_iAmyOMThrowMode[client] == 1)
     {
         PrintCenterText(client, "MARTILLO: modo BUMERAN");
         PrintToChat(client, "\x04[Amy]\x01 Modo del martillo: \x03BUMERAN\x01 — gira como un bumeran (%.0f u de ida), pega tipo \x05CORTE\x01 en ida y vuelta, y vuelve solo a tu mano.", dist);
+    }
+    else if (g_iAmyOMThrowMode[client] == 2)
+    {
+        PrintCenterText(client, "MARTILLO: modo LSA");
+        PrintToChat(client, "\x04[Amy]\x01 Modo del martillo: \x03LSA DE MARTILLO\x01 — el martillo ENCADENA: cada impacto lo lanza solo al siguiente enemigo (stun + impulso por golpe) y vuelve a tu mano cuando no queda nadie a quien golpear.");
     }
     else
     {
@@ -10461,6 +10508,12 @@ void Amy_OM_HammerLaunch(int client, float now)
     // retorno): el giro físico nace a CERO para no pelear con el angulo
     // escrito por tick.
     g_bAmyOMHammerBoom[client] = g_bAmyOMBoomPref[client];
+    // v112 (Task 87): la 3ra modalidad — el martillo encadena como el LSA
+    g_bAmyOMHammerLSA[client] = (g_iAmyOMThrowMode[client] == 2);
+    g_iAmyOMHLSAHits[client] = 0;
+    g_iAmyOMHLSATarget[client] = 0;
+    if (g_bAmyOMHammerLSA[client])
+        PrintCenterText(client, "[LSA] MARTILLO ENCADENADO!");
     g_fAmyOMHammerBoomPos[client] = pos;
     g_fAmyOMHammerBoomDir[client] = dir;
     g_iAmyOMHammerSlowN[client] = 0;
@@ -10718,8 +10771,19 @@ bool Amy_OM_HammerHitTarget(int client, int other, int hammer)
             Sonic_SpawnFlingRagdoll(other, dir);
         }
 
-        EmitSoundToAll(AMY_OM_SND_THROW_HIT, client, SNDCHAN_WEAPON, SNDLEVEL_NORMAL);
+        Amy_PlayHammerImpact(client);   // v111 (Task 87): impacto del martillo = Knuckles charged punch, 1 sola vez
         g_bAmyOMHammerHit[client] = true;
+
+        // v112 (Task 87): MODO LSA — el golpe cuenta y el martillo se
+        // RELANZA al siguiente objetivo (la cadena); sin nadie = retorno
+        if (g_bAmyOMHammerLSA[client])
+        {
+            g_iAmyOMHLSAHits[client]++;
+            g_iAmyOMHLSATarget[client] = EntIndexToEntRef(other);
+            Amy_OM_HammerLSAChain(client, hammer, GetEngineTime());
+            return true;
+        }
+
         PrintCenterText(client, "IMPACTO! %.1fs + vuela", stun);
         return true;
     }
@@ -10742,8 +10806,16 @@ bool Amy_OM_HammerHitTarget(int client, int other, int hammer)
             Sonic_WitchStun(other, stun);
             Sonic_SpawnWitchRagdoll(other, dir);
 
-            EmitSoundToAll(AMY_OM_SND_THROW_HIT, client, SNDCHAN_WEAPON, SNDLEVEL_NORMAL);
+            Amy_PlayHammerImpact(client);   // v111 (Task 87): impacto del martillo = Knuckles charged punch, 1 sola vez
             g_bAmyOMHammerHit[client] = true;
+
+            // v112 (Task 87): MODO LSA — la witch tambien alimenta la cadena
+            if (g_bAmyOMHammerLSA[client])
+            {
+                g_iAmyOMHLSAHits[client]++;
+                g_iAmyOMHLSATarget[client] = EntIndexToEntRef(other);
+                Amy_OM_HammerLSAChain(client, hammer, GetEngineTime());
+            }
             return true;
         }
 
@@ -10804,7 +10876,7 @@ bool Amy_OM_HammerHitTarget(int client, int other, int hammer)
                 int wallDmgType = g_bAmyOMHammerBoom[client] ? DMG_SLASH : DMG_CLUB;
                 SDKHooks_TakeDamage(other, client, client,
                                     g_cvAmyOMThrowDmg.FloatValue, wallDmgType);
-                EmitSoundToAll(AMY_OM_SND_THROW_HIT, client, SNDCHAN_WEAPON, SNDLEVEL_NORMAL);
+                Amy_PlayHammerImpact(client);   // v111 (Task 87): impacto del martillo = Knuckles charged punch, 1 sola vez
                 g_bAmyOMHammerHit[client] = true;
             }
             return true;   // breakable tocado: consumido (roto o macizo)
@@ -11061,7 +11133,7 @@ public Action T_AmyOMCarWatch(Handle timer)
                 TeleportEntity(p, NULL_VECTOR, NULL_VECTOR, push);
             }
 
-            EmitSoundToAll(AMY_OM_SND_THROW_HIT, p, SNDCHAN_WEAPON, SNDLEVEL_NORMAL);
+            Amy_PlayHammerImpact(p);   // v111 (Task 87): impacto del martillo = Knuckles charged punch, 1 sola vez
             g_bAmyOMCarDone[i] = true;   // "1 vez por movimiento" (owner)
             break;
         }
@@ -11239,6 +11311,69 @@ void Amy_OM_HammerReturnStart(int client)
     if (g_hAmyOMHammerFly[client] != null)
         delete g_hAmyOMHammerFly[client];
     g_hAmyOMHammerFly[client] = CreateTimer(0.03, T_AmyOMHammerFly, GetClientUserId(client), TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+}
+
+// ============================================================================
+// v112 (Task 87): EL LSA DE MARTILLO — LA CADENA DEL MODO 3.
+// "seria como el lsa de Sonic pero esto lo haria el martillo (de manera mas
+// enfocada usando los arreglos que le dimos al LSA y inteligencia al esquivar
+// y detectar) al terminar esta volvera a amy cuando ya no detecte nada mas a
+// que atacar". Tras cada impacto del modo LSA el martillo SE RELANZA solo al
+// siguiente objetivo (scan del LSA de Sonic reusado: candidatos con LOS,
+// bonus de frente) volando en linea recta con el detour anti-muro del LSA;
+// sin nadie mas a quien golpear = vuelo de retorno a la mano de Amy.
+// ============================================================================
+void Amy_OM_HammerLSAChain(int client, int hammer, float now)
+{
+#pragma unused now
+    if (!g_bAmyOMHammerLSA[client]) return;
+
+    // tope de la cadena (el LSA de Sonic usa sonicom_lsa_maxhits 12)
+    if (g_iAmyOMHLSAHits[client] >= 12) { Amy_OM_HammerReturnStart(client); return; }
+
+    // scan del siguiente objetivo (reuso del scan del LSA de Sonic: la
+    // referencia es el rumbo actual del martillo)
+    float hPos[3], hVel[3], refDir[3];
+    GetEntPropVector(hammer, Prop_Data, "m_vecOrigin", hPos);
+    GetEntPropVector(hammer, Prop_Data, "m_vecVelocity", hVel);
+    refDir = hVel;
+    if (NormalizeVector(refDir, refDir) < 0.1)
+    {
+        float eAng[3]; GetClientEyeAngles(client, eAng);
+        GetAngleVectors(eAng, refDir, NULL_VECTOR, NULL_VECTOR);
+    }
+
+    int next = Sonic_LSAScanTarget(client, refDir, EntRefToEntIndex(g_iAmyOMHLSATarget[client]));
+    if (next == -1)
+    {
+        // "al terminar esta volvera a amy cuando ya no detecte nada mas a
+        // que atacar": SIN objetivos = vuelo de retorno
+        Amy_OM_HammerReturnStart(client);
+        return;
+    }
+    g_iAmyOMHLSATarget[client] = EntIndexToEntRef(next);
+
+    // vuelo directo al objetivo (la ida del bumeran ya sabe: NOCLIP no —
+    // usamos el MISMO regime del boom-drive: velocidad re-afirmada por
+    // tick hacia el objetivo, el scan de 30 Hz hace el resto)
+    float tPos[3];
+    if (next <= MaxClients) GetClientAbsOrigin(next, tPos);
+    else GetEntPropVector(next, Prop_Data, "m_vecOrigin", tPos);
+    tPos[2] += 40.0;   // centro de masa
+
+    float toT[3];
+    MakeVectorFromPoints(hPos, tPos, toT);
+    NormalizeVector(toT, toT);
+    // velocidad de vuelo de la cadena = la del lanzamiento (GMod power)
+    float spd = g_cvAmyOMThrowPower.FloatValue;
+    if (spd < 900.0) spd = 900.0;   // piso del LSA (el LSA de Sonic vuela a 1500)
+    float nvel[3];
+    nvel[0] = toT[0] * spd;
+    nvel[1] = toT[1] * spd;
+    nvel[2] = toT[2] * spd;
+    TeleportEntity(hammer, NULL_VECTOR, NULL_VECTOR, nvel);
+
+    PrintCenterText(client, "[LSA] martillo: objetivo %d/12", g_iAmyOMHLSAHits[client] + 1);
 }
 
 // v107: EL VUELO DE IDA DEL BUMERAN (30 Hz, llamado desde el scan):

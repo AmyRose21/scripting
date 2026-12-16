@@ -101,8 +101,8 @@
 #include <sourcemod>
 #include <sdktools>
 
-#define CSTG_VERSION      "3.1.0"
-#define CSTG_BUILD        "2026-10-18a"
+#define CSTG_VERSION      "3.2.0"
+#define CSTG_BUILD        "2026-12-16a"
 
 #define CSTG_MAX_MAPS     8
 #define CSTG_MAX_CHARS    20
@@ -318,13 +318,29 @@ stock void CSTGuard_Init()
     g_cstg_RegisteredCmds = new StringMap();
     g_cstg_SignalBySteam  = new StringMap();
 
-    RegAdminCmd("sm_cstguard_maps",   CSTG_Cmd_Maps,   ADMFLAG_CONFIG,  "sm_cstguard_maps \"<clave>=<perfil.cfg>,...\" — define/lista el mapa (personajes y/o slots)");
-    RegAdminCmd("sm_cstapply",        CSTG_Cmd_Apply,  ADMFLAG_GENERIC, "sm_cstapply <perfil.cfg> [nombre|#userid]");
-    RegAdminCmd("sm_cstcheck",        CSTG_Cmd_Check,  ADMFLAG_GENERIC, "sm_cstcheck — diagnostico CST + mapas + identidades + survivors");
-    RegAdminCmd("sm_cstguard_reload", CSTG_Cmd_Reload, ADMFLAG_CONFIG,  "sm_cstguard_reload — relee el archivo de mapas");
-    RegAdminCmd("sm_cstsignal",       CSTG_Cmd_Signal, ADMFLAG_GENERIC, "sm_cstsignal <nombre|#userid> <clave|clear> — simula la señal del manager");
-    RegAdminCmd("sm_cstsync",         CSTG_Cmd_Sync,   ADMFLAG_GENERIC, "sm_cstsync — dispara el re-anuncio (CSTGuard_OnResyncRequested)");
-    RegAdminCmd("sm_cstguard",        CSTG_Cmd_Info,   ADMFLAG_GENERIC, "sm_cstguard — ayuda del guard");
+    // v3.2.0 — CONSOLIDACION DE COMANDOS (pedido del owner 2026-12-16:
+    // "haz que los comandos de cst sean mas comprensibles y faciles...
+    // reducir el numero de comandos a 3 o 4"). EL SET NUEVO (4 comandos):
+    //   sm_cst              -> AYUDA + ESTADO (todo lo que sm_cstguard hacia)
+    //   sm_cstmenu          -> menu interactivo de skins CST (nuevo)
+    //   sm_cstapply <p> [t] -> aplicar perfil (igual que siempre)
+    //   sm_cstcheck         -> diagnostico completo (igual que siempre)
+    // El "modo que cada cambio de personaje llame al CST" YA ES AUTOMATICO:
+    // la senal del manager (FireCharSignal -> CSTGuard_Signal) + watchdog
+    // re-aplican el modelo en cada cambio; no hacia falta un comando.
+    // Los 7 comandos VIEJOS siguen registrados como ALIAS silenciosos para
+    // no romper binds/cfgs, pero la ayuda ya NO los ensena (ocultos).
+    RegAdminCmd("sm_cst",            CSTG_Cmd_Info,    ADMFLAG_GENERIC, "sm_cst — ayuda y estado del CST-Guard (el comando unico)");
+    RegConsoleCmd("sm_cstmenu",      CSTG_Cmd_Menu);   // v3.2.0: menu interactivo (no admin: los jugadores pueden ver su skin)
+    RegAdminCmd("sm_cstapply",       CSTG_Cmd_Apply,   ADMFLAG_GENERIC, "sm_cstapply <perfil.cfg> [nombre|#userid]");
+    RegAdminCmd("sm_cstcheck",       CSTG_Cmd_Check,   ADMFLAG_GENERIC, "sm_cstcheck — diagnostico CST completo");
+    // v3.2.0: la consola de sm_cst puede ejecutar sub-acciones con argumentos
+    RegAdminCmd("sm_cstsync",        CSTG_Cmd_Sync,    ADMFLAG_GENERIC, "sm_cstsync — dispara el re-anuncio (alias de sm_cst sync)");
+    // ---- ALIASES OCULTOS de los comandos viejos (0 cambios de comportamiento) ----
+    RegAdminCmd("sm_cstguard",        CSTG_Cmd_Info,    ADMFLAG_GENERIC, "alias de sm_cst");
+    RegAdminCmd("sm_cstsignal",       CSTG_Cmd_Signal,  ADMFLAG_GENERIC, "alias de sm_cst signal <nombre|#userid> <clave|clear>");
+    RegAdminCmd("sm_cstguard_maps",   CSTG_Cmd_Maps,    ADMFLAG_CONFIG,  "alias de sm_cst maps \"<clave>=<perfil.cfg>,...\"");
+    RegAdminCmd("sm_cstguard_reload", CSTG_Cmd_Reload,  ADMFLAG_CONFIG,  "alias de sm_cst reload");
 
     HookEvent("player_spawn",        CSTG_Event_PlayerSpawn);
     HookEvent("round_start",         CSTG_Event_RoundStart);
@@ -1496,21 +1512,194 @@ public void CSTG_Event_PlayerTeam(Event event, const char[] name, bool dontBroad
 public Action CSTG_Cmd_Info(int client, int args)
 {
     client = Sonic_SoloClient(client);   // v3.77.79 MODO SOLO: consola/fake -> tu jugador
+
+    // v3.2.0: sm_cst <sub> redirige a los handlers viejos (maps/apply/...)
+    if (CSTG_TryDispatch(client, args)) return Plugin_Handled;
+
     char clist[384], slist[256], dyn[384];
     CSTG_CharMapToString(clist, sizeof(clist));
     CSTG_MapsToString(slist, sizeof(slist));
     CSTG_DynamicList(dyn, sizeof(dyn));
-    ReplyToCommand(client, "[CST-Guard] v%s (EMBEBIDO) — guard de skins via CST (señal del manager + mapa por PERSONAJE)", CSTG_VERSION);
-    ReplyToCommand(client, "[CST-Guard] mapa personajes: %s", (strlen(clist) > 0 ? clist : "(vacio)"));
-    ReplyToCommand(client, "[CST-Guard] mapa slots (legacy): %s", (strlen(slist) > 0 ? slist : "(vacio)"));
-    ReplyToCommand(client, "[CST-Guard] sm_cstguard_maps \"amy=amy.cfg,metal=metal.cfg,silver=silver.cfg\" — definir (\"\" limpia TODO)");
-    ReplyToCommand(client, "[CST-Guard] sm_cstapply <perfil.cfg> [nombre|#userid] — aplicar directo (sin target: perfil -> vos)");
-    ReplyToCommand(client, "[CST-Guard] sm_cstcheck — diagnostico completo (identidades del manager incluidas)");
-    ReplyToCommand(client, "[CST-Guard] sm_cstsignal <nombre|#userid> <clave|clear> — simula la señal del manager");
-    ReplyToCommand(client, "[CST-Guard] sm_cstsync — pedir al manager que re-anuncie (forward de resync)");
-    ReplyToCommand(client, "[CST-Guard] sm_cstguard_reload — releer archivo de mapas");
-    ReplyToCommand(client, "[CST-Guard] dinamicos: %s", dyn);
+    ReplyToCommand(client, "[CST] ===== CST-Guard v%s (EMBEBIDO) — 4 COMANDOS, nada mas =====", CSTG_VERSION);
+    ReplyToCommand(client, "[CST] 1) sm_cst              — esta ayuda + estado (cambia tu skin desde el menu)");
+    ReplyToCommand(client, "[CST] 2) sm_cstmenu          — MENU: lista de skins y aplica al toque");
+    ReplyToCommand(client, "[CST] 3) sm_cstapply <perfil.cfg> [jugador|#userid] — aplicar a mano (sin target: a vos)");
+    ReplyToCommand(client, "[CST] 4) sm_cstcheck         — diagnostico completo (identidades + survivors + CST)");
+    ReplyToCommand(client, "[CST] El MODO AUTO (recordar CST en cada cambio de personaje) siempre esta ON:");
+    ReplyToCommand(client, "[CST]   al elegir personaje el manager SENALA al guard (aplica tu %s.cfg solo) y el", "personaje");
+    ReplyToCommand(client, "[CST]   watchdog (cstguard_watchdog 1) re-verifica cada %.0fs sin que toques nada.",
+                   (g_cstg_cvWatchdogSec != null) ? g_cstg_cvWatchdogSec.FloatValue : 30.0);
+    ReplyToCommand(client, "[CST] mapa personajes: %s", (strlen(clist) > 0 ? clist : "(vacio)"));
+    ReplyToCommand(client, "[CST] mapa slots (legacy): %s", (strlen(slist) > 0 ? slist : "(vacio)"));
+    ReplyToCommand(client, "[CST] dinamicos: %s", (strlen(dyn) > 0 ? dyn : "(ninguno)"));
+    ReplyToCommand(client, "[CST] admin avanzado: sm_cst maps \"amy=amy.cfg,...\" | sm_cst reload | sm_cst sync | sm_cst signal <t> <clave|clear>");
+    ReplyToCommand(client, "[CST] estado: CST(VScript) %s | perfiles cache %d/%d",
+                   g_cstg_bCstReady ? "MONTADO" : "montando...",
+                   g_cstg_PCCount, CSTG_PC_MAX);
     return Plugin_Handled;
+}
+
+// ============================================================================
+// v3.2.0 — SUB-ARGUMENTOS DE sm_cst: el comando unico tambien sabe hacer
+// todo lo que los alias viejos hacian, sin memorizar 7 comandos:
+//   sm_cst                -> ayuda
+//   sm_cst menu           -> abre el menu de skins
+//   sm_cst maps "..."     -> definir/listar el mapa
+//   sm_cst reload         -> releer archivo de mapas
+//   sm_cst sync           -> re-anuncio al guard
+//   sm_cst signal <t> <k> -> simular senal del manager
+//   sm_cst check          -> diagnostico
+//   sm_cst apply <p> [t]  -> aplicar perfil
+// (despachado ANTES de la ayuda: si el primer argumento matchea una palabra
+//  clave, redirige al handler viejo correspondiente con FakeClientCommand
+//  para conservar los argumentos intactos)
+// ============================================================================
+static bool CSTG_TryDispatch(int client, int args)
+{
+    if (args < 1) return false;
+    char sub[16];
+    GetCmdArg(1, sub, sizeof(sub));
+
+    if (StrEqual(sub, "menu",   false)) { CSTG_Cmd_Menu(client, 0);    return true; }
+    if (StrEqual(sub, "check",  false)) { CSTG_Cmd_Check(client, 0);   return true; }
+    if (StrEqual(sub, "reload", false)) { CSTG_Cmd_Reload(client, 0);  return true; }
+    if (StrEqual(sub, "sync",   false)) { CSTG_Cmd_Sync(client, 0);    return true; }
+
+    if (StrEqual(sub, "maps", false))
+    {
+        if (args < 2) { CSTG_Cmd_Maps(client, 0); return true; }
+        // re-disparar con los argumentos restantes (respetando comillas):
+        // "sm_cstguard_maps <todo el resto>"
+        char rest[384];
+        GetCmdArgString(rest, sizeof(rest));
+        // quitar la palabra clave "maps" del frente
+        int pos = StrContains(rest, "maps", false);
+        if (pos >= 0)
+        {
+            char tail[384];
+            strcopy(tail, sizeof(tail), rest[pos + 4]);
+            TrimString(tail);
+            char full[400];
+            Format(full, sizeof(full), "sm_cstguard_maps %s", tail);
+            FakeClientCommand(client, full);
+        }
+        else CSTG_Cmd_Maps(client, 0);
+        return true;
+    }
+
+    if (StrEqual(sub, "apply", false))
+    {
+        if (args < 2) { CSTG_Cmd_Apply(client, 0); return true; }
+        char rest[384];
+        GetCmdArgString(rest, sizeof(rest));
+        int pos = StrContains(rest, "apply", false);
+        if (pos >= 0)
+        {
+            char tail[384];
+            strcopy(tail, sizeof(tail), rest[pos + 5]);
+            TrimString(tail);
+            char full[400];
+            Format(full, sizeof(full), "sm_cstapply %s", tail);
+            FakeClientCommand(client, full);
+        }
+        else CSTG_Cmd_Apply(client, 0);
+        return true;
+    }
+
+    if (StrEqual(sub, "signal", false))
+    {
+        if (args < 2) { CSTG_Cmd_Signal(client, 0); return true; }
+        char rest[384];
+        GetCmdArgString(rest, sizeof(rest));
+        int pos = StrContains(rest, "signal", false);
+        if (pos >= 0)
+        {
+            char tail[384];
+            strcopy(tail, sizeof(tail), rest[pos + 6]);
+            TrimString(tail);
+            char full[400];
+            Format(full, sizeof(full), "sm_cstsignal %s", tail);
+            FakeClientCommand(client, full);
+        }
+        else CSTG_Cmd_Signal(client, 0);
+        return true;
+    }
+    return false;
+}
+
+// ============================================================================
+// v3.2.0 — EL MENU INTERACTIVO (sm_cstmenu / sm_cst menu)
+// Lista los perfiles oficiales del mapa + los dinamicos; elegir uno lo
+// APLICA al que lo toco (o al target si es admin y pasa 2do argumento).
+// Es el reemplazo visual de memorizar "sm_cstapply sonic.cfg".
+// ============================================================================
+public Action CSTG_Cmd_Menu(int client, int args)
+{
+    client = Sonic_SoloClient(client);
+    if (!client || !IsClientInGame(client))
+    {
+        // consola server: imprimir la lista plana
+        CSTG_Cmd_Info(client, 0);
+        return Plugin_Handled;
+    }
+
+    Menu menu = new Menu(CSTG_MenuHandler);
+    menu.SetTitle("CST: elige tu skin (perfil .cfg)");
+
+    // los 14 oficiales del mapa de personajes
+    bool added = false;
+    for (int i = 0; i < g_cstg_CharCount; i++)
+    {
+        char display[64];
+        Format(display, sizeof(display), "%s", g_cstg_CharCfg[i]);
+        menu.AddItem(g_cstg_CharCfg[i], display);
+        added = true;
+    }
+    if (!added)
+    {
+        // sin mapa: mostrar igualmente los 14 defaults
+        static const char defCfgs[CSTG_DEF_CHARS][CSTG_PROF_LEN] =
+        {
+            "sonic.cfg", "tails.cfg", "knuckles.cfg", "amy.cfg", "shadow.cfg", "rouge_r.cfg",
+            "cream.cfg", "metal.cfg", "eggman.cfg", "sage.cfg",
+            "big.cfg", "blaze.cfg", "omega.cfg", "silver.cfg"
+        };
+        for (int i = 0; i < CSTG_DEF_CHARS; i++)
+            menu.AddItem(defCfgs[i], defCfgs[i]);
+    }
+
+    char info[8];
+    IntToString(-1, info, sizeof(info));
+    menu.AddItem(info, "Ayuda de comandos (sm_cst)");
+    menu.ExitButton = true;
+    menu.Display(client, 20);
+    return Plugin_Handled;
+}
+
+public int CSTG_MenuHandler(Menu menu, MenuAction action, int client, int item)
+{
+    if (action == MenuAction_End) { delete menu; return 0; }
+    if (action != MenuAction_Select) return 0;
+
+    char info[CSTG_PROF_LEN];
+    menu.GetItem(item, info, sizeof(info));
+
+    if (StringToInt(info) == -1)
+    {
+        CSTG_Cmd_Info(client, 0);
+        return 0;
+    }
+
+    char tname[CSTG_NAME_LEN];
+    GetClientName(client, tname, sizeof(tname));
+    if (CSTG_ValidProfileName(info))
+    {
+        CSTG_ApplyStart(client, info, "menu", tname);
+        PrintToChat(client, "\x04[CST]\x01 aplicando \x05%s\x01...", info);
+    }
+    else
+        PrintToChat(client, "\x04[CST]\x01 perfil invalido: %s", info);
+    return 0;
 }
 
 public Action CSTG_Cmd_Maps(int client, int args)

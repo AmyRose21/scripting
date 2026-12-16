@@ -1208,6 +1208,34 @@ static void OM_Stun_Unfreeze(int victim)
             if (flags & FL_FROZEN)
                 SetEntityFlags(victim, flags & ~FL_FROZEN);
         }
+        else
+        {
+            // v2.5 (Task 87): LA IA MUERTA DEL CHARGER — autopsia con el
+            // leak (game/shared/terror/abilities/charge.cpp):
+            // BeginCharge() le pone FL_FROZEN al charger al ARRANCAR la
+            // carga y EndCharge() lo quita al terminarla. Si OM_Stun
+            // congela a un charger EN plena carga, la captura ve
+            // hadFrozen=true y el Unfreeze RESPETA ese flag... pero el
+            // stagger de entrada (L4D_StaggerPlayer) ya ABORTO la
+            // accion: EndCharge ya no va a correr JAMAS y el FL_FROZEN
+            // queda pegado para siempre = el charger "se apaga" (no
+            // camina ni ataca; mismo sintoma del tank). CURA: si el
+            // capturado traia FROZEN "suyo", es un CHARGER (clase 6) y
+            // ya NO esta cargando (m_isCharging 0), quitarle el flag
+            // tambien — su propia BeginCharge lo re-pondra en la
+            // proxima carga. El pedido: "Si este es stuneado durante su
+            // carga su IA se apaga osea no vuelve a caminar ni a
+            // atacar".
+            if (IsPlayerAlive(victim)
+                && GetClientTeam(victim) == OM_STUN_SI_TEAM
+                && GetEntProp(victim, Prop_Send, "m_zombieClass") == 6
+                && GetEntProp(victim, Prop_Send, "m_isCharging") == 0)
+            {
+                int flags = GetEntityFlags(victim);
+                if (flags & FL_FROZEN)
+                    SetEntityFlags(victim, flags & ~FL_FROZEN);
+            }
+        }
     }
     g_iOMStunOrigMT[victim] = 0;
     g_bOMStunHadFrozen[victim] = false;

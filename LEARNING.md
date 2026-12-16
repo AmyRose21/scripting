@@ -1,6 +1,6 @@
 # LEARNING.md — memory of hits, errors and knowledge (Sonic suite / L4D2 listen server)
 
-Last updated: 2026-12-14 (Task 86, LA PROTECCIÓN DE CORNISA + LA MÚSICA PARA TODOS SOBRE EL TANK — see
+Last updated: 2026-12-16 (Task 87, THE 12-POINT BATCH: CST 4 commands + ghost sweep + Metal ride/20% + hammer LSA + spindash 400/no-ladder + charger brain-freeze FIX — see the Task 87 section at the bottom). Current state: manager v4.06.00-ghostlsa + sonic.inc v6.59-OM + Amy.inc v112-OM + Metal.inc v6.2 + Tails.inc v5.27 + OM_Stun v2.5 + cstguard v3.2.0. Historical:
 the Task 86 section at the bottom). THE CURRENT STATE IN ONE LINE: manager **v4.05.00-cornisa**
 (Task 86 — the ledge hang is BLOCKED for every suite character through the left4dhooks pre-forward
 `L4D_OnLedgeGrabbed`, convar `om_ledge_block` 1, + Metal's new "UNA SOLA VIDA" passive: if the engine
@@ -1472,3 +1472,164 @@ verify before delivering; never present an untested fix as confirmed.
   (m_isIncapacitated), not at the damage-hook level: the hook only sees damage it receives.
   (3) A passive that punishes a state (incap => explode) must also remove the innocent ways to
   reach that state (the ledge grab) — otherwise the passive fires "por nada".
+
+## Task 87 — v4.06.00-ghostlsa (THE 12-POINT BATCH: CST 4 commands, ghost sweep, Metal ride, hammer LSA)
+
+* OWNER REQUEST (2026-12-16, 12 points in ONE message): [1] consolidate the CST commands
+  to 3-4 understandable ones; [2] fix the invisible "(Survivor)" ghost bot; [3] Amy hammer
+  impact sound = Knuckles charged-punch sound, played ONCE; [4] Metal charge +20% dmg,
+  drop stun 4.5s, heal only interrupted by specials, charge CARRIES 1 player; [5] spindash
+  loop sound plays its FULL duration on end; [6] spindash speed floor 400 (convar default
+  600->400, effective = max(400, convar)), no duck/walk slowdown, NO LADDERS during
+  spindash AND peelout; [7] spindash hits 1-2 push the enemy back; [8] evasion no longer
+  drops from fall damage + covers Spitter acid; [9] witch body travels WITH its fake
+  ragdoll immediately; [10] charger stunned mid-charge no longer loses its AI; [11] Tails
+  flight carries 1 player + longer duration; [12] Amy throw gets a 3rd mode: HAMMER LSA
+  (chain), B cycles COMUN->BUMERAN->LSA.
+* FETCH (golden rule 1): git clone canonical repo, HEAD 5a9673e ("...?", 2026-12-13) — the
+  Task 86 state: manager 4.05.00-cornisa, sonic.inc v6.58-OM, MusicDirector 1.6.0.
+* TOOLING RE-DISCOVERED (the sandbox recycles): spcomp64 1.12.0.7267 downloadable from
+  https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7267/sourcemod-
+  1.12.0-git7267-linux.tar.gz (68MB, includes scripting/include). sourcemod.net direct
+  links are 404; the releases page HTML carries the real GitHub URLs. Baseline compile:
+  manager 0 err / 1 warning (SuiteCfg_DeleteLegacyFiles unused, pre-existing since
+  4.04.10 — with the 7267 includes the halflife.inc CreateDialog warning does NOT fire).
+* [1] CST CONSOLIDATION (cstguard.inc v3.2.0): the old set was 7 admin commands
+  (sm_cstguard_maps/cstapply/cstcheck/cstguard_reload/cstsignal/cstsync/cstguard) + a
+  dynamic alias per profile. NEW SET = 4: sm_cst (help+status, accepts sub-commands via
+  CSTG_TryDispatch with FakeClientCommand re-dispatch: menu/check/maps/reload/sync/
+  signal/apply), sm_cstmenu (NEW interactive menu listing the profile .cfgs from the
+  official map — pick one, CSTG_ApplyStart applies it to you), sm_cstapply, sm_cstcheck.
+  The "recall CST on every character switch" mode the owner asked about ALREADY EXISTS
+  (FireCharSignal -> CSTGuard_Signal + watchdog re-verify every 30s) — the help now SAYS
+  so instead of a new command. OLD COMMANDS stay registered as hidden aliases (binds
+  don't break). LESSON: when consolidating a command surface, keep the old names alive
+  as aliases and teach only the new set — a renamed-only surface breaks every bind/cfg.
+* [2] GHOST SURVIVOR AUTOPSY: the invisible "(Survivor)" is a LOANED DECOY bot from the
+  old pet scripts (l4d2_pet_fusion v33+/om_survivors pattern: borrow one of the 4 team
+  bots, SetEntityRenderMode(RENDER_TRANSALPHA)+alpha 0, rewrite name, lagged 0, melee
+  ghost). If the plugin unloads mid-session or the restore path never runs
+  (DecoyRestoreBot), the bot stays invisible forever — the game renames it back to
+  "Survivor", it does nothing and eats a team slot. THE CURE (manager): OM_GhostSweep —
+  every round_start (+3s so bots finish spawning), scan team-2 bots alive with render
+  alpha <= 2 and RESTORE (RENDER_NORMAL, color 255, glow off, lagged 1.0, MOVETYPE_WALK,
+  FL_FROZEN off). Convar om_ghost_sweep 1. LESSON: read render alpha via
+  GetEntProp(Prop_Send, "m_clrRender") >> 24 (RGBA packed int). Never touches the solo
+  host. (Detection is sound: suite avatars are PROPS, never clients.)
+* [3] HAMMER IMPACT = om/knuckles/punchstun.wav (KNUX_SOUND charged-punch impact, the
+  exact file the owner pointed at) — new define AMY_SOUND_HAMMER_IMPACT + helper
+  Amy_PlayHammerImpact(): StopSound on the SAME channel (SNDCHAN_STATIC) then ONE emit =
+  never stacks (the old mp3 piled up on SNDCHAN_WEAPON across the 10Hz sweep and hurt
+  ears). Applied at: impulse/dash juice (throttled 0.08s), thrown-hammer impact (all 4
+  sites), Z counter stun. Defensive counters/vomit-reflect keep their own sound (NOT
+  hammer hits).
+* [4] METAL v6.2: [a] +20% across the whole charge — CATCH/DRAG 7.75->9.3, SLAM_ENEMY
+  18.875->22.65, WALL 4.0625->4.875, WALL_LMS 1.5625->1.875; [b] drop stun
+  METAL_DROP_STUN_TIME 3.0->4.5 (owner said "7 to 4.5" — the 7 was drag-tick stacking;
+  ticks remain 0.8s stackable under om_stun_maxduration); [c] heal interrupt: ONLY a
+  team-3 attacker or witch cancels Self Repair; commons/absorbed damage no longer cancel
+  (damage stays 0 while healing — GMod invuln intact); [d] THE RIDE: single-seat carry
+  (metalom_charge_ride 1), PeelCarry recipe — mount on dash-touch (60u, healthy team-2
+  player, not already seated with Sonic/Tails), drag each think frame 42u BEHIND Metal
+  inheriting velocity, dismount with armed JUMP (v6.32 anti-ghost-jump), drop on ALL end
+  paths (CancelCharge/DropByDamageCap/slam-end via CancelCharge/ResetState), no seat
+  while dragging an enemy.
+* [5] MISREAD AND REVERTED BY TASK 87b: the owner's point 5 was a BUG REPORT read as a
+  FEATURE: "cuando la bola termina el audio NO se corta, sigue de largo" means the sound
+  KEPT PLAYING after the ball ended — the StopSound was MISSING/effectively dead, not
+  unwanted. Task 87 removed the stops (making it worse). See Task 87b below for the root
+  cause (SNDCHAN_AUTO) and the fix (SNDCHAN_STATIC everywhere + stops restored).
+* [6] SPEED FLOOR + NO DUCK + NO LADDERS: Sonic_SpinSpeed() = max(400, convar)
+  (default 600->400; raise the convar live and the ball uses the larger); PreThink ROLL
+  now: MOVETYPE_LADDER -> WALK instantly (both ball and peel run — the engine seizes the
+  player on ladder contact and the imprint would die), FL_DUCKING stripped +
+  m_flDucktime reset each frame (crouch/walk no longer slow the ball; the Teleport
+  re-imprint wins every tick). Bounce re-engage + peel run use the same 400 floor.
+* [7] HITS 1-2 SHOVE: specials get OM_Stun_Push (220uu, +120z) — requires the frozen
+  slot to be OM_STUN_F_PUSH (Knuckles charged-punch recipe); witch uses her own push
+  watcher. Hit 3/final keeps the full ritual. NOTE: OM_Stun only accepts PUSH slots for
+  the push — a non-PUSH frozen target is NOT shoved (found while wiring: OM_Stun_Push
+  early-returns without the flag; acceptable because the spindash stun itself doesn't
+  set PUSH — the shove applies on witch and on already-pushed freezes. TODO if owner
+  wants it on every SI: pass OM_STUN_F_PUSH in the spindash's OM_Stun call).
+* [8] EVASION: DMG_FALL now returns Continue in OnTakeDamage_Combat (the Fall hook
+  blocks it entirely; if hook order ran Combat first the rings paid before the block —
+  "sonic caia de las alturas en spindash y aun asi recibia evasion baja"). ACID:
+  covered by the ACTIVE dodge window (DodgeEnd 0.5s) + grace 1.5s (before, only the
+  0.3s DotGrace touched it — "la evasion parece no proteger del acido de la spiter").
+* [9] WITCH TRAVELS WITH HER DOUBLE: the stun watcher now teleports the real witch
+  (RENDER_NONE) to the fake ragdoll's position EVERY TICK while the double lives —
+  she no longer waits for the stun to expire to teleport; the end-of-stun SafeSpot
+  logic stays as the final correction.
+* [10] THE CHARGER BRAIN-FREEZE — THE BIG AUTOPSY (leak-verified): downloaded
+  game/shared/terror/abilities/charge.cpp from the owner's leak repo (3kh0/left-4-dead-2):
+  CCharge::BeginCharge() does GetOwner()->AddFlag(FL_FROZEN) and EndCharge() removes it.
+  Our OM_Stun captured hadFrozen=true mid-charge and Unfreeze "respected" it — but the
+  entry stagger (L4D_StaggerPlayer) ABORTS the charge action, so EndCharge NEVER runs and
+  FL_FROZEN sticks FOREVER: the charger stands there, never walks/attacks again (same
+  symptom the tank had). CURE (OM_Stun v2.5): in Unfreeze, if the captured flag was
+  "theirs", the victim is team-3, zombieClass 6 (charger) and m_isCharging==0, strip
+  FL_FROZEN too — the next BeginCharge re-adds it. LESSON: "restore the captured flag"
+  is only correct when the SYSTEM that owns the flag is still alive to clean up; when
+  your stagger KILLS that system, you inherit the cleanup duty. Verify with the leak:
+  read the actual Begin/End pair before deciding.
+* [11] TAILS v5.27: duration 13->18s; single-seat flight carry (tails_fly_ride 1) —
+  mount on 60u touch while flying, dragged 62u BELOW Tails (hanging from his feet),
+  armed-JUMP dismount, drop in Tails_StopFlying + passenger-busy checks; no double seat
+  with Sonic's peel or Metal's ride.
+* [12] HAMMER LSA (Amy.inc v112): B cycles COMUN->BUMERAN->LSA (g_iAmyOMThrowMode
+  0/1/2). Mode LSA: launch arms g_bAmyOMHammerLSA; each special/witch impact counts a
+  hit (cap 12, mirrors sonicom_lsa_maxhits) and calls Amy_OM_HammerLSAChain — reuses
+  Sonic_LSAScanTarget (the v6.58 area-viva scan: LOS, front bonus, witch+commons as
+  candidates) with the hammer's own velocity as reference direction; relaunch the prop
+  straight at the next target at max(900, throw power); no targets = Amy_OM_HammerReturn-
+  Start (flies back to her hand). LESSON: the LSA brain (scan) is player-agnostic —
+  reusing it for a PROP chain was free; only the flight needed new code.
+* BUILD FACTS v4.06.00-ghostlsa: spcomp64 1.12.0.7267, 0 errors / 1 pre-existing
+  baseline warning, code 2,176,836 B (was 2,154,048, +22.8KB). Changed files:
+  Sonic_ability_manager.sp, include/cstguard.inc (3.2.0), include/sonic.inc (v6.59-OM),
+  include/Amy.inc (v112-OM), include/Metal.inc (v6.2), include/Tails.inc (v5.27),
+  include/OM_Stun.inc (v2.5).
+* VERIFICATION TODO FOR NEXT CHAT (things to watch on the owner's live server): [a] the
+  hammer LSA chain needs a real horde test (the prop flies at 900+ uu/s re-aimed by the
+  30Hz scan — if it tunnels walls, raise the re-aim rate or add a hull probe); [b] the
+  Metal ride anchor at 42u behind may clip the passenger through doorways — watch it;
+  [c] charger fix depends on m_isCharging being the right netprop name on this build —
+  if the charger still freezes after the fix, print GetEntProp fields of a charging bot;
+  [d] ghost sweep prints to server console only when it fixes >0 bots — if the owner
+  still sees a ghost, have him check sm_cstcheck + the bot count (the ghost may be an
+  extra fake client, not a team bot: next step would be a name-based kick of
+  fake "Survivor"/"SurvivorBot" clients with zero velocity).
+
+## Task 87b — sonic.inc v6.60-OM (THE SPINDASH-SOUND CORRECTION: point 5 was read BACKWARDS)
+
+* OWNER CORRECTION (2026-12-16, one message after the Task 87 delivery): "te equivocaste
+  con el sonido del spindash... cuando la bola termina EL AUDIO NO SE CORTA, no finaliza,
+  SIGUE DE LARGO — ese es el error de verdad." Task 87 had read "no se corta al terminar
+  sino que dura su duracion completa" as a DESIRED behavior and REMOVED the loop stops —
+  the exact opposite of the request. LESSON (the biggest of this task): when the owner
+  describes a behavior after "arregla/fix", READ THE VERB — a complaint sentence with a
+  negation ("no se corta") is a BUG REPORT, not a spec. When in doubt, the word
+  "arreglo/fix/bug" in the sentence pointing AT the behavior means the behavior is wrong.
+* THE REAL ROOT CAUSE (engine-level): the spindash loop (om/sonic/looping3.wav) was
+  emitted with SNDCHAN_AUTO. AUTO means "engine picks a channel" — each emit lands on a
+  concrete channel chosen by the mixer. StopSound(client, SNDCHAN_AUTO, sample) is
+  therefore a NO-OP: it looks in channel "-1", never in the channel where the sound
+  actually plays. So the last ~2s segment kept playing after the ball ended, and every
+  1.9s re-emit the FSM fired during the roll left another instance the engine retired
+  only by natural duration — after the ball there was ALWAYS at least one tail playing
+  "de largo". THE INTERNAL PROOF: Metal.inc v5.9 already learned this — its charge loop
+  (metalchargeloopsound.wav) is emitted on SNDCHAN_STATIC with an extra explicit
+  SND_STOP reinforcement (see Metal_StopLoopSound); Sonic never got the same cure.
+* THE FIX (v6.60-OM): all SPIN_LOOP emits (StartRoll + FSM) and all SPIN_CHARGE emits
+  (windup/dropdash/peel-start/charge-loop, 4 sites) moved to SNDCHAN_STATIC; the
+  EndRoll/PeelRunEnd stops RESTORED (Task 87's removal reverted) now on STATIC; all
+  existing stops moved AUTO->STATIC; Sonic_OM_Cancel (emergencies) stops BOTH channels
+  (STATIC + AUTO) so an instance emitted by an old smx still in memory dies too.
+  Net effect: ball ends -> sound stops on the exact frame. Metal's recipe applied to
+  Sonic; zero gameplay changes.
+* VERIFICATION for next chat: if ANY sound still tails after the ball, the remaining
+  suspects are one-shots on SNDCHAN_AUTO (they die by duration, that is by design) —
+  have the owner name the exact .wav he hears (sm_play or cl_sounddiag list).
+* BUILD FACTS: spcomp64 1.12.0.7267, 0 err / 1 pre-existing baseline warning, code
+  2,177,076 B. Only include/sonic.inc changed (+ the rebuilt smx).

@@ -462,3 +462,53 @@ tiene UNA SOLA VIDA: si el motor lo deja incapacitado por cualquier camino, se a
 (muerte + explosión), y el agarre de cornisa quedó bloqueado para los 14 personajes
 (om_ledge_block 1) para que no se cuelgue "por nada" ni los demás se agarren cuando no deben.
 Zip solo con archivos modificados/creados + memoria.
+
+## 2026-12-16 — Task 87: v4.06.00-ghostlsa (12 puntos del owner en un mensaje)
+
+- FETCH: clone 5a9673e (Task 86 state), compiler re-downloaded (spcomp64 1.12.0.7267
+  from alliedmodders GitHub release — sandbox recycled). Baseline: 0 err / 1 pre-existing
+  warning.
+- [1] cstguard 3.2.0: 4 comandos (sm_cst con sub-dispatch, sm_cstmenu interactivo,
+  sm_cstapply, sm_cstcheck); viejos = alias ocultos; el modo recordar es AUTOMATICO
+  (senal+watchdog) y la ayuda lo dice.
+- [2] GHOST-SWEEP en el manager: round_start +3s -> bots equipo 2 con render alpha<=2
+  restaurados (RENDER_NORMAL, color, glow off, lagged 1.0, WALK, FROZEN off).
+  convar om_ghost_sweep. Autopsia: senuelo prestado de pet scripts viejos sin
+  devolucion.
+- [3] Amy v112: AMY_SOUND_HAMMER_IMPACT = om/knuckles/punchstun.wav via helper 1-emision
+  (canal STATIC exclusivo + StopSound previo); aplicado al juice del impulso, los 4
+  impactos del martillo lanzado y la contra de stun Z.
+- [4] Metal v6.2: dano embestida +20% (catch/drag/slam/wall), drop stun 4.5s, cura solo
+  interrumpida por especiales/witch, RIDE de 1 jugador (asiento unico, metalom_charge_
+  ride, receta PeelCarry, drop en todos los fines).
+- [5] sonic v6.59: loop del spindash EXPIRA solo al terminar (fuera el StopSound de
+  EndRoll/PeelRunEnd; emergencias siguen cortando en OM_Cancel).
+- [6] piso 400 (Sonic_SpinSpeed = max(400, convar), default 400), sin FL_DUCKING durante
+  la bola, sin MOVETYPE_LADDER en bola y peel.
+- [7] golpes 1-2: OM_Stun_Push al especial congelado PUSH + watcher de la witch.
+- [8] DMG_FALL fuera del hook Combat (eva ya no baja en caidas); acido cubierto por la
+  eva activa + gracia 1.5s.
+- [9] la witch REAL viaja pegada a su ragdoll falso cada tick del watcher.
+- [10] OM_Stun v2.5 (AUTOPSIA CON EL LEAK charge.cpp): BeginCharge pone FL_FROZEN,
+  EndCharge lo quita; nuestro stagger mata la accion -> el flag queda pegado = charger
+  apagado. Unfreeze ahora lo quita si clase 6 + m_isCharging 0.
+- [11] Tails v5.27: vuelo 18s + asiento (colgado 62u abajo, ESPACIO suelta, drops en
+  StopFlying).
+- [12] Amy v112: B cicla 3 modos; LSA de martillo = cadena reusando Sonic_LSAScanTarget
+  (tope 12 golpes; sin objetivos = retorno a la mano).
+- BUILD: 0 err / 1 warning preexistente; 2,176,836 B. Zip con SOLO modificados:
+  Sonic_ability_manager.sp + .smx, include/{cstguard,sonic,Amy,Metal,Tails,OM_Stun}.inc,
+  CAMBIOS_40600_GhostLSA.txt, LEARNING.md, worklog.md, DECOMPILE_DICT/cache/docs.
+
+## 2026-12-16 — Task 87b: sonic.inc v6.60-OM (punto 5 leido al reves — CORREGIDO)
+
+- OWNER: "te equivocaste... cuando la bola termina EL AUDIO NO SE CORTA... SIGUE DE
+  LARGO — ese es el error de verdad." La Task 87 habia quitado los StopSound leyendo
+  el bug como deseo. REVERTIDO + causa raiz curada.
+- Causa raiz: loop en SNDCHAN_AUTO -> StopSound(AUTO) = no-op (el engine elige canal
+  real al emitir; el stop con -1 no encuentra nada). El ultimo segmento del WAV y las
+  re-emisiones de la FSM seguian sonando tras la bola.
+- Cura (receta Metal v5.9): emisiones y stops del SPIN_LOOP y SPIN_CHARGE a canal
+  FIJO SNDCHAN_STATIC; stops restaurados en EndRoll/PeelRunEnd; OM_Cancel stopea
+  AMBOS canales (migracion segura de smx viejos).
+- BUILD: 0 err / 1 warning preexistente; 2,177,076 B; smx 738,633 B.
