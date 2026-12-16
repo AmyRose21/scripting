@@ -63,7 +63,7 @@
 // v1.3 -> v1.4-OM: la sonda debe decir "v1.4-OM" (regla anti-smx-viejo).
 // CERO logica del hide tocada: el include es byte a byte el que
 // funcionaba en el 3.77.x (solo el string de version y su cabecera).
-#define PLUGIN_VERSION "4.06.00-ghostlsa"   // Task 87: CST 4 comandos + ghost sweep + Metal ride + LSA hammer
+#define PLUGIN_VERSION "4.06.01-cstauto"   // Task 88: cstguard_auto = interruptor maestro (0 = elegir personaje NO aplica amy.cfg/sonic.cfg; manual siempre vive)
 
 #pragma semicolon 1
 #pragma newdecls required
@@ -1090,12 +1090,15 @@ public Action Cmd_ShowSuiteVersion(int client, int args)
     ReplyToCommand(client, "[Sonic Suite] PathSense %s (Sentido de la Ruta: el camino al refugio/objetivo SIEMPRE visible — nativos [pathsense_chars] + admins [pathsense_admins] + TODOS [sm_pathall])", PATHSENSE_VERSION);
 
     // v4.04.10: SONDA DEL CST-GUARD EMBEBIDO — patron v3.77.57: si NO
-    // dice "3.2.0 (build 2026-12-16a)", el smx cargado es VIEJO
+    // dice "3.2.1 (build 2026-12-16b)", el smx cargado es VIEJO
     // (regla de oro anti-smx-viejo). CST montado = el probe responde.
-    ConVar wd = FindConVar("cstguard_watchdog_sec");
-    ConVar sw = FindConVar("cstguard_sweepmode");
-    ReplyToCommand(client, "[Sonic Suite] CST-Guard %s (build %s) EMBEBIDO en el manager v%s — 4 COMANDOS: sm_cst | sm_cstmenu | sm_cstapply | sm_cstcheck (v3.2.0) — MAPA OFICIAL de 14 perfiles CST | barrido %s | watchdog %.0fs | listo: %s",
+    ConVar wd  = FindConVar("cstguard_watchdog_sec");
+    ConVar sw  = FindConVar("cstguard_sweepmode");
+    ConVar cga = FindConVar("cstguard_auto");   // v3.2.1: el INTERRUPTOR MAESTRO en vivo
+    ReplyToCommand(client, "[Sonic Suite] CST-Guard %s (build %s) EMBEBIDO en el manager v%s — 4 COMANDOS: sm_cst | sm_cstmenu | sm_cstapply | sm_cstcheck (v3.2.1) — MAPA OFICIAL de 14 perfiles CST | AUTO %s (cstguard_auto %d: 0 = elegir personaje NO aplica .cfg, solo manual) | barrido %s | watchdog %.0fs | listo: %s",
         CSTG_VERSION, CSTG_BUILD, PLUGIN_VERSION,
+        (cga != null && cga.BoolValue) ? "ON" : "OFF",
+        (cga != null) ? cga.IntValue : 1,
         (sw != null && sw.IntValue == 1) ? "INTELIGENTE" : "clasico",
         (wd != null) ? wd.FloatValue : 30.0,
         CSTGuard_IsReady() ? "SI" : "todavia no (espera el arranque)");
@@ -2425,7 +2428,7 @@ public Action Command_Ability4(int client, int args)
     if (charIdx == SAGE_INDEX)
         PrintCenterText(client, "[SAGE] Habilidad 4: CARTAS DEL SUPER TANK (set AMY prestado)");
     else
-        PrintCenterText(client, "[X] Habilidad 4: Sonic (B = Light Speed Attack), Amy (B = alterna modo del martillo: bumeran <-> comun), Rouge (Onda Negra) y Kolossos (Bloqueo)");
+        PrintCenterText(client, "[X] Habilidad 4: Sonic (B = Light Speed Attack), Amy (B = cicla modo del martillo: comun -> bumeran -> LSA), Rouge (Onda Negra) y Kolossos (Bloqueo)");
     return Plugin_Handled;
 }
 
@@ -2643,7 +2646,7 @@ public void OnPlayerSelectCharacter(int client)
 
     if (charIdx == AMY_INDEX)
     {
-        PrintToChat(client, "[Amy OM] Z = GOLPE EN AREA + DEFENSA (el que te toque en %.1fs queda aturdido sin ragdoll) | C = alterna AREA <-> DASH | V = LANZAR MARTILLO (2 veces: arma y lanza) | B = ALTERNA MODO DEL MARTILLO: BUMERAN <-> COMUN", 2.0);
+        PrintToChat(client, "[Amy OM] Z = GOLPE EN AREA + DEFENSA (el que te toque en %.1fs queda aturdido sin ragdoll) | C = alterna AREA <-> DASH | V = LANZAR MARTILLO (2 veces: arma y lanza) | B = CICLA MODO DEL MARTILLO: COMUN -> BUMERAN -> LSA DE MARTILLO (el lanzado ENCADENA solo entre enemigos y vuelve a tu mano)", 2.0);
         PrintToChat(client, "[Amy OM] X = CARTAS DEL TAROT (2 de 6 — la X en cooldown te re-muestra la mano y sus efectos exactos) | BUMERAN: gira de verdad, alcance %.0fu, dano tipo CORTE, golpea en ida y vuelta | COMUN: tiro recto clasico | Cartas del super tank: sm_amysupertank | Reducciones del equipo: sm_defensas", 2325.0);
     }
 

@@ -512,3 +512,64 @@ Zip solo con archivos modificados/creados + memoria.
   FIJO SNDCHAN_STATIC; stops restaurados en EndRoll/PeelRunEnd; OM_Cancel stopea
   AMBOS canales (migracion segura de smx viejos).
 - BUILD: 0 err / 1 warning preexistente; 2,177,076 B; smx 738,633 B.
+
+## 2026-12-16 — Task 87c: cache compliance pass (golden rules 4/5)
+
+- OWNER CONTEXT: Task 87 (12-point batch) and Task 87b (point-5 correction)
+  were delivered in earlier sessions; this session verified their state via
+  git fetch (HEAD 5a9673e, no remote changes) and the memory files.
+- VERIFIED: repo smx == zip 87b smx (sha256 1c6e84b7...), repo .sp == zip 87 .sp,
+  19 new functions identified (Metal/Tails ride systems, Amy hammer LSA chain +
+  hammer impact sound helper, sonic SpinSpeed floor, cstguard menu/dispatcher,
+  manager ghost sweep). Build state: 0 err / 1 pre-existing warning.
+- FOUND NON-COMPLIANT: CACHE_function_index.txt + CACHE_suite_code.md were last
+  updated at Task 81 (pre-87); the 87b zip manifest (CAMBIOS_40601) listed
+  CACHE_function_index.txt but the zip did NOT contain it. Golden rules 4/5
+  mandate the cache be current and always shipped.
+- FIX: both caches re-generated. Index: full re-index of the 7 touched sources
+  with real line numbers (old sections superseded; untouched files keep their
+  Task 78/79 entries). Suite cache: new section 12 documenting the Task 87/87b
+  architecture (ghost sweep, cstguard 4-command dispatcher, SNDCHAN_STATIC
+  recipe, ride systems, hammer LSA, charger brain-freeze fix).
+- RE-ZIP: Task87b zip rebuilt to carry the caches it claimed (function index +
+  suite code cache), matching the CAMBIOS_40601 manifest.
+- ALSO REBUILT: the Task87 zip itself — the original 10:47 build carried the
+  PRE-87b smx (spindash sound bug). Both zips now ship the same post-87b smx
+  (sha 1c6e84b7...) + sonic.inc v6.60-OM + the re-indexed caches. Task87's
+  CAMBIOS got a "NOTA TASK 87c" install header pointing owners of the old zip
+  to update. Compile re-verified: 0 err / 2 pre-existing warnings, code size
+  2,177,076 B == shipped smx.
+
+## 2026-12-16 — Task 88: cstguard v3.2.1 + manager v4.06.01-cstauto (EL INTERRUPTOR MAESTRO)
+
+- FETCH: remoto avanzo a 92b8492 ("ss" — el owner commiteo la Task 87/87b); fuentes identicas
+  a mi arbol, mi smx 738633 (post-87b) es el correcto, el remoto quedo con el smx pre-87b.
+  Sin conflictos: mi arbol canonico.
+- PEDIDO: "hay una opcion para inhabilitar que al seleccionar un personaje no use el llamado
+  amy.cfg sonic.cfg?" — autopsia: la opcion existia A MEDIAS. cstguard_auto 0 gateaba
+  spawn/watchdog/who-evaluation/resync pero NO la LLAMADA DIRECTA de la seleccion
+  (CSTG_HandleSignal solo obedecia cstguard_signal): elegir personaje aplicaba el .cfg
+  igual. Ese era el hueco.
+- FIX (cstguard.inc v3.2.1, build 2026-12-16b): gate de cstguard_auto en CSTG_HandleSignal,
+  DESPUES del registro de identidad (cliente+steamid) y ANTES de model-check/RunPlayerCommand.
+  auto=0 = CERO applies automaticos por cualquier camino; identidad registrada igual
+  (reactivar auto=1 sana el mapa en el proximo ciclo watchdog via dirty flag). Manual
+  (sm_cstapply / sm_cstmenu / sm_cst signal) NUNCA pasa por gates.
+- VISIBILIDAD: convar description reescrita (INTERRUPTOR MAESTRO), ayuda sm_cst actualizada
+  (el bloque "siempre esta ON" ahora explica el 0/1), sm_cstcheck muestra CSTGUARD_AUTO=0
+  (modo manual), sonda sm_sjsver imprime "AUTO ON/OFF (cstguard_auto %d)" en vivo. Version
+  manager 4.06.01-cstauto.
+- DRIVE-BY (residuo Task 87): 2 textos de ayuda de Amy decian "B = ALTERNA MODO DEL MARTILLO:
+  BUMERAN <-> COMUN" — la B cicla 3 modos desde la 87. Corregidos ambos (chat de seleccion
+  + center text de habilidad 4): "COMUN -> BUMERAN -> LSA DE MARTILLO".
+- TRAMPA DEL INCLUDE STALE: el primer build compilo el cstguard.inc VIEJO del dir del
+  compilador (copiado en la 87c) — 0 errores pero 0 marcadores nuevos y stale 2026-12-16a x4.
+  El verificador de marcadores (task88_verify_smx.py, receta Task 75: stream zlib IMAGE)
+  lo pesco ANTES de entregar. Regla nueva en LEARNING: cp include/*.inc <compiler>/include/
+  es paso OBLIGATORIO pre-compilacion; un build limpio con el include equivocado es una
+  mentira verde. Resincronizado + recompilado: 11/11 marcadores OK, stale 0.
+- BUILD: spcomp64 1.12.0.7267: 0 err / 2 warnings preexistentes (documentados Task 86).
+  Code 2,177,628 B; smx 739,128 B (image 4,222,421 B). cstguard_auto se auto-guarda en
+  cfg/sourcemod/cst_skinchange.cfg (AutoExecConfig del include).
+- ENTREGABLES: Sonic_ability_manager.sp/.smx (4.06.01-cstauto), include/cstguard.inc (3.2.1),
+  CAMBIOS_40601_CstAuto.txt + memoria completa (LEARNING, worklog, DECOMPILE_DICT, caches).

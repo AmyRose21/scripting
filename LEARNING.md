@@ -1633,3 +1633,83 @@ verify before delivering; never present an untested fix as confirmed.
   have the owner name the exact .wav he hears (sm_play or cl_sounddiag list).
 * BUILD FACTS: spcomp64 1.12.0.7267, 0 err / 1 pre-existing baseline warning, code
   2,177,076 B. Only include/sonic.inc changed (+ the rebuilt smx).
+
+## Task 87c — cache compliance pass (golden rules 4/5 enforcement)
+
+* WHAT HAPPENED: Task 87 (12-point batch) and 87b (sound fix) delivered correct code but
+  left BOTH caches stale: CACHE_function_index.txt + CACHE_suite_code.md were still at
+  Task 81 state while Task 87 added ~1,000 lines across 7 files — every old indexed line
+  number for those files was silently WRONG, and the 87b zip manifest listed
+  CACHE_function_index.txt without shipping it. Golden rules 4/5 (cache ALWAYS updated,
+  ALWAYS in the zip) were violated by the delivery, not the code.
+* LESSON 1 — THE CACHE IS A DELIVERABLE, NOT AN AFTERSET: the checklist for every task
+  must include "re-index the function index for every file whose line count changed" in
+  the SAME pass as the compile check, before the zip is built. A stale index is worse
+  than no index: a future chat trusting "include/sonic.inc:1592 Sonic_OnPluginStart"
+  lands 20+ lines away from the real function and mis-reads the wrong code.
+* LESSON 2 — VERIFY THE MANIFEST AGAINST THE ZIP: CAMBIOS_*.txt "ARCHIVOS DEL ZIP" must
+  be diffed against the actual zip listing before shipping. Here the manifest promised
+  CACHE_function_index.txt and the zip did not carry it. The re-zip script now prints
+  the zip contents AND the smx identity (sha) — both checks must pass or it refuses to
+  ship (task87c_rezip.py exits non-zero on mismatch).
+* LESSON 3 — FULL REINDEX BEATS PATCHING: after ~1,000 inserted lines, patching old line
+  numbers is hopeless — the REINDEX section approach (append a dated section that
+  supersedes the old entries for the touched files, keep untouched files' sections
+  intact) is the maintainable pattern. Line numbers were VERIFIED by spot-check
+  (sed -n '4775p' etc.) against the real files before shipping.
+* LESSON 4 — GREP IS NOT AN INDEX: the extraction regex
+  (public |stock |static )?(Action|void|int|bool|float|...) Name( catches SourcePawn
+  definitions; guards against comment lines. 19 genuinely-new functions found this way
+  (Metal/Tails ride systems x5 each, Amy hammer LSA chain + impact-sound helper,
+  Sonic_SpinSpeed, cstguard dispatcher/menu, manager ghost sweep x3). The inventory
+  script lives at scripts/task87c_newfuncs.py (working-tree vs git HEAD diff).
+* STATE AFTER THIS PASS: manager 4.06.00-ghostlsa + sonic v6.60-OM + Amy v112-OM +
+  Metal v6.2 + Tails v5.27 + OM_Stun v2.5 + cstguard v3.2.0. Compile 0 err / 2
+  pre-existing warnings (halflife.inc CreateDialog deprecated + SuiteCfg_DeleteLegacyFiles
+  unused — both documented since Task 86). Code size 2,177,076 B verified identical to
+  the shipped smx. Zip 87b rebuilt WITH both caches; smx sha256 1c6e84b7... verified.
+
+## Task 88 — cstguard v3.2.1 + manager 4.06.01-cstauto (THE MASTER SWITCH)
+
+* OWNER REQUEST: "Hay una opcion para inhabilitar que al seleccionar un personaje no use el
+  llamado amy.cfg sonic.cfg entre otros?" — i.e. a way to stop the per-character .cfg profiles
+  from being applied automatically on character selection.
+* FORENSIC ANSWER: the option EXISTED HALF-DONE. The auto-apply has 5 paths: [1] the DIRECT
+  call on selection (FireCharSignal -> CSTGuard_Signal -> CSTG_HandleSignal -> RunPlayerCommand
+  -> ApplyStart), [2] spawn-check timers, [3] watchdog sweeps, [4] who-query evaluation
+  (EvaluateClient: covers defib/rescue/AFK-swaps/round sweeps/L4 legacy slots), [5] resync
+  re-announce. cstguard_auto 0 already gated paths 2-5 BUT NOT path 1 — CSTG_HandleSignal only
+  obeyed cstguard_signal. So "cstguard_auto 0" (whose description PROMISED "aplicar el cfg del
+  personaje... 1=on") still applied amy.cfg on every selection: the gap between the convar's
+  promise and its real reach was the bug.
+* THE FIX (v3.2.1): one gate added in CSTG_HandleSignal AFTER identity registration and BEFORE
+  the signal/model checks + RunPlayerCommand. cstguard_auto 0 now means: NO automatic apply on
+  ANY path (selection, spawn, watchdog, events, resync); the IDENTITY is still registered
+  (client index + steamid), so switching back to 1 self-heals the whole map on the next watchdog
+  cycle (dirty flag stays pending). MANUAL commands (sm_cstapply, sm_cstmenu, sm_cst signal)
+  bypass every gate and ALWAYS work — that is the whole point: auto off = manual mode.
+* LESSON — STALE INCLUDE DIR BIT TWICE: the first compile of this task picked up the OLD
+  cstguard.inc from work/sm112/addons/sourcemod/scripting/include/ (the copy synced during
+  Task 87c) and produced a clean build with STALE strings (2026-12-16a x4, no new markers).
+  The marker verifier (task88_verify_smx.py, Task 75 zlib-IMAGE recipe) caught it before ship.
+  RULE: `cp include/*.inc <compiler>/include/` is a REQUIRED pre-compile step in EVERY task —
+  the compiler dir is NOT auto-synced; a "0 errors" build is meaningless if it compiled the
+  wrong include. Verify marker counts, not just exit codes.
+* DESIGN NOTES for future chats: [a] Do NOT gate CSTGuard_Signal itself at the manager level
+  (FireCharSignal) — the identity registration must survive auto-off or re-enabling loses
+  everyone; that's why the gate lives INSIDE CSTG_HandleSignal after the registry writes.
+  [b] The watchdog early-returns on auto=0 (zero VScript at rest); the dirty flag stays true
+  so the next auto=1 cycle sweeps immediately. [c] sm_cstcheck who-queries are read-only and
+  still work with auto off (diagnostics must never depend on the kill-switch).
+* VISIBILITY (doctrine Task 84): sm_sjsver probe now prints "AUTO ON/OFF (cstguard_auto %d)"
+  live; sm_cst help explains the switch; sm_cstcheck headline shows CSTGUARD_AUTO=0 (modo
+  manual); convar description rewritten. A switch the owner cannot see is a switch that does
+  not exist.
+* ALSO FIXED (drive-by, Amy Task 87 residue): two help texts still said the B key "ALTERNA
+  BUMERAN <-> COMUN" when Task 87 made it cycle 3 modes — both now say COMUN -> BUMERAN ->
+  LSA DE MARTILLO (OnPlayerSelectCharacter chat + the [X] ability-4 center text).
+* BUILD FACTS: spcomp64 1.12.0.7267, 0 err / 2 pre-existing warnings (halflife.inc CreateDialog
+  deprecated + SuiteCfg_DeleteLegacyFiles unused, both documented since Task 86). Code 2,177,628
+  B. Smx 739,128 B, image 4,222,421 B. Markers 11/11 OK, stale 0. cstguard_auto auto-saves to
+  cfg/sourcemod/cst_skinchange.cfg (AutoExecConfig of the include) — NOT Sonic_Suite.cfg.
+  State after task: manager 4.06.01-cstauto + cstguard 3.2.1 (build 2026-12-16b).

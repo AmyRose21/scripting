@@ -101,8 +101,8 @@
 #include <sourcemod>
 #include <sdktools>
 
-#define CSTG_VERSION      "3.2.0"
-#define CSTG_BUILD        "2026-12-16a"
+#define CSTG_VERSION      "3.2.1"
+#define CSTG_BUILD        "2026-12-16b"
 
 #define CSTG_MAX_MAPS     8
 #define CSTG_MAX_CHARS    20
@@ -299,7 +299,7 @@ stock void CSTGuard_Init()
     }
     g_cstg_bBooted = true;
 
-    g_cstg_cvAuto       = CreateConVar("cstguard_auto",       "1",   "Auto-guard: aplicar el cfg del personaje cuando el modelo no corresponde (1=on)", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_cstg_cvAuto       = CreateConVar("cstguard_auto",       "1",   "INTERRUPTOR MAESTRO (v3.2.1): 1 = el guard aplica los .cfg (amy.cfg, sonic.cfg...) solo al seleccionar personaje, spawn, watchdog y eventos. 0 = NADA automatico (no se toca ningun modelo; los .cfg solo entran con sm_cstmenu / sm_cstapply). La identidad queda registrada igual.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_cstg_cvHumans     = CreateConVar("cstguard_humans",     "1",   "Auto-guard incluye jugadores humanos (0 = solo bots)", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_cstg_cvRetries    = CreateConVar("cstguard_retries",    "3",   "Intentos por aplicacion antes de rendirse", FCVAR_NOTIFY, true, 1.0, true, 10.0);
     g_cstg_cvRetryDelay = CreateConVar("cstguard_retrydelay", "1.0", "Segundos entre verificacion y reintento", FCVAR_NOTIFY, true, 0.5, true, 5.0);
@@ -1148,6 +1148,23 @@ bool CSTG_HandleSignal(int client, const char[] rawKey, const char[] source)
 
     LogMessage("[CST-Guard] %s: %s ES \"%s\" -> %s", source, who, key, g_cstg_CharCfg[k]);
 
+    // v3.2.1 — EL INTERRUPTOR MAESTRO (pedido del owner 2026-12-16: "hay una
+    // opcion para inhabilitar que al seleccionar un personaje no use el
+    // llamado amy.cfg sonic.cfg...?"). cstguard_auto 0 apaga TODO lo
+    // automatico: esta llamada directa (el hueco historico: antes solo
+    // obedecia a cstguard_signal), el spawn-check, el watchdog, los recheck
+    // de defib/rescate y el resync. La IDENTIDAD se registra igual (la
+    // señal queda guardada): al reactivar cstguard_auto 1, el guard re-aplica
+    // el perfil en el proximo evento sin perder a nadie. Los comandos
+    // MANUALES (sm_cstapply / sm_cstmenu / sm_cst signal) NO pasan por aqui
+    // y siguen funcionando siempre.
+    if (!g_cstg_cvAuto.BoolValue)
+    {
+        LogMessage("[CST-Guard] %s: señal de \"%s\" registrada pero cstguard_auto=0: NO se ejecuta %s (modo manual: usa sm_cstmenu o sm_cstapply)",
+                   source, who, g_cstg_CharCfg[k]);
+        return true;
+    }
+
     // v3.0.2 — LLAMADA DIRECTA (pedido del owner: "cuando se seleccione un
     // personaje se llamara directamente el sm_<cfg disponible>"): la señal
     // del manager es la AUTORIDAD y se ejecuta EN EL ACTO. El bloqueo antiguo
@@ -1525,8 +1542,10 @@ public Action CSTG_Cmd_Info(int client, int args)
     ReplyToCommand(client, "[CST] 2) sm_cstmenu          — MENU: lista de skins y aplica al toque");
     ReplyToCommand(client, "[CST] 3) sm_cstapply <perfil.cfg> [jugador|#userid] — aplicar a mano (sin target: a vos)");
     ReplyToCommand(client, "[CST] 4) sm_cstcheck         — diagnostico completo (identidades + survivors + CST)");
-    ReplyToCommand(client, "[CST] El MODO AUTO (recordar CST en cada cambio de personaje) siempre esta ON:");
-    ReplyToCommand(client, "[CST]   al elegir personaje el manager SENALA al guard (aplica tu %s.cfg solo) y el", "personaje");
+    ReplyToCommand(client, "[CST] El MODO AUTO (aplicar tu %s.cfg al elegir personaje / spawn / watchdog) es el", "personaje");
+    ReplyToCommand(client, "[CST]   INTERRUPTOR cstguard_auto: 1 = ON (default). 0 = OFF: elegir personaje NO aplica");
+    ReplyToCommand(client, "[CST]   ningun .cfg automaticamente (identidad registrada igual; aplica manual con sm_cstmenu / sm_cstapply).");
+    ReplyToCommand(client, "[CST]   Con cstguard_auto 1 el guard aplica tu %s.cfg solo y el", "personaje");
     ReplyToCommand(client, "[CST]   watchdog (cstguard_watchdog 1) re-verifica cada %.0fs sin que toques nada.",
                    (g_cstg_cvWatchdogSec != null) ? g_cstg_cvWatchdogSec.FloatValue : 30.0);
     ReplyToCommand(client, "[CST] mapa personajes: %s", (strlen(clist) > 0 ? clist : "(vacio)"));
@@ -2029,8 +2048,11 @@ public Action CSTG_Cmd_Check(int client, int args)
     char dyn[384];
     CSTG_DynamicList(dyn, sizeof(dyn));
     ReplyToCommand(client, "[CST-Guard] comandos dinamicos: %s", dyn);
-    ReplyToCommand(client, "[CST-Guard] auto=%d humanos=%d intentos=%d delay=%.1f",
-                   g_cstg_cvAuto.IntValue, g_cstg_cvHumans.IntValue, g_cstg_cvRetries.IntValue, g_cstg_cvRetryDelay.FloatValue);
+    // v3.2.1: el estado del INTERRUPTOR MAESTRO se ve primero y sin rodeos
+    ReplyToCommand(client, "[CST-Guard] CSTGUARD_AUTO=%d (%s) humanos=%d intentos=%d delay=%.1f",
+                   g_cstg_cvAuto.IntValue,
+                   g_cstg_cvAuto.BoolValue ? "AUTO ON: cfg al elegir personaje/spawn/watchdog" : "AUTO OFF: SOLO manual (sm_cstmenu / sm_cstapply)",
+                   g_cstg_cvHumans.IntValue, g_cstg_cvRetries.IntValue, g_cstg_cvRetryDelay.FloatValue);
     return Plugin_Handled;
 }
 

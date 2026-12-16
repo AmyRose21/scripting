@@ -339,3 +339,125 @@ owner's passive is about the incap state and the death explosion, not defib. (f)
 warning. -z0 markers: manager '4.05.00-cornisa' x3 / 'om_ledge_block' x2 /
 'L4D_OnLedgeGrabbed' x1; MusicDirector '1.6.0-unificado' x3 / 'relevo: musica para todos
 terminada' x1. The MusicDirector is a SEPARATE plugin (l4d_MusicDirector.smx), not embedded.
+
+## 12. Task 87 + 87b — v4.06.00-ghostlsa + sonic v6.60-OM (THE 12-POINT BATCH)
+
+Owner message: 12 numbered points in one batch (CST commands simplified to 4,
+ghost survivor fixed, Amy hammer sound = Knuckles charged punch, Metal charge
++20%/4.5s/1-rider, spindash sound + 400-speed floor + knockback + eva fixes,
+witch real-body teleport, charger brain-freeze autopsy with the engine leak,
+Tails 18s flight + 1 rider, Amy hammer LSA 3rd mode). Task 87b corrected point
+5 which had been read BACKWARDS (owner: "el audio NO se corta, SIGUE DE
+LARGO"): StopSound restored + root cause cured (SNDCHAN_AUTO stop is a no-op;
+all spin loop/charge emissions and stops moved to fixed SNDCHAN_STATIC).
+
+### New moving parts added by Task 87 (what connects to what)
+
+- `Sonic_ability_manager.sp` v4.06.00-ghostlsa:
+  - `OM_GhostSweep_Register` (sp:2075) + `OM_GhostSweep_RoundStart` (sp:2084) +
+    `T_OMGhostSweep` (sp:2095): ghost-survivor sweeper. round_start +3s scans
+    team-2 bots with render alpha <= 2 (leftover invisible decoys from the old
+    pet-script era) and restores them (RENDER_NORMAL, color, glow off, lagged
+    1.0, WALK, unfrozen). Convar `om_ghost_sweep` (default 1). THIS IS THE FIX
+    FOR THE INVISIBLE "(Survivor)" — it self-heals the map on every round start
+    instead of chasing the pet script.
+- `include/cstguard.inc` v3.2.0 — 4 commands total:
+  - `sm_cst` = THE dispatcher (`CSTG_TryDispatch` inc:1557): `sm_cst`,
+    `sm_cst maps`, `sm_cst apply`, `sm_cst apply <name>`, `sm_cst check`,
+    `sm_cst help` all resolve through it. Old commands (sm_cstapply,
+    sm_cstcheck) kept as hidden aliases.
+  - `sm_cstmenu` (`CSTG_Cmd_Menu` inc:1636 + `CSTG_MenuHandler` inc:1679):
+    interactive menu; non-admins can view their skin.
+  - Remember mode is AUTOMATIC (signal + watchdog) — no command needed.
+  - Guard mode (re-apply CST on every character switch) is the default and is
+    managed from the same dispatcher/help.
+- `include/sonic.inc` v6.60-OM:
+  - `Sonic_SpinSpeed` (inc:4775): speed floor — spindash speed is now
+    max(convar, 400); crouching/walking no longer slow the ball, no ladder
+    movement during ball or peel.
+  - Task 87b: ALL spindash loop/charge sounds emitted and stopped on
+    SNDCHAN_STATIC (fixed channel) — the StopSound at EndRoll/PeelRunEnd now
+    actually cuts the loop; OM_Cancel stops BOTH channels.
+- `include/Amy.inc` v112-OM:
+  - `Amy_PlayHammerImpact` (inc:1471): one-shot helper (exclusive STATIC
+    channel + StopSound first) playing `om/knuckles/punchstun.wav` — the
+    Knuckles charged-punch sound, played ONCE per impact (juice, thrown-hammer
+    4 impacts, stun counter). No more ear-splitting repeat.
+  - `Amy_OM_HammerLSAChain` (inc:11326): hammer LSA mode — thrown hammer
+    chains from enemy to enemy (max 12 hits) reusing `Sonic_LSAScanTarget`
+    for targeting intelligence, returns to Amy's hand when no target remains.
+- `include/Metal.inc` v6.2:
+  - `Metal_PassengerBusy` (inc:884) / `Metal_HasPassenger` (inc:897) /
+    `Metal_RideScan` (inc:911) / `Metal_RideDrag` (inc:944) /
+    `Metal_RideDrop` (inc:992): charge now carries exactly 1 player (unique
+    seat, convar `metalom_charge_ride`); +20% damage on catch/drag/slam/wall;
+    drop stun 7 -> 4.5s; heal only interrupted by specials/witch.
+- `include/Tails.inc` v5.27 — same ride recipe for flight:
+  - `Tails_PassengerBusy` (inc:3313) / `Tails_HasPassenger` (inc:3325) /
+    `Tails_RideScan` (inc:3338) / `Tails_RideDrag` (inc:3368) /
+    `Tails_RideDrop` (inc:3402): flight duration 18s (convar
+    `tails_fly_duration`), carries 1 player hung from the feet, SPACE to let
+    go, all end paths drop the passenger.
+- `include/OM_Stun.inc` v2.5:
+  - Charger brain-freeze fix: stagger during charge leaves FL_FROZEN stuck
+    on (from the engine leak: BeginCharge sets FL_FROZEN, EndCharge clears
+    it; our stagger kills the action so the flag stays). Unfreeze now clears
+    it for class 6 (charger) with m_isCharging == 0. Tank covered too.
+- Witch (sonic.inc watcher): the REAL witch is teleported every watcher tick
+  to stick to her fake ragdoll — the original body now goes where the fake
+  ragdoll goes, no longer waits for the stun to end.
+
+### Task 87b — the sound-channel lesson (MUST-READ before touching sounds)
+
+SNDCHAN_AUTO means "engine picks a channel at emit time". StopSound with
+SNDCHAN_AUTO never finds the sound (it stops channel -1, a no-op). A loop on
+AUTO therefore plays its full WAV tail and every FSM re-emit keeps piling up.
+FIX RECIPE (already used by Metal v5.9, now applied everywhere):
+emit loops/charges on SNDCHAN_STATIC and stop them on SNDCHAN_STATIC; stop
+BOTH channels on emergency cancel for migration safety from old smx builds.
+Golden rule 6 (test until sure): verify in-game that the ball sound cuts at
+the exact frame the ball dies — if anything keeps playing, audit which emit
+still uses AUTO.
+
+## 13. Task 88 — cstguard v3.2.1 + manager 4.06.01-cstauto (EL INTERRUPTOR MAESTRO)
+
+Owner request: disable the automatic per-character .cfg application (amy.cfg,
+sonic.cfg, ...) on character selection. Forensic answer: the option existed
+HALF-DONE — cstguard_auto 0 gated spawn-check / watchdog / who-evaluation /
+resync, but the DIRECT call on selection (CSTG_HandleSignal -> RunPlayerCommand
+-> ApplyStart) only obeyed cstguard_signal. The convar promised "aplicar el cfg
+del personaje... 1=on" but left the main path alive.
+
+### What the switch does now (single gate added in CSTG_HandleSignal)
+
+- `cstguard_auto 1` (default): everything as before — selecting a character
+  applies its .cfg instantly, watchdog re-verifies, spawn/defib/rescue/AFK
+  re-check, resync re-announces.
+- `cstguard_auto 0`: NO automatic apply on ANY path. Identity (client index +
+  steamid) is STILL registered — re-enabling to 1 self-heals the whole map on
+  the next watchdog cycle (dirty flag stays pending). Watchdog early-returns
+  (zero VScript at rest). who-queries for sm_cstcheck stay read-only.
+- MANUAL ALWAYS WORKS: sm_cstmenu, sm_cstapply, sm_cst signal never pass a
+  gate. auto=0 is "manual mode", not "CST off".
+- Persistence: cstguard_auto lives in cfg/sourcemod/cst_skinchange.cfg (the
+  include's AutoExecConfig), NOT in Sonic_Suite.cfg.
+
+### Where things live now
+
+- The gate: include/cstguard.inc CSTG_HandleSignal — after the identity
+  registry writes, before CSTG_ModelMatchesCfg/CSTG_RunPlayerCommand.
+- Visibility (doctrine Task 84): sm_sjsver prints "AUTO ON/OFF
+  (cstguard_auto %d)" live via FindConVar; sm_cst help explains the 0/1;
+  sm_cstcheck headline shows CSTGUARD_AUTO=0 (modo manual).
+- Drive-by fix (Task 87 residue): Amy B-key help texts (selection chat +
+  ability-4 center text) updated to the 3-mode cycle COMUN -> BUMERAN ->
+  LSA DE MARTILLO (they still said the old 2-mode toggle).
+
+### The stale-include trap (MUST-READ before every compile)
+
+work/sm112/addons/sourcemod/scripting/include/ is a COPY, not a symlink. The
+first Task 88 build compiled the OLD cstguard.inc (0 errors, stale strings).
+`cp include/*.inc <compiler>/include/` is a REQUIRED pre-compile step; after
+building verify marker counts in the decompressed IMAGE with
+scripts/task88_verify_smx.py (Task 75 zlib recipe) — raw grep on the .smx
+always counts 0 because the file is compressed.

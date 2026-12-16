@@ -208,3 +208,20 @@ include/sonic.inc (v6.60-OM)
   Sonic_EndRoll / Sonic_PeelRunEnd StopSound restored        -> Task 87's removal REVERTED (the request was a bug report read backwards: "el audio NO se corta, sigue de largo")
   Sonic_OM_Cancel stops BOTH channels (STATIC+AUTO)           -> emergency path also kills instances from an old smx still in memory
   LEARNING.md Task 87 bullet [5]                              -> rewritten as MISREAD AND REVERTED BY TASK 87b + the backwards-reading lesson
+
+
+== Task 88 (2026-12-16) — cstguard v3.2.1 + manager v4.06.01-cstauto dictionary ==
+include/cstguard.inc (v3.2.1, build 2026-12-16b)
+  cstguard_auto (description rewritten)          -> MASTER SWITCH: 0 = NO auto .cfg on selection/spawn/watchdog/events; manual sm_cstmenu/sm_cstapply only; identity still registered
+  CSTG_HandleSignal +cstg_cvAuto gate            -> THE fix: after identity write, before model-check/RunPlayerCommand; log 'señal de "%s" registrada pero cstguard_auto=0: NO se ejecuta %s'
+  sm_cst help block                              -> now explains the switch (was 'siempre esta ON')
+  CSTG_Cmd_Check status                          -> 'CSTGUARD_AUTO=%d (%s)' with 'AUTO OFF: SOLO manual (sm_cstmenu / sm_cstapply)' / 'AUTO ON: cfg al elegir personaje/spawn/watchdog'
+Sonic_ability_manager.sp (v4.06.01-cstauto)
+  sm_sjsver CST probe                            -> 'AUTO %s (cstguard_auto %d: 0 = elegir personaje NO aplica .cfg, solo manual)' — FindConVar read, live
+  PLUGIN_VERSION '4.06.01-cstauto' x3            -> replace marker (stale '4.06.00-ghostlsa' must be x0)
+  Amy B-key texts fixed                          -> 'CICLA MODO DEL MARTILLO: COMUN -> BUMERAN -> LSA DE MARTILLO' (selection chat) + 'comun -> bumeran -> LSA' (center text) — Task 87 residue
+BUILD FACTS: code 2,177,628 B / smx 739,128 B / image 4,222,421 B (zlib). Markers 11/11 in,
+0 stale ('4.06.00-ghostlsa' x0, '2026-12-16a' x0, '3.2.0' only as part of 'v3.2.0' history
+strings). cstguard_auto persists in cfg/sourcemod/cst_skinchange.cfg (AutoExecConfig), NOT
+Sonic_Suite.cfg. Verify with scripts/task88_verify_smx.py (Task 75 recipe) — raw grep on the
+compressed .smx always counts 0.

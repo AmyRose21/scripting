@@ -1,0 +1,67 @@
+CAMBIOS_40601_CstAuto.txt — Task 88 (2026-12-16) — cstguard v3.2.1 + manager v4.06.01-cstauto
+==============================================================================
+
+EL INTERRUPTOR MAESTRO (pedido del owner: "hay una opcion para inhabilitar
+que al seleccionar un personaje no use el llamado amy.cfg sonic.cfg?")
+------------------------------------------------------------------------------
+LA RESPUESTA CORTA: si, ya existe el convar cstguard_auto — pero estaba a
+medias: apagaba el spawn-check, el watchdog y los re-chequeos, PERO NO la
+llamada directa del menu de personajes (esa solo obedecia a cstguard_signal).
+O sea: cstguard_auto 0 prometia "no aplicar el cfg" y aun asi elegir Amy te
+aplicaba el amy.cfg. Este build cierra ese hueco.
+
+QUE HACE AHORA EL INTERRUPTOR (cstguard_auto, se cambia en consola y se
+auto-guarda en cfg/sourcemod/cst_skinchange.cfg):
+  cstguard_auto 1 (default) -> todo como siempre: elegir personaje aplica
+      tu .cfg al instante, el watchdog re-verifica, spawn/defib/rescate
+      re-chequean.
+  cstguard_auto 0 -> NADA automatico: elegir personaje NO aplica ningun
+      .cfg (ni spawn, ni watchdog, ni eventos). La IDENTIDAD queda
+      registrada igual, asi que si lo vuelves a 1 el guard sana el mapa
+      solo en el proximo ciclo del watchdog (no pierde a nadie).
+      IMPORTANTE: NO es "CST apagado" — es MODO MANUAL:
+        sm_cstmenu   -> menu interactivo de skins (sigue aplicando al toque)
+        sm_cstapply  -> aplicar a mano cualquier perfil.cfg
+        sm_cst signal -> senal manual
+      Esos 3 comandos NUNCA pasan por el interruptor: siempre funcionan.
+
+DONDE SE VE (regla anti-modulo-invisible):
+  - sm_sjsver: la sonda del CST-Guard ahora imprime
+    "AUTO ON (cstguard_auto 1...)" / "AUTO OFF (...solo manual)" EN VIVO.
+    Debe decir: CST-Guard 3.2.1 (build 2026-12-16b) + manager 4.06.01-cstauto.
+  - sm_cst: la ayuda explica el interruptor y el modo manual.
+  - sm_cstcheck: primera linea de estado "CSTGUARD_AUTO=0 (AUTO OFF: SOLO
+    manual...)" / "CSTGUARD_AUTO=1 (AUTO ON...)".
+  - Al elegir personaje con auto=0 el LOG del server dice:
+    "senal de X registrada pero cstguard_auto=0: NO se ejecuta amy.cfg".
+
+ADEMAS (residuo de la Task 87 corregido al paso):
+  Los 2 textos de ayuda de Amy decian que la B "alterna BUMERAN <-> COMUN"
+  cuando desde la Task 87 la B CICLA 3 modos. Corregidos ambos:
+  "B = CICLA MODO DEL MARTILLO: COMUN -> BUMERAN -> LSA DE MARTILLO".
+
+COMPILACION
+  spcomp64 1.12.0.7267: 0 errores / 2 warnings preexistentes del baseline
+  (halflife.inc CreateDialog deprecated + SuiteCfg_DeleteLegacyFiles unused,
+  documentados desde la Task 86). Codigo: 2,177,628 B.
+  Marcadores verificados en el smx descomprimido (11/11 presentes, 0 stale):
+  '4.06.01-cstauto' x3, '3.2.1' x8, '2026-12-16b' x4, gate log x1,
+  'CSTGUARD_AUTO=%d' x1. Stale fuera: '4.06.00-ghostlsa' x0, '2026-12-16a' x0.
+
+INSTALACION
+  - Reemplazar Sonic_ability_manager.smx (el guard vive embebido).
+  - sm_sjsver debe decir: manager 4.06.01-cstauto + CST-Guard 3.2.1
+    (build 2026-12-16b). Si dice otra cosa, el smx es viejo.
+  - PRUEBA DEL OWNER: (1) cstguard_auto 0 en consola -> elegir Amy ->
+    NO se aplica el amy.cfg (modelo L4D2 normal, habilidades Amy intactas).
+    (2) sm_cstmenu -> aplicas amy.cfg A MANO cuando quieras. (3)
+    cstguard_auto 1 -> el watchdog re-aplica tu .cfg solo en el proximo
+    ciclo (<=30s o al primer spawn/sonda).
+
+ARCHIVOS DEL ZIP (solo lo que esta tarea toco — regla de oro 2)
+  Sonic_ability_manager.sp    <- v4.06.01-cstauto (sonda + textos Amy)
+  Sonic_ability_manager.smx   <- el build nuevo
+  include/cstguard.inc        <- v3.2.1 (EL GATE)
+  CAMBIOS_40601_CstAuto.txt, LEARNING.md, worklog.md, DECOMPILE_DICT.txt,
+  CACHE_function_index.txt (REINDEX v4.06.01 de los 2 fuentes tocados),
+  CACHE_suite_code.md (seccion 13: mapa del interruptor).
