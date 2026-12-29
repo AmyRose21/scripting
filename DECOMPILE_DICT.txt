@@ -267,3 +267,11 @@ LESSON: never reuse a CHARACTER's scan for a PROJECTILE ability — it bakes in
 the character's frame of reference (eyes, his convar, his counters). And when
 adding a mode to a cycle, grep every message branch keyed on the old boolean
 pair: the v108 banner predated mode 2 and lied about it.
+
+
+# ===== Sonic_ability_manager.smx — 4.06.04-netlean (Task 91, 2026-12-29) =====
+# Compilado con spcomp 1.12.0.7267 (Linux). Imagen descomprimida (zlib desde dataoffs del header SMX v1).
+# BUILD: rc=0, errors=0, warnings=2 (new 0: halflife.inc:655 w234 + SuiteCfg_DeleteLegacyFiles w203, both pre-existing), code=2188140 B, data=1308088 B, smx 742519 B, image 4276431 B, sha256 74afc2f97f4791ebf20a9747baf0b1b76bf108fc8cf38daedf11b5828196a3c2 -> PASS (spcomp 1.12.0.7267 Linux)
+# Markers in the decompressed image: 4.06.04-netlean x3 OK, v6.62-OM x1 OK, OM_HintText x2 OK, OM_SetView x2 OK, OM_Net_ResetClient x2 OK, v114-OM x1 OK; stale 4.06.03-lsafix x0 OK, v6.61-OM x0 OK
+# Simbolos nuevos en la imagen: OM_HintText, OM_SetView, OM_SetIntIfChanged, OM_Net_ResetClient (include/OM_Net.inc v1.0-OM).
+# Simbolos retirados de la ruta por frame: SetClientViewEntity + SetEntProp(m_iFOV/m_iFOVStart) en Sonic_LSACamThink.

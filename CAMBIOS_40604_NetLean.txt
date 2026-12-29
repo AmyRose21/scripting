@@ -1,0 +1,62 @@
+CAMBIOS 4.06.04-netlean — NET LEAN (Task 91, 2026-12-29) — suite Sonic / L4D2 listen server
+=====================================================================
+
+QUÉ SE ENTREGA (solo archivos modificados/creados):
+  plugins/Sonic_ability_manager.smx   4.06.04-netlean (reemplaza al 4.06.03-lsafix)
+  scripting/Sonic_ability_manager.sp  fuente
+  scripting/include/OM_Net.inc        NUEVO v1.0-OM: helpers de higiene de red
+  scripting/include/sonic.inc         v6.62-OM
+  scripting/include/Sally.inc         (barras de escudo)
+  LEARNING.md / CACHE_suite_code.md / CACHE_function_index.txt / DECOMPILE_DICT.txt / worklog.md
+  CAMBIOS_40604_NetLean.txt (este archivo) · scripts/ · NET_AUDIT_40604.txt (censo completo)
+
+QUÉ CAMBIA EN EL JUEGO:
+  1. CÁMARA DEL LSA (Sonic, tecla B): la cámara de persecución re-enviaba la orden de vista
+     (SetView, mensaje CONFIABLE) y dos escrituras de FOV CADA FRAME (60-100 mensajes
+     confiables por segundo). Ahora la vista se envía solo cuando cambia de objetivo (+ un
+     re-envío de seguro cada 1 s) y el FOV solo cuando difiere. Visual IDÉNTICO.
+     NOTA: esta cura ya existía en la v6.57 (Task 77) y se había perdido en una de las
+     reconstrucciones; vuelve como parte de OM_Net.
+  2. ESCUDOS DE SALLY: el aviso "Fire Shield HP" se mandaba por el canal confiable en CADA
+     tick de 0.1 s (la condición vieja no limitaba nada). Ahora solo se manda cuando el texto
+     cambia (máx. 10 por segundo) o cada 1 s si no cambia. Mismo texto en pantalla.
+  NADA de FX fue tocado (sprites, sonidos, partículas, daños, tiempos).
+
+BUILD: rc=0, errors=0, warnings=2 (new 0: halflife.inc:655 w234 + SuiteCfg_DeleteLegacyFiles w203, both pre-existing), code=2188140 B, data=1308088 B, smx 742519 B, image 4276431 B, sha256 74afc2f97f4791ebf20a9747baf0b1b76bf108fc8cf38daedf11b5828196a3c2 -> PASS (spcomp 1.12.0.7267 Linux)
+Markers in the decompressed image: 4.06.04-netlean x3 OK, v6.62-OM x1 OK, OM_HintText x2 OK, OM_SetView x2 OK, OM_Net_ResetClient x2 OK, v114-OM x1 OK; stale 4.06.03-lsafix x0 OK, v6.61-OM x0 OK
+  Compilado con spcomp 1.12.0.7267 (el mismo de las tareas anteriores).
+
+HECHO DE MOTOR VERIFICADO EN LA FUENTE REAL DE L4D2 (espejo 3kh0/left-4-dead-2):
+  el mensaje "127.0.0.1:27015:send reliable stream overflow" lo imprime CNetChan::TransmitBits
+  (engine/net_chan.cpp:1916-1919) cuando se desborda el canal CONFIABLE DE SALIDA del propio
+  canal; la IP 127.0.0.1:27015 es la del servidor vista desde el cliente (el cliente local se
+  conecta con "connect localhost:puerto" y el motor sustituye localhost por 127.0.0.1). El
+  canal del servidor hacia el cliente local imprimiría "loopback:...". CONCLUSIÓN: lo que
+  desborda es lo que el CLIENTE envía al servidor (comandos de tecla, setinfo, CRCs de
+  sv_pure...), NO lo que el suite manda. El suite solo produce ahí un comando corto por
+  pulsación de tecla de habilidad. El gobernador (om_reliable_governor) sigue siendo la
+  protección de red del servidor.
+
+CENSO DE TRÁFICO DEL SUITE (llamadas estáticas, manager + includes que compila):
+  mensajes confiables 918 · temp-entities 386 · sonidos 464 · precaches 147 · entidades 2204
+  · timers 231. Ya están limitados por cambio de contenido: HUD del manager (T_OMStatusHUD),
+  barra SBar (chat con throttle), MusicDirector. Puntos calientes por frame detectados por la
+  auditoría (NO tocados por la regla "no modificar FX" — candidatos para la siguiente pasada,
+  con tu visto bueno): Sonic_PeelTinyBall (20-30 env_sprite creados/borrados por segundo al
+  correr en modo bola, activado por defecto), Sonic_PeelChargeDust (40/s durante la carga),
+  la batería de sprites de Sonic_PeelCloudTick (~100/s, solo con sonicom_peel_nube 0), la
+  cadena de TE de los pies en Sonic_TETick (1 TE por frame por pie), los fallbacks de
+  brillos de stun (OM_Stun 60 TE/s y estrellas de bruja 30 TE/s). Conversión recomendada:
+  TE_SetupGlowSprite (sin edict) en vez de env_sprite.
+
+AUDITORÍAS INTEGRADAS (las 4 lanzadas): sonic-core (sonic.inc, Speed_sonic, SBar, OM_Stun, Witch_Flight,
+  PathSense, AvatarHide), Amy/Sally/Doll/Cream/Shadow/Sage y Metal/Tails/Knuckles/Blaze —
+  resumen en LEARNING Task 91, y la cuarta (Silver/Rouge/Kolossos/Eggman/cstguard/manager) llegó al
+  cierre y quedó registrada ahí también: 2 HIGH condicionales NO aplicados — texto por frame de
+  Kolossos_BlockStateThink si el cleanse no limpia el puntero, y la barra SBar a 5 msg/s SOLO si
+  pones sbar_channel 1 (el canal 0 por defecto ya está limitado) — más 11 MEDIUM de FX/CPU.
+  No se pudo probar en un servidor real: la verificación es de compilación + auditoría del
+  binario. El archivo work/NET_AUDIT_40604.txt trae el censo completo por archivo y función.
+
+INSTALACIÓN: cerrar el servidor (o sm plugins unload Sonic_ability_manager), copiar el .smx a
+  addons/sourcemod/plugins/ y arrancar. sm_sjsver debe decir 4.06.04-netlean y "v6.62-OM".

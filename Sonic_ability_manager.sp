@@ -63,7 +63,7 @@
 // v1.3 -> v1.4-OM: la sonda debe decir "v1.4-OM" (regla anti-smx-viejo).
 // CERO logica del hide tocada: el include es byte a byte el que
 // funcionaba en el 3.77.x (solo el string de version y su cabecera).
-#define PLUGIN_VERSION "4.06.03-lsafix"   // Task 90: LSA de martillo de verdad (Amy v114-OM: comunes alimentan la cadena + scan propio centrado en el martillo + banner 3 vías; sonic v6.61-OM: blindaje del scan del LSA)
+#define PLUGIN_VERSION "4.06.04-netlean"   // Task 90: LSA de martillo de verdad (Amy v114-OM: comunes alimentan la cadena + scan propio centrado en el martillo + banner 3 vías; sonic v6.61-OM: blindaje del scan del LSA)
 
 #pragma semicolon 1
 #pragma newdecls required
@@ -326,6 +326,7 @@ public void OnClientPostAdminCheck(int client)
     }
 }
 
+#include <OM_Net>
 #include <OM_Stun>
 #include <colors>
 #include <SBar>
@@ -1176,6 +1177,7 @@ public void OnMapStart()
     {
         g_bOMSpawned[i] = false;
         g_bOMMenuPending[i] = false;
+        OM_Net_ResetClient(i);
     }
 
     g_bSuiteCfgLoading = true;
@@ -1258,6 +1260,7 @@ public void OnClientPutInServer(int client)
     g_bSonicHeroMode[client] = false;
     g_bOMSpawned[client] = false;
     g_bOMMenuPending[client] = false;
+    OM_Net_ResetClient(client);
 
     Sonic_OnClientPutInServer(client);
     Tails_OnClientPutInServer(client);
@@ -1313,6 +1316,7 @@ public void OnClientDisconnect(int client)
     g_flNextAllowed[client] = 0.0;
     g_bOMSpawned[client] = false;
     g_bOMMenuPending[client] = false;
+    OM_Net_ResetClient(client);
 }
 
 public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast)

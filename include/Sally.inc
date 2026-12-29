@@ -830,7 +830,10 @@ public Action T_SallyThink(Handle timer)
             // Mostrar HP en pantalla cada 0.5s
             if (now >= g_fFireBoostEndTime[i] + 0.5)
             {
-                PrintHintText(i, "Fire Shield HP: %.0f / %.0f",
+                // Task 91: the old condition was not a rate limiter (always
+                // true) -> one RELIABLE HintText per 0.1 s tick; OM_HintText
+                // sends only on change (<=10 Hz) or every 1 s when unchanged
+                OM_HintText(i, "Fire Shield HP: %.0f / %.0f",
                     g_fFireShieldHP[i], g_cvSallyFireMaxHP.FloatValue);
             }
         }
@@ -848,7 +851,7 @@ public Action T_SallyThink(Handle timer)
             // Mostrar HP en pantalla cada 0.5s
             if (now >= g_fWaterNextRegenTick[i] - 0.5)
             {
-                PrintHintText(i, "Water Shield HP: %.0f / %.0f",
+                OM_HintText(i, "Water Shield HP: %.0f / %.0f",
                     g_fWaterShieldHP[i], g_cvSallyWaterMaxHP.FloatValue);
             }
 

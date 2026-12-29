@@ -1812,3 +1812,112 @@ verify before delivering; never present an untested fix as confirmed.
 * STATE AFTER TASK: manager 4.06.03-lsafix + Amy v114-OM + sonic v6.61-OM +
   cstguard 3.2.1. B cycles COMÚN -> BUMERAN -> LSA; LSA chains with commons,
   centers on the hammer, banner honest.
+
+
+## Task 91 — manager 4.06.04-netlean + sonic v6.62-OM + OM_Net v1.0-OM (NET LEAN: the general efficiency pass)
+
+* OWNER ORDER (verbatim): "optimizar el codigo de sonicmanager y todos sus allegados con la
+  finalidad de que sea mas eficiente menos tosco y mucho menos demandante para la pinche red
+  de l4d2 que casi siempre coloca overflow".
+* ENGINE FACT, NOW VERIFIED IN THE REAL L4D2 TREE (owner's support link
+  github.com/3kh0/left-4-dead-2, branch main — NOT the 2017 reference): `"%s:send reliable
+  stream overflow"` is printed by `CNetChan::TransmitBits` (engine/net_chan.cpp:1916-1919)
+  when the channel's OWN outgoing reliable stream (`m_StreamReliable`) is overflowed; it
+  then returns 0 (sends nothing) until the stream is cleared. The local client connects with
+  `connect localhost:<port>` (host.cpp:5094) and `NET_StringToAdr` substitutes `127.0.0.1`
+  for `localhost` (net_ws.cpp), so the CLIENT channel prints `127.0.0.1:27015:...`; loopback
+  packets carry `NA_LOOPBACK` sender addresses (net_ws.cpp NET_GetLoopPacket) which print as
+  `loopback` (tier1/netadr.cpp:106) — so the server-side channel for the host client would
+  print `loopback:send reliable stream overflow`. CONCLUSION (now high confidence): the
+  owner's message is the host CLIENT's reliable stream to the server. Client->server reliable
+  writers in the tree: NET_StringCmd (baseclientstate.cpp:1467 SendStringCmd — forwarded
+  console commands), NET_SetConVar (cl_main.cpp:3544, userinfo cvar changes), CLC_RespondCvarValue
+  (baseclientstate.cpp:2210-2261), CLC_ListenEvents (:781), CLC_Move (cl_main.cpp:2512, sent
+  via SendNetMsg — reliability class not in the fetched files), CheckFileCRCsWithServer
+  (host.cpp:2870 call site only; the body is NOT in baseclientstate.cpp in this tree either —
+  still open). The suite's own client->server footprint = one short string cmd per ability
+  key press (the 9 `bind` lines run client-side and are not forwarded). Server->client
+  usermessages CANNOT produce this print — they can only choke the server channel.
+* THE CENSUS (`scripts/net_audit.py`, output `NET_AUDIT_40604.txt`): manager + the includes
+  it compiles = 918 reliable-message calls, 386 temp-entity, 464 sound, 147 precache,
+  2204 entity, 231 timer call sites. Already change-gated: T_OMStatusHUD (strcmp + 1/6
+  re-assert), SBar (content-change + interval), MusicDirector (burst-then-maintenance).
+* REGRESSION FOUND AND CLOSED: the v6.57 camera cure (Task 77: "the view is NEVER re-asserted
+  per frame", `Sonic_OM_SetView`, `sm_lsacamstat`) was NOT in the current tree —
+  `Sonic_LSACamThink` still called `SetClientViewEntity` + two `m_iFOV/m_iFOVStart` writes
+  every frame ("doctrina v6.12" comment). Re-applied through the new shared helper.
+* WHAT SHIPS:
+  - NEW `include/OM_Net.inc` v1.0-OM (only <sourcemod>): `OM_HintText(client, fmt, ...)` —
+    PrintHintText gated per client (send when the text changed, max 10 Hz; re-assert every
+    1.0 s while unchanged so a static text stays on screen); `OM_SetView(client, ent, force)` —
+    SetClientViewEntity only on target change + 1 Hz insurance re-assert (force=true for the
+    camera start/end); `OM_SetIntIfChanged(ent, type, prop, value)`; `OM_Net_ResetClient`.
+    `OM_CenterText` was written and then DROPPED: no per-tick center-text site needed it and an
+    unused function is warning 203 (keep 0 new warnings).
+  - sonic v6.62-OM: `Sonic_LSACamThink` uses OM_SetView + OM_SetIntIfChanged (was 1 reliable
+    SetView + 2 writes per frame); Start/End use OM_SetView(force).
+  - Sally: both shield HP hints in `T_SallyThink` (0.1 s timer) use OM_HintText — the fire
+    condition `now >= g_fFireBoostEndTime[i] + 0.5` was NOT a rate limiter (always true once
+    the boost ended) = 10 reliable HintText/s.
+  - manager 4.06.04-netlean: `#include <OM_Net>` before `<OM_Stun>`; `OM_Net_ResetClient` at the three
+    `g_bOMSpawned` reset sites (map start loop, OnClientPutInServer, OnClientDisconnect).
+* NOT TOUCHED (owner rule "never modify FX code"; candidates for the next pass with the
+  owner's go-ahead, found by the sonic-core audit): `Sonic_PeelTinyBall` (sonic.inc:3656,
+  2-3 `env_sprite` created/killed every 0.1 s while peel-running, trails ON by default,
+  ~45 live edicts), `Sonic_PeelChargeDust` (:3705, 6 sprites/0.15 s), `Sonic_PeelCloudTick`
+  sprite battery (:3584, ~100 sprites/s, only with sonicom_peel_nube 0), `Sonic_TETick`
+  chain branch (:2994, 1 beam TE per frame per foot), `T_SonicStunWatch` star fallback
+  (:7003, 30 TE/s per stunned witch), `T_OM_StunFX` fallback (OM_Stun.inc:916, 60 TE/s),
+  `Sonic_FireGrabEndEvents` (:7513, game events without an "already fired" guard — latent
+  per-frame if the SI re-applies the netprop). Recommended conversion: TE_SetupGlowSprite
+  (client-side, no edict) instead of env_sprite.
+* TOOLING (in the zip under scripts/): `net_audit.py` (per-file/per-function census of
+  network APIs, follows the #include chain), `hotspots.py` (dumps network calls inside named
+  functions / frame hooks / a category), `build_verify.py` (spcomp + baseline-warning diff +
+  SMX image markers), `apply_netlean.py` (the exact-anchor edit set of this task).
+* LESSONS: (1) `PrecacheModel` of an already-precached asset is only a string-table lookup —
+  duplicates across includes do NOT bloat the sign-on tables; hoisting is CPU hygiene only
+  (Doll_Timer_NerviosRevive still precaches 2 sprites inside a 0.1 s timer: LOW). (2) Per-frame
+  re-assert writes of netprops with unchanged values cost no network delta (the engine diffs
+  against the last acked state) — only SetView/usermessages/stufftext are wire traffic; do not
+  "optimize" intentional re-asserts (m_flLaggedMovementValue) with stale-prone caches. (3) When
+  a previous cure is documented in LEARNING but the tree was rebuilt since, grep its invariant
+  symbols (Sonic_OM_SetView) before assuming it is still there. (4) Finish and integrate background audits before the step budget runs out.
+* OTHER AUDITS RECEIVED (read-only, NOT applied — all are FX/entity churn or CPU, owner's
+  "never modify FX" rule; candidates for the next pass): Amy_VFX_RunTrail 1 TE/frame during
+  Fury/Momentum (Amy.inc:7633); Amy_DoEarthquake per-victim 2 entities + 4 TE + sounds in one
+  tick (7295); Shadow_PreThink inhibitor glow TE per frame (307) and hover sparks per frame
+  (349); T_SallyThink fire sparks 10 TE/s (819) and water glow 10 TE/s (864); Doll_DetectSpecialInfected
+  PrintHintText per nearby SI per second (Sally.inc:1891); Doll cintura pull without cooldown
+  (Sally 1646 / Doll_System 1249, latent per-usercmd); Metal_KillCommonsInPath env_sprite
+  flashes up to 20/s (Metal.inc:3095); Metal dash trail ~37 TE/s (1804); T_TailsFireLoop 40-120
+  TE/s (3927), T_TailsChargeLoop 20 TE/s (3771), T_TailsOrbGlow 10 TE/s (4754); Knux_FireOrbs
+  40 TE/s (2609); Blaze Sol Flame cone 4 entity sweeps per 0.1 s + ~23 ent/s (2888) and
+  T_BlazeJavelinThink ~300 scans/s (3125). None of them sends a RELIABLE message per frame —
+  the only two per-tick reliable producers found (LSA camera, Sally hints) are fixed above.
+* BUILD: rc=0, errors=0, warnings=2 (new 0: halflife.inc:655 w234 + SuiteCfg_DeleteLegacyFiles w203, both pre-existing), code=2188140 B, data=1308088 B, smx 742519 B, image 4276431 B, sha256 74afc2f97f4791ebf20a9747baf0b1b76bf108fc8cf38daedf11b5828196a3c2 -> PASS (spcomp 1.12.0.7267 Linux)
+Markers in the decompressed image: 4.06.04-netlean x3 OK, v6.62-OM x1 OK, OM_HintText x2 OK, OM_SetView x2 OK, OM_Net_ResetClient x2 OK, v114-OM x1 OK; stale 4.06.03-lsafix x0 OK, v6.61-OM x0 OK
+* STATE AFTER TASK: manager 4.06.04-netlean + sonic v6.62-OM + Amy v114-OM + OM_Net v1.0-OM +
+  cstguard 3.2.1. 12 always-on avatar think timers at 10 Hz (one per character) plus
+  `T_Kol_LayerThink` at 0.0 s (every frame) remain — audit of the other characters pending.
+
+* FOURTH AUDIT RECEIVED (Silver/Rouge/Kolossos/Eggman/cstguard/manager — read-only, NOT applied):
+  conditional HIGH: `Kolossos_BlockStateThink` (Kolossos.inc:5707) can PrintCenterText every frame
+  for the rest of a dash if `PinRelease_Cleanse` leaves a control pointer set (add an "already
+  announced" flag); `SBar_Paint` hint branch (SBar.inc:236-245) sends 5 reliable HintText/s with
+  `sbar_channel 1` (NON-default; reuse the g_sSBarLastSig compare + 1 s keep-alive). MEDIUM:
+  `Sonic_PushCommons` from manager OnGameFrame:1863 sweeps "infected" + teleports every frame while
+  Amy is down (add a 0.1-0.2 s clock); `Kolossos_M1Gate` writes m_flNextPrimaryAttack every tick
+  (Kolossos.inc:6333); avatar `Tails_MarkInterp` + m_angRotation every frame in Rouge/Silver/
+  Kolossos/Eggman AvatarFollow (2 deltas/frame per idle avatar); avatar mount retried every 0.1 s
+  on failure in Rouge/Silver/Kolossos (add 1-2 s backoff); Rouge_KickAreaSweep per frame (2112);
+  Kolossos_RockFlightThink scans per frame (5986); Kolossos_IndicatorThink sprite deltas at 10 Hz
+  (5012); T_EggZapperTick 20 TE/s (by design). LOW: sprites/glow01.vmt is used by Kolossos
+  (:5114) but only precached by Rouge/Silver — add it to Kolossos_OnMapStart. CONCLUSION OF THE
+  FOUR AUDITS: no unconditional per-frame RELIABLE producer remains besides the two fixed above
+  (LSA camera SetView, Sally shield hints); everything else is FX/entity churn or CPU, listed as
+  candidates and NOT applied (owner rule: never modify FX code).
+* PROCESS NOTE (honest): the first run of finish_task91.py recorded a FAILED compile line
+  (OM_Net.inc had a doubled `#define #define` left by an edit); the line above is the final
+  build after the fix. Comments are not kept in the SMX image, so a comment text ("Task 91") is
+  not a valid marker — use version strings and symbol names only.

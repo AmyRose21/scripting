@@ -649,3 +649,35 @@ Zip solo con archivos modificados/creados + memoria.
 - ENTREGABLES: Sonic_ability_manager.sp/.smx (4.06.03-lsafix),
   include/Amy.inc (v114-OM), include/sonic.inc (v6.61-OM),
   CAMBIOS_40603_LsaFix.txt + memoria completa.
+
+
+## 2026-12-29 — Task 91: manager 4.06.04-netlean + sonic v6.62-OM + OM_Net v1.0-OM (NET LEAN)
+
+- Orden del owner: optimizar el suite para que sea más eficiente, menos tosco y menos
+  demandante para la red (overflow constante).
+- Fetch del repo (HEAD 6a79dec, 2026-12-16): manager 4.06.03-lsafix, sonic v6.61-OM,
+  Amy v114-OM. Compilador de referencia spcomp 1.12.0.7267 (Linux): baseline 0 err /
+  2 warnings preexistentes, código 2,185,612 B.
+- Censo de red (net_audit.py): 918 mensajes confiables / 386 TE / 464 sonidos / 147
+  precaches / 2204 entidades / 231 timers en 26 archivos.
+- Hecho de motor verificado en la fuente real de L4D2 (3kh0/left-4-dead-2): el overflow
+  impreso es el del canal del CLIENTE hacia el servidor (net_chan.cpp:1916-1919 +
+  "connect localhost" → 127.0.0.1). El suite no puede producir ese mensaje.
+- Regresión cerrada: la cura v6.57 de la cámara LSA se había perdido; Sonic_LSACamThink
+  volvía a mandar SetView + 2 escrituras de FOV por frame.
+- Nuevo include/OM_Net.inc (OM_HintText con compuerta, OM_SetView con dedupe + seguro 1 Hz,
+  OM_SetIntIfChanged, OM_Net_ResetClient). sonic v6.62-OM (cámara LSA), Sally (2 hints de
+  escudo por tick → OM_HintText), manager 4.06.04-netlean (include + resets).
+- No se tocó FX. Candidatos documentados en LEARNING Task 91 (PeelTinyBall, ChargeDust,
+  batería de PeelCloud, cadena TE de pies, fallbacks de stun, grab-end sin guardia).
+- BUILD: rc=0, errors=0, warnings=2 (new 0: halflife.inc:655 w234 + SuiteCfg_DeleteLegacyFiles w203, both pre-existing), code=2188140 B, data=1308088 B, smx 742519 B, image 4276431 B, sha256 74afc2f97f4791ebf20a9747baf0b1b76bf108fc8cf38daedf11b5828196a3c2 -> PASS (spcomp 1.12.0.7267 Linux)
+Markers in the decompressed image: 4.06.04-netlean x3 OK, v6.62-OM x1 OK, OM_HintText x2 OK, OM_SetView x2 OK, OM_Net_ResetClient x2 OK, v114-OM x1 OK; stale 4.06.03-lsafix x0 OK, v6.61-OM x0 OK
+- ENTREGABLES: Sonic_ability_manager.sp/.smx, include/OM_Net.inc (nuevo),
+  include/sonic.inc, include/Sally.inc, CAMBIOS_40604_NetLean.txt, memoria completa
+  (LEARNING.md, CACHE_suite_code.md, CACHE_function_index.txt, DECOMPILE_DICT.txt, worklog.md),
+  scripts/ (net_audit.py, hotspots.py, build_verify.py, apply_netlean.py, finish_task91.py),
+  NET_AUDIT_40604.txt.
+- PENDIENTE: integrar las auditorías de los demás personajes (lanzadas en paralelo, no
+  integradas por presupuesto de pasos); probar en servidor real.
+
+- Cuarta auditoría (Silver/Rouge/Kolossos/Eggman/cstguard/manager) recibida y registrada en LEARNING Task 91: 2 HIGH condicionales no aplicados (texto por frame de Kolossos_BlockStateThink si el cleanse no limpia el puntero; SBar canal hint 1 a 5 msg/s solo con sbar_channel 1) + 11 MEDIUM de FX/CPU. Build final PASS (ver línea BUILD).

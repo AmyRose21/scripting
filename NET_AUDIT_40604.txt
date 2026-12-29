@@ -1,0 +1,189 @@
+NET AUDIT — per-file call counts (manager + compiled includes)
+file                               reliable_msg stufftext tempentity     sound  precache    entity      view    listen     trace    damage     timer   strings keyvalues
+Sonic_ability_manager.sp                  62         9         0         3         1        18         0         0         0         0        10        45         0
+include/Amy.inc                          211         0         6        57         9       224         0         0        32        13        31        74         0
+include/AvatarHide.inc                     6         0         0         0         0        10         0         0         0         0         1         2         0
+include/Blaze.inc                         10         0         2         3         3       135         0         0         4         0         5        42         0
+include/Cream.inc                         23         0        14        15         4        94         0         0         2         2         8        23         0
+include/Doll_System.inc                   20         0         2         4         2        30         0         0         0         3         2         5         0
+include/Eggman.inc                        23         0        28        14         6        73         0         0         4        11         8        32         0
+include/Knuckles.inc                      32         0        16        53        23       160         0         0        11         2        14         3         0
+include/Kolossos.inc                      44         0         0        25         2       203         0         0         5         1        15        47         0
+include/Metal.inc                         33         0        22        82        33       213         0         0         5         6         5         3         0
+include/OM_Stun.inc                        3         0         8         4         8        40         0         0         5         4         6         0         0
+include/PathSense.inc                      6         0         0         0         0         0         0         0         0         0         1         2         0
+include/Rouge.inc                         36         0        40        43         6       188         0         0        21         6        23         8         0
+include/SBar.inc                           5         0         0         0         0         0         0         0         0         0         0        20         0
+include/SI_Stagger.inc                     0         0         0         0         0         0         0         0         0         0         3         0         0
+include/Sage.inc                          14         0         2         0         0         2         0         0         0         0         2         6         0
+include/Sally.inc                         89         0        32        28         9        47         0         0         0         6         2        60         0
+include/Shadow.inc                         7         0        27         9         5        93         0         0         3         4         8         8         0
+include/Silver.inc                         8         0         4         4         3        86         0         0         8         0         3        39         0
+include/Speed_sonic.inc                   44         0        16         8         3        11         0         0         0         0        15         5         0
+include/Tails.inc                         36         4        46        29         5       113         0         0         6        10        25        10         0
+include/Witch_Flight.inc                   1         0         2         0         1        21         0         0         6         2         2         0         0
+include/adt_array.inc                      0         0         0         0         0         0         0         0         0         0         0         0         1
+include/adt_trie.inc                       0         0         0         0         0         0         0         0         0         0         0         0         2
+include/colors.inc                        28         0         0         0         0         0         0         0         0         0         0        17         0
+include/commandfilters.inc                 8         0         0         0         0         0         0         0         0         0         0         0         0
+include/console.inc                        6         3         0         0         0         0         0         0         0         0         0         1         0
+include/convars.inc                        0         1         0         0         0         0         0         0         0         0         0         0         0
+include/core.inc                           3         0         0         0         0         0         0         0         0         0         0         0         0
+include/cstguard.inc                      65         3         0         0         0         6         0         0         0         0        19       105         0
+include/datapack.inc                       0         0         0         0         0         0         0         0         0         0         0         0         1
+include/dbi.inc                            0         0         0         0         0         0         0         0         0         0         0         1         0
+include/entity.inc                         0         0         0         0         0         6         0         0         0         0         0         0         0
+include/entity_prop_stocks.inc             0         0         0         0         0        12         0         0         0         0         0        12         0
+include/functions.inc                      0         0         0         0         0         0         0         0         0         0         0         1         0
+include/halflife.inc                      19         0         0         1         5         0         0         0         0         0         0         1         0
+include/helpers.inc                        0         0         0         0         0         0         0         0         0         0         0         4         0
+include/keyvalues.inc                      0         0         0         0         0         0         0         0         0         0         0         0         2
+include/l4d_path_to_goal.inc               0         0         2         0         0         0         0         0        15         0         2         0         0
+include/lang.inc                           1         0         0         0         0         0         0         0         0         0         0         0         0
+include/left4dhooks.inc                    0         0         0         0         0         1         0         0         0         0         0         0         0
+include/left4dhooks_lux_library.in         3         0        42         3         2        12         0         0         8         0         0         0         0
+include/left4dhooks_silver.inc             0         0         0         0         0        38         0         0         0         1         0         0         0
+include/left4dhooks_stocks.inc             0         0         0         0         0        28         0         0         0         0         0         5         0
+include/menus.inc                          4         0         0         0         0         0         0         0         0         0         0         0         0
+include/protobuf.inc                       3         0         0         0         0         0         0         0         0         0         0         0         0
+include/sdkhooks.inc                       0         0         0         0         0         0         0         0         0         1         0         0         0
+include/sdktools_engine.inc                0         0         0         0         0         0         1         0         0         0         0         0         0
+include/sdktools_entinput.inc              0         0         0         0         0         1         0         0         0         0         0         0         0
+include/sdktools_entoutput.inc             0         0         0         0         0         2         0         0         0         0         0         0         0
+include/sdktools_functions.inc             0         1         0         0         0        12         0         0         0         0         0         1         0
+include/sdktools_sound.inc                 0         0         0        16         0         0         0         0         0         0         0         0         0
+include/sdktools_stringtables.inc          0         0         0         0         1         0         0         0         0         0         0         0         0
+include/sdktools_tempents.inc              0         0        12         0         0         0         0         0         0         0         0         0         0
+include/sdktools_tempents_stocks.i         0         0        30         0         0         0         0         0         0         0         0         0         0
+include/sdktools_trace.inc                 0         0         0         0         0         0         0         0        38         0         0         0         0
+include/sdktools_variant_t.inc             0         0         0         0         0         8         0         0         0         0         0         0         0
+include/sdktools_voice.inc                 0         0         0         0         0         0         0         4         0         0         0         0         0
+include/sonic.inc                         59         0        33        63        16       317         3         0        32         1        16        33         0
+include/sourcemod.inc                      0         0         0         0         0         0         0         0         0         0         0         1         0
+include/string.inc                         0         0         0         0         0         0         0         0         0         0         0        15         0
+include/timers.inc                         0         0         0         0         0         0         0         0         0         0         5         0         0
+include/usermessages.inc                   6         0         0         0         0         0         0         0         0         0         0         0         0
+TOTAL                                    918        21       386       464       147      2204         4         4       205        73       231       631         6
+
+HOT FUNCTIONS (most network/Entity calls; a per-frame caller multiplies these)
+   51  Amy_CommandDivaDebug         include/Amy.inc:8371
+   47  Metal_ChargeThink            include/Metal.inc:1628
+   42  Amy_CommandDbg               include/Amy.inc:7840
+   35  Rouge_PreThink               include/Rouge.inc:1075
+   34  Doll_CommandDebug            include/Sally.inc:1933
+   28  OnPlayerSelectCharacter      Sonic_ability_manager.sp:2586
+   27  L4D_StopReviveAction         include/left4dhooks_silver.inc:1177
+   25  Metal_OnMapStart             include/Metal.inc:1102
+   23  Knuckles_OnMapStart          include/Knuckles.inc:746
+   23  Kolossos_CreateAvatarProp    include/Kolossos.inc:1761
+   22  Kolossos_CmdDebug            include/Kolossos.inc:6743
+   20  Knux_PreThink                include/Knuckles.inc:958
+   20  Doll_OnPlayerSpawn           include/Sally.inc:1488
+   20  Kolossos_OnMapStart          include/Kolossos.inc:1218
+   19  Amy_OM_HammerLaunch          include/Amy.inc:10424
+   19  T_CreamPostRevive            include/Cream.inc:1166
+   19  Blaze_FxFlameSeg             include/Blaze.inc:1606
+   18  T_BlazeJavelinFire           include/Blaze.inc:2482
+   17  Sonic_SpawnPeelBall          include/sonic.inc:3463
+   17  HabilidadSonicSuperJump      include/sonic.inc:7997
+   16  Sonic_SpawnHitFx             include/sonic.inc:2727
+   16  Sonic_SpawnPeelPuff          include/sonic.inc:3399
+   16  Command_RandomPower          include/Amy.inc:3143
+   16  T_CreamDoRevive              include/Cream.inc:1070
+   16  Rouge_OnMapStart             include/Rouge.inc:811
+   16  Command_RougeKick            include/Rouge.inc:2785
+   15  Tails_OnMapStart             include/Tails.inc:1030
+   15  Tails_CreateAvatar           include/Tails.inc:1684
+   15  Sonic_OnMapStart             include/sonic.inc:1725
+   15  Metal_SlamHit                include/Metal.inc:2579
+   15  Amy_LaunchMapProp            include/Amy.inc:5302
+   15  Eggman_DetonateMine          include/Eggman.inc:1253
+   15  CSTG_Cmd_Info                include/cstguard.inc:1529
+   15  CSTG_Cmd_Check               include/cstguard.inc:1925
+   14  Amy_VFX_ScreenShake          include/Amy.inc:7451
+   14  Rouge_CreateAcidPool         include/Rouge.inc:3070
+   14  Command_RougeBomb            include/Rouge.inc:3293
+   13  ShowSpeedHelp                include/Speed_sonic.inc:1011
+   13  WitchFlight_Tick             include/Witch_Flight.inc:377
+   13  Amy_OM_OnMapStart            include/Amy.inc:8690
+   13  Shadow_PerformChaosSnap      include/Shadow.inc:434
+   13  TriggerChaosBlast            include/Shadow.inc:723
+   12  T_OM_StunFX                  include/OM_Stun.inc:790
+   12  Tails_CreateAvatarL          include/Tails.inc:1895
+   12  Sonic_MakeSpriteTrail        include/sonic.inc:2602
+
+PER-FRAME HOOKS (OnGameFrame / OnPlayerRunCmd / PreThink / Think / Timer_*): direct network calls inside
+   47  Metal_ChargeThink            include/Metal.inc  {'entity': 30, 'sound': 9, 'reliable_msg': 3, 'tempentity': 4, 'timer': 1}
+   44  Rouge_PreThink               include/Rouge.inc  {'entity': 21, 'sound': 7, 'reliable_msg': 5, 'trace': 9, 'tempentity': 2}
+   21  Knux_PreThink                include/Knuckles.inc  {'entity': 11, 'sound': 5, 'reliable_msg': 4, 'strings': 1}
+   17  Sonic_LSAThink               include/sonic.inc  {'trace': 15, 'entity': 2}
+   14  T_SilverRockThink            include/Silver.inc  {'entity': 8, 'sound': 1, 'tempentity': 2, 'trace': 3}
+   12  Metal_HealThink              include/Metal.inc  {'entity': 7, 'tempentity': 2, 'sound': 2, 'reliable_msg': 1}
+   12  Knux_SkyThink                include/Knuckles.inc  {'entity': 3, 'trace': 5, 'sound': 1, 'reliable_msg': 3}
+   12  Blaze_GameplayThink          include/Blaze.inc  {'entity': 10, 'strings': 2}
+   11  Sonic_OM_PreThink            include/sonic.inc  {'entity': 11}
+   11  Sonic_GrabDodgePreThink      include/sonic.inc  {'reliable_msg': 1, 'entity': 10}
+   11  Eggman_OnPlayerRunCmd        include/Eggman.inc  {'reliable_msg': 2, 'entity': 1, 'tempentity': 6, 'sound': 2}
+   11  T_BlazeJavelinThink          include/Blaze.inc  {'entity': 7, 'trace': 4}
+    9  Metal_PreThink               include/Metal.inc  {'entity': 7, 'sound': 1, 'reliable_msg': 1}
+    9  Doll_Timer_NerviosRevive     include/Sally.inc  {'entity': 3, 'tempentity': 2, 'precache': 2, 'sound': 1, 'reliable_msg': 1}
+    8  Sonic_OM_PhaseThink          include/sonic.inc  {'reliable_msg': 2, 'tempentity': 2, 'sound': 4}
+    8  Sonic_PreThink               include/sonic.inc  {'sound': 2, 'reliable_msg': 2, 'entity': 2, 'tempentity': 2}
+    8  Doll_PreThink                include/Sally.inc  {'reliable_msg': 5, 'entity': 1, 'sound': 2}
+    8  Cream_PreThink               include/Cream.inc  {'entity': 3, 'sound': 2, 'reliable_msg': 2, 'damage': 1}
+    8  Silver_GameplayThink         include/Silver.inc  {'entity': 6, 'tempentity': 2}
+    8  DollSys_Timer_NerviosRevive  include/Doll_System.inc  {'entity': 3, 'tempentity': 2, 'precache': 2, 'sound': 1}
+    7  Amy_PreThink                 include/Amy.inc  {'reliable_msg': 2, 'strings': 2, 'entity': 3}
+    6  T_SallyThink                 include/Sally.inc  {'tempentity': 4, 'reliable_msg': 2}
+    6  Shadow_PreThink              include/Shadow.inc  {'entity': 2, 'tempentity': 4}
+    6  DollSys_PreThink             include/Doll_System.inc  {'entity': 6}
+    5  Sonic_HomChainThink          include/sonic.inc  {'entity': 5}
+    5  Timer_SonicRevive            include/sonic.inc  {'entity': 3, 'sound': 1, 'reliable_msg': 1}
+    5  Kolossos_ChargeDashThink     include/Kolossos.inc  {'entity': 5}
+    4  Timer_HUDFast                include/Speed_sonic.inc  {'reliable_msg': 3, 'sound': 1}
+    4  Timer_AutoTips               include/Speed_sonic.inc  {'reliable_msg': 4}
+    4  Tails_FlyThink               include/Tails.inc  {'reliable_msg': 1, 'entity': 1, 'sound': 2}
+    4  Sonic_LSACamThink            include/sonic.inc  {'entity': 3, 'view': 1}
+    4  Metal_WitchDragThink         include/Metal.inc  {'entity': 3, 'damage': 1}
+    4  Amy_OnPlayerRunCmd           include/Amy.inc  {'entity': 1, 'sound': 2, 'reliable_msg': 1}
+    4  Kolossos_IndicatorThink      include/Kolossos.inc  {'entity': 2, 'sound': 2}
+    3  OnGameFrame                  Sonic_ability_manager.sp  {'reliable_msg': 2, 'sound': 1}
+    3  Timer_HUDUpdate              include/Speed_sonic.inc  {'timer': 1, 'reliable_msg': 2}
+    3  Timer_WatchdogCheck          include/Speed_sonic.inc  {'entity': 3}
+    3  T_TailsAvatarThink           include/Tails.inc  {'entity': 3}
+    3  Sonic_PeelCarryPreThink      include/sonic.inc  {'entity': 3}
+    3  Diva_Timer_RoundStartRecheck include/Amy.inc  {'reliable_msg': 3}
+    3  Sally_OnPlayerRunCmd         include/Sally.inc  {'entity': 1, 'reliable_msg': 2}
+    3  Silver_PreThink              include/Silver.inc  {'entity': 3}
+    3  Kolossos_ClimbThink          include/Kolossos.inc  {'entity': 2, 'sound': 1}
+    3  Kolossos_RockFlightThink     include/Kolossos.inc  {'trace': 2, 'entity': 1}
+    2  Timer_ResetStats             include/Speed_sonic.inc  {'timer': 1, 'reliable_msg': 1}
+    2  Amy_OM_PhaseThink            include/Amy.inc  {'sound': 2}
+    2  Doll_OnPlayerRunCmd          include/Sally.inc  {'entity': 2}
+    2  Kolossos_BlockStateThink     include/Kolossos.inc  {'reliable_msg': 2}
+    2  CSTG_Timer_Verify            include/cstguard.inc  {'timer': 2}
+    1  Speed_OnPreThink             include/Speed_sonic.inc  {'reliable_msg': 1}
+    1  Timer_WelcomeMessage         include/Speed_sonic.inc  {'reliable_msg': 1}
+    1  Tails_SlowThink              include/Tails.inc  {'entity': 1}
+    1  T_SonicAvatarThink           include/sonic.inc  {'entity': 1}
+    1  T_MetalAvatarThink           include/Metal.inc  {'entity': 1}
+    1  T_KnuxAvatarThink            include/Knuckles.inc  {'entity': 1}
+    1  Amy_SlowThink                include/Amy.inc  {'entity': 1}
+    1  T_AmyOMAvatarThink           include/Amy.inc  {'entity': 1}
+    1  T_ShadowAvatarThink          include/Shadow.inc  {'entity': 1}
+    1  T_CreamAvatarThink           include/Cream.inc  {'entity': 1}
+    1  T_EggmanAvatarThink          include/Eggman.inc  {'entity': 1}
+    1  T_BlazeAvatarThink           include/Blaze.inc  {'entity': 1}
+    1  T_SilverAvatarThink          include/Silver.inc  {'entity': 1}
+    1  Kolossos_VictRagPinThink     include/Kolossos.inc  {'entity': 1}
+    1  Kolossos_VictRagThink        include/Kolossos.inc  {'entity': 1}
+    1  Kolossos_WitchRagPinThink    include/Kolossos.inc  {'entity': 1}
+    1  Kolossos_GrabLungeThink      include/Kolossos.inc  {'entity': 1}
+    1  Kolossos_GrabHoldThink       include/Kolossos.inc  {'entity': 1}
+    1  Kolossos_OnPlayerRunCmd      include/Kolossos.inc  {'entity': 1}
+    1  T_KolossosThink              include/Kolossos.inc  {'entity': 1}
+    1  T_RougeAvatarThink           include/Rouge.inc  {'entity': 1}
+    1  CSTG_Timer_WhoReadback       include/cstguard.inc  {'strings': 1}
+    1  CSTG_Timer_Probe             include/cstguard.inc  {'timer': 1}
+    1  AvatarHide_PostThinkPost     include/AvatarHide.inc  {'entity': 1}
+    1  Timer_CheckRequests          include/l4d_path_to_goal.inc  {'timer': 1}

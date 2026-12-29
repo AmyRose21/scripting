@@ -1,6 +1,6 @@
 # SUITE CODE CACHE — safety cache (what each file does and how it connects)
 
-Last updated: 2026-12-14 (Task 86, LA PROTECCIÓN DE CORNISA + LA MÚSICA PARA TODOS SOBRE EL TANK) · repo history: owner single-commit
+Last updated: 2026-12-29 (Task 91, NET LEAN: manager 4.06.04-netlean + sonic v6.62-OM + OM_Net v1.0-OM — see §0ter). Previous: 2026-12-14 (Task 86, LA PROTECCIÓN DE CORNISA + LA MÚSICA PARA TODOS SOBRE EL TANK) · repo history: owner single-commit
 re-init then our pushes; the ledgers (worklog/LEARNING) are the history. CURRENT DELIVERED:
 manager **v4.05.00-cornisa** (sonic.inc v6.58-OM inside + Metal.inc v6.1-OM + the ledge-hang
 protection; MusicDirector **v1.6.0-unificado** ships as its own plugin) — previous delivery
@@ -547,3 +547,19 @@ cls was caught by warning 203 and removed — zero new warnings). smx 741,253
 B, image 4,233,235 B. Markers 12/12 OK, stale 0; Task 89's crash-fix markers
 survive the build. State: manager 4.06.03-lsafix + Amy v114-OM + sonic
 v6.61-OM + cstguard 3.2.1.
+
+
+## 0ter. OM_Net.inc v1.0-OM — NETWORK HYGIENE HELPERS (new in Task 91, manager 4.06.04-netlean)
+
+| Symbol | What it does |
+|---|---|
+| `OM_HintText(client, fmt, ...)` | PrintHintText gated per client: sends when the formatted text changed (max 10 Hz) or every 1.0 s while unchanged. Used by Sally's two shield-HP hints (T_SallyThink). Do NOT use it for one-shot messages (a different text sent < 0.1 s earlier is dropped) |
+| `OM_SetView(client, ent, force=false)` | SetClientViewEntity only when the target changed (+ 1 Hz insurance re-assert); `force=true` at camera start/end. Used by Sonic_LSACamStart/Think/End (sonic v6.62-OM) |
+| `OM_SetIntIfChanged(ent, type, prop, value)` | GetEntProp compare, write only on difference (LSA camera FOV) |
+| `OM_Net_ResetClient(client)` | clears the gates; called at the manager's three `g_bOMSpawned` reset sites |
+| include order | manager: `<OM_Net>` right before `<OM_Stun>`; OM_Net needs only `<sourcemod>` |
+
+Function lines in `CACHE_function_index.txt` (section OM_Net.inc). Changed line anchors after
+this task: manager `#define PLUGIN_VERSION` (4.06.04-netlean), `OnMapStart`/`OnClientPutInServer`/
+`OnClientDisconnect` (+1 line each), sonic.inc `Sonic_LSACamThink` tail (~10195-10202),
+`Sonic_LSACamStart`/`Sonic_LSACamEnd` (OM_SetView), Sally `T_SallyThink` (~833, ~851).
